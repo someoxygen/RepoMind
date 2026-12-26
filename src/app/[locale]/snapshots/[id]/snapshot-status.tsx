@@ -69,7 +69,7 @@ function StatusView({ data, pollError }: { data: SnapshotStatusResponse; pollErr
     <section className="flex max-w-2xl flex-col gap-6" aria-busy={!ready && !failed}>
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold break-all">{t("title", { repo })}</h1>
+          <h1 className="text-2xl font-semibold wrap-anywhere">{t("title", { repo })}</h1>
           {data.isFake && (
             <span className="rounded border border-warning px-2 py-0.5 text-xs font-medium text-warning" data-testid="fake-badge">
               {t("fakeBadge")}
@@ -80,10 +80,10 @@ function StatusView({ data, pollError }: { data: SnapshotStatusResponse; pollErr
         <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted">
           <div className="flex gap-1.5">
             <dt>{t("commit")}:</dt>
-            <dd className="font-mono break-all">{data.commitSha.slice(0, 12)}</dd>
+            <dd className="font-mono wrap-anywhere">{data.commitSha.slice(0, 12)}</dd>
           </div>
           <div>
-            <dd>{t("created", { date: format.dateTime(new Date(data.createdAt), { dateStyle: "medium", timeStyle: "short" }) })}</dd>
+            <dd>{t("created", { date: format.dateTime(new Date(data.createdAt), { dateStyle: "medium", timeStyle: "short", timeZone: browserTimeZone() }) })}</dd>
           </div>
           {data.job && (
             <div>
@@ -159,4 +159,9 @@ function StatusSkeleton({ label }: { label: string }) {
       ))}
     </section>
   );
+}
+
+/** This panel renders only on the client (after fetch), so the visitor's zone is safe to use. */
+function browserTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }

@@ -29,7 +29,7 @@ export default function HomePage({ params }: { params: Promise<{ locale: string 
         <ul className="mt-4 grid gap-3 sm:grid-cols-3">
           {DEMO_REPOSITORIES.map((repo) => (
             <li key={`${repo.owner}/${repo.name}`} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
-              <span className="font-mono text-sm break-all">
+              <span className="font-mono text-sm wrap-anywhere">
                 {repo.owner}/<strong className="font-semibold">{repo.name}</strong>
               </span>
               <span className="text-sm text-muted">{repo.language}</span>

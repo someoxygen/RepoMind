@@ -3,12 +3,12 @@
 Spec: `PROMPT.md` (Turkish). Plan: `docs/plan.md` (rev. 3, approved; overrides PROMPT.md on models, quota and hosting). Decisions: `docs/decisions/`.
 
 ## Current stage
-Stage 1 (skeleton) — blocked: Docker Desktop is not installed yet. No application code yet.
+Stage 1 (skeleton) done — awaiting approval. Next: Stage 2 (indexing). Real providers (free profile) are not implemented yet; only fakes.
 
 ## Key decisions (plan rev. 3, ADR-0006)
 - Three profiles: `APP_PROFILE=fake|free|paid`. Dev/CI default `fake` (no keys, no network). Live default `free`. `paid` (Claude + Voyage, ADR-0002 superseded) is documented only.
 - Free profile: Gemini `gemini-4-hydrogen` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`; embeddings Cloudflare `@cf/baai/bge-m3` (1024). Never Groq, never `gemini-3.8-flash`, never auto-switch to a paid model.
-- Gemini via Interactions API, always `store: false`, never `previous_interaction_id` (tested). The user notice still says data may be used by Google.
+- Gemini via Interactions API, always `store: false`, never `previous_interaction_id` (a request-body test is required when the provider is written in Stage 3). The user notice still says data may be used by Google.
 - All LLM calls go through `ModelRouter` (`src/infrastructure/llm`). Modules pass a task name, never a model. Fall back only on 429/503/timeout, and only before the first text chunk.
 - 429 handling: midnight (Pacific) cooldown only on explicit `quota_exceeded`. 429 without a code → 60 s cooldown + one probe; 3 consecutive failed attempts ≥60 s apart → 1 h, then probe again.
 - Quotas: per-model RPM/RPD/TPM (TPM default 200,000) in `quota_counters` + `quota_reservations`, reserved atomically before every call. One Google project, billing disabled.
@@ -28,4 +28,13 @@ Stage 1 (skeleton) — blocked: Docker Desktop is not installed yet. No applicat
 - Never commit secrets. Ask before paid services, deploys, pushes or deleting data (`db:cleanup` and `demo:publish --prune` need explicit flags). Local commits only; never push.
 
 ## Commands
-None yet (added in Stage 1).
+- Setup: `pnpm install`, `cp .env.example .env`, `pnpm db:up` (Postgres on 127.0.0.1:54329), `pnpm db:migrate`
+- Run: `pnpm dev` (web :3000), `pnpm worker`, `pnpm job:fake` (enqueue a labelled fake job)
+- Check: `pnpm lint` (ESLint + boundaries + dependency-cruiser), `pnpm typecheck`, `pnpm test`, `pnpm test:integration`, `pnpm build`, `pnpm test:e2e` (after build; port 3100; writes docs/screenshots/stage-1)
+- Schema change: edit `src/infrastructure/db/schema.ts`, then `pnpm db:generate`; never edit applied migrations.
+
+## Layout notes
+- `src/contracts`: pure Zod request/response schemas shared by route handlers and client components (no server imports).
+- Tests use database `repomind_test` (created by the test setup); never the dev DB. E2E specs reset tables first.
+- Docker: no host bind mounts (they hang on this Docker Desktop setup); named volumes only.
+- Next.js 16 docs ship in `node_modules/next/dist/docs` — check them for API changes (e.g. `proxy.ts`, not middleware).
