@@ -24,8 +24,9 @@ export type Localized = { tr?: string; en?: string };
 const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
-export const SNAPSHOT_STATUSES = ["queued", "downloading", "parsing", "embedding", "analyzing", "ready", "failed"] as const;
-export const INDEX_STAGES = ["downloading", "parsing", "embedding", "analyzing"] as const;
+import { INDEX_STAGES, SNAPSHOT_STATUSES } from "@/contracts/snapshots";
+
+export { INDEX_STAGES, SNAPSHOT_STATUSES };
 export const JOB_STATUSES = ["queued", "running", "done", "failed"] as const;
 
 export const snapshotStatus = pgEnum("snapshot_status", SNAPSHOT_STATUSES);

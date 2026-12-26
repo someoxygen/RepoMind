@@ -1,0 +1,86 @@
+{
+  "meta": {
+    "title": "RepoMind — understand any repo",
+    "description": "Understand any repo, with answers grounded in real code."
+  },
+  "header": {
+    "home": "RepoMind home",
+    "menu": "Menu",
+    "closeMenu": "Close menu",
+    "settings": "Settings"
+  },
+  "locale": {
+    "label": "Language",
+    "tr": "Türkçe",
+    "en": "English"
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "home": {
+    "tagline": "Understand any repo, with answers grounded in real code.",
+    "intro": "RepoMind indexes a public GitHub repository, draws its architecture from real imports and answers questions with file and line citations.",
+    "urlLabel": "GitHub repository URL",
+    "urlPlaceholder": "https://github.com/owner/repo",
+    "submit": "Index repository",
+    "notAvailable": "Indexing is not available yet. It is being built in the next stage.",
+    "invalidUrl": "Enter a URL in the form https://github.com/owner/repo.",
+    "demosTitle": "Demo repositories",
+    "demosNote": "These repositories will be indexed ahead of time so you can try RepoMind without waiting.",
+    "demoNotIndexed": "Not indexed yet",
+    "howTitle": "How it works",
+    "step1Title": "Index",
+    "step1Body": "The default branch is pinned to a commit. Code is parsed, never executed.",
+    "step2Title": "Map",
+    "step2Body": "Modules and their edges come from real import statements.",
+    "step3Title": "Ask",
+    "step3Body": "Answers cite files and lines at that exact commit."
+  },
+  "snapshot": {
+    "title": "Indexing {repo}",
+    "loading": "Loading status…",
+    "fakeBadge": "Fake job",
+    "fakeNote": "This is a placeholder job used to test the pipeline. No repository was downloaded.",
+    "commit": "Commit",
+    "created": "Started {date}",
+    "attempts": "{count, plural, one {# attempt} other {# attempts}}",
+    "progressLabel": "Progress of the current stage",
+    "stages": {
+      "queued": "Queued",
+      "downloading": "Downloading",
+      "parsing": "Parsing",
+      "embedding": "Embedding",
+      "analyzing": "Analyzing",
+      "ready": "Ready",
+      "failed": "Failed"
+    },
+    "stageState": {
+      "done": "Done",
+      "current": "In progress",
+      "pending": "Waiting"
+    },
+    "readyMessage": "Indexing finished.",
+    "failedMessage": "Indexing failed ({code}).",
+    "notFoundTitle": "Snapshot not found",
+    "notFoundBody": "There is no indexing job with this id.",
+    "pollError": "Could not refresh the status. Retrying…"
+  },
+  "errors": {
+    "INVALID_REQUEST": "The request is not valid.",
+    "NOT_FOUND": "Not found.",
+    "INTERNAL": "Something went wrong.",
+    "retry": "Try again"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The page you are looking for does not exist.",
+    "home": "Back to home"
+  },
+  "footer": {
+    "portfolio": "Portfolio project, not a commercial service.",
+    "affiliation": "Not affiliated with GitHub or GitHub Next's Repo Mind."
+  }
+}

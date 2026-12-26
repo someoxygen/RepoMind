@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // The worker and DB layer use Node APIs; keep the postgres driver external.
   serverExternalPackages: ["postgres"],
+  // CLAUDE.md is the agent guide for this repo; do not generate AGENTS.md.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
 };
 
 export default withNextIntl(nextConfig);

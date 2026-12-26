@@ -1,0 +1,86 @@
+{
+  "meta": {
+    "title": "RepoMind — her repoyu anlayın",
+    "description": "Her repoyu anlayın; yanıtlar gerçek koda dayansın."
+  },
+  "header": {
+    "home": "RepoMind ana sayfa",
+    "menu": "Menü",
+    "closeMenu": "Menüyü kapat",
+    "settings": "Ayarlar"
+  },
+  "locale": {
+    "label": "Dil",
+    "tr": "Türkçe",
+    "en": "English"
+  },
+  "theme": {
+    "label": "Tema",
+    "light": "Açık",
+    "dark": "Koyu",
+    "system": "Sistem"
+  },
+  "home": {
+    "tagline": "Her repoyu anlayın; yanıtlar gerçek koda dayansın.",
+    "intro": "RepoMind herkese açık bir GitHub reposunu indeksler, mimarisini gerçek import ilişkilerinden çizer ve soruları dosya ve satır kaynağıyla yanıtlar.",
+    "urlLabel": "GitHub repo adresi",
+    "urlPlaceholder": "https://github.com/sahip/repo",
+    "submit": "Repoyu indeksle",
+    "notAvailable": "İndeksleme henüz kullanılamıyor. Bir sonraki aşamada geliştiriliyor.",
+    "invalidUrl": "Adresi https://github.com/sahip/repo biçiminde girin.",
+    "demosTitle": "Demo repolar",
+    "demosNote": "Bu repolar önceden indekslenecek; RepoMind'ı beklemeden deneyebileceksiniz.",
+    "demoNotIndexed": "Henüz indekslenmedi",
+    "howTitle": "Nasıl çalışır",
+    "step1Title": "İndeksle",
+    "step1Body": "Varsayılan dal bir commit'e sabitlenir. Kod ayrıştırılır, asla çalıştırılmaz.",
+    "step2Title": "Haritala",
+    "step2Body": "Modüller ve aralarındaki kenarlar gerçek import satırlarından çıkarılır.",
+    "step3Title": "Sor",
+    "step3Body": "Yanıtlar o commit'teki dosya ve satırlara kaynak gösterir."
+  },
+  "snapshot": {
+    "title": "{repo} indeksleniyor",
+    "loading": "Durum yükleniyor…",
+    "fakeBadge": "Sahte iş",
+    "fakeNote": "Bu, iş akışını sınamak için kullanılan bir yer tutucu iştir. Hiçbir repo indirilmedi.",
+    "commit": "Commit",
+    "created": "Başlangıç: {date}",
+    "attempts": "{count, plural, one {# deneme} other {# deneme}}",
+    "progressLabel": "Geçerli aşamanın ilerlemesi",
+    "stages": {
+      "queued": "Sırada",
+      "downloading": "İndiriliyor",
+      "parsing": "Ayrıştırılıyor",
+      "embedding": "Embedding üretiliyor",
+      "analyzing": "Analiz ediliyor",
+      "ready": "Hazır",
+      "failed": "Başarısız"
+    },
+    "stageState": {
+      "done": "Tamamlandı",
+      "current": "Sürüyor",
+      "pending": "Bekliyor"
+    },
+    "readyMessage": "İndeksleme tamamlandı.",
+    "failedMessage": "İndeksleme başarısız oldu ({code}).",
+    "notFoundTitle": "Snapshot bulunamadı",
+    "notFoundBody": "Bu kimlikle bir indeksleme işi yok.",
+    "pollError": "Durum yenilenemedi. Yeniden deneniyor…"
+  },
+  "errors": {
+    "INVALID_REQUEST": "İstek geçerli değil.",
+    "NOT_FOUND": "Bulunamadı.",
+    "INTERNAL": "Bir şeyler ters gitti.",
+    "retry": "Yeniden dene"
+  },
+  "notFound": {
+    "title": "Sayfa bulunamadı",
+    "body": "Aradığınız sayfa yok.",
+    "home": "Ana sayfaya dön"
+  },
+  "footer": {
+    "portfolio": "Portfolyo projesi; ticari bir hizmet değildir.",
+    "affiliation": "GitHub veya GitHub Next'in Repo Mind projesiyle bağlantılı değildir."
+  }
+}

@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+/* Dark mode is class-based (next-themes sets .dark on <html>). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Semantic tokens. Components use only these (no raw color codes).
+ * The dark palette is designed on its own (layered surfaces, softer borders,
+ * brighter accents), not an inversion of the light one.
+ * WCAG AA pairs are checked in tests/unit/theme-contrast.test.ts.
+ */
+:root {
+  color-scheme: light;
+  --background: #f6f6f4;
+  --surface: #ffffff;
+  --surface-raised: #ededea;
+  --text: #1b1b19;
+  --muted: #595954;
+  --border: #d5d5cf;
+  --accent: #0a62b8;
+  --accent-contrast: #ffffff;
+  --citation: #8a5300;
+  --citation-bg: #fff3d6;
+  --success: #17703a;
+  --warning: #8a5a00;
+  --danger: #c01f2b;
+  --focus: #0a62b8;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0f1012;
+  --surface: #17181b;
+  --surface-raised: #202226;
+  --text: #e9e9e6;
+  --muted: #a3a39d;
+  --border: #33353b;
+  --accent: #6cb2ff;
+  --accent-contrast: #0b0d10;
+  --citation: #f2c14e;
+  --citation-bg: #3a2f12;
+  --success: #5ccc7c;
+  --warning: #e8b74a;
+  --danger: #ff8078;
+  --focus: #6cb2ff;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-citation: var(--citation);
+  --color-citation-bg: var(--citation-bg);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-focus: var(--focus);
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "Cascadia Code", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--background);
+    color: var(--text);
+  }
+  body {
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
