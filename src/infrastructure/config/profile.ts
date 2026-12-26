@@ -1,7 +1,7 @@
 import { FakeEmbeddingProvider, type EmbeddingProvider } from "@/infrastructure/embeddings";
 import { FakeRepositorySource, type RepositorySource } from "@/infrastructure/github";
 import { FakeLlmProvider, type LlmProvider, type LlmTask } from "@/infrastructure/llm";
-import { EMBEDDING_DIMENSIONS } from "@/infrastructure/db/schema";
+import { EMBEDDING_DIMENSIONS } from "@/infrastructure/db";
 import type { Env, Profile } from "./env";
 
 /**
