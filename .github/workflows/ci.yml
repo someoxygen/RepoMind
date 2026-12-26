@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # CI never calls external APIs: fake providers, no keys.
+      APP_PROFILE: fake
+      DATABASE_URL: postgres://repomind:repomind@127.0.0.1:5432/repomind
+      TEST_DATABASE_URL: postgres://repomind:repomind@127.0.0.1:5432/repomind_test
+      NEXT_TELEMETRY_DISABLED: "1"
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: repomind
+          POSTGRES_PASSWORD: repomind
+          POSTGRES_DB: repomind
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U repomind -d repomind"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: Unit tests (incl. TR/EN key parity and WCAG contrast)
+        run: pnpm test
+      - run: pnpm db:migrate
+      - name: Integration tests (real Postgres)
+        run: pnpm test:integration
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: E2E (TR/EN x light/dark, desktop + mobile)
+        run: pnpm test:e2e
+      - name: Upload screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artifacts
+          path: |
+            docs/screenshots/stage-1
+            playwright-report
+          retention-days: 7
