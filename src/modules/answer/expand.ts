@@ -16,7 +16,7 @@ const TERM = /^[\p{L}\p{N}_$.\-/ ]{2,40}$/u;
  * Asks the expand chain for English search terms. Never fails the question:
  * any quota or provider problem returns no terms (plan §9: expansion is optional).
  */
-export async function expandQuery(router: ModelRouter, question: string, ctx: { requestId: string; signal?: AbortSignal; ipHash?: string }): Promise<Expansion> {
+export async function expandQuery(router: ModelRouter, question: string, ctx: { requestId: string; signal?: AbortSignal; deadlineAt?: Date }): Promise<Expansion> {
   const started = performance.now();
   let text = "";
   let model: string | null = null;

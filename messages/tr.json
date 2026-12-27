@@ -189,12 +189,12 @@
       "QUOTA_EXHAUSTED": "Bugünkü ücretsiz model kotası doldu. Canlı yanıtlar günlük sıfırlamadan sonra (ABD Pasifik saatiyle gece yarısı) döner. Kayıtlı yanıtlar aşağıda.",
       "REGION_UNAVAILABLE": "Bulunduğunuz bölgede canlı yanıt sunulamıyor (AEA, İsviçre, Birleşik Krallık veya bilinmeyen konum). Kayıtlı yanıtlar aşağıda.",
       "LIVE_ASK_DISABLED": "Canlı yanıtlar bu sitede şimdilik kapalı. Kayıtlı yanıtlar aşağıda.",
-      "RATE_LIMITED": "Şu an çok fazla soru geldi. {seconds} sn sonra yeniden deneyin.",
+      "RATE_LIMITED": "Şu an çok fazla soru geldi. {seconds} sn sonra yeniden deneyin; kayıtlı yanıtlar aşağıda.",
       "STREAM_INTERRUPTED": "Model yanıtın ortasında durdu.",
       "NETWORK": "Yanıt bitmeden bağlantı koptu.",
       "ANSWER_BLOCKED": "Model bu soruyu yanıtlamayı reddetti.",
       "SNAPSHOT_NOT_READY": "Bu snapshot henüz hazır değil.",
-      "UPSTREAM_UNAVAILABLE": "Model hizmeti yanıt vermiyor. Biraz sonra yeniden deneyin.",
+      "UPSTREAM_UNAVAILABLE": "Model hizmeti yanıt vermiyor. Biraz sonra yeniden deneyin; kayıtlı yanıtlar aşağıda.",
       "INTERNAL": "Bir şeyler ters gitti. Lütfen yeniden deneyin."
     }
   },

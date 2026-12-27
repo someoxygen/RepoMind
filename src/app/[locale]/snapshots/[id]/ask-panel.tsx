@@ -22,8 +22,8 @@ export interface Turn {
   error?: { code: ClientError; retryAfterSec?: number };
 }
 
-/** Errors after which only saved answers can be shown. */
-const SAVED_ONLY: ReadonlySet<ClientError> = new Set(["QUOTA_EXHAUSTED", "REGION_UNAVAILABLE", "LIVE_ASK_DISABLED"]);
+/** Errors after which saved answers are shown (the live chain ended: 3.5 FL -> 3.1 FL -> saved answers). */
+const SAVED_ONLY: ReadonlySet<ClientError> = new Set(["QUOTA_EXHAUSTED", "REGION_UNAVAILABLE", "LIVE_ASK_DISABLED", "UPSTREAM_UNAVAILABLE", "RATE_LIMITED"]);
 const storageKey = (id: string) => `repomind:ask:${id}`;
 
 /** Parses one SSE stream into events; tolerant of chunk boundaries. */

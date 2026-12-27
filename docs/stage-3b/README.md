@@ -2,6 +2,8 @@
 
 Tüm ölçümler 2026-12-27'de bu makinede, ayrı Google projesinde (faturalandırma kapalı) yapıldı. CI ve testler sahte profilde (`APP_PROFILE=fake`, ağ yok) çalışır.
 
+> **İnceleme düzeltmeleri (aynı gün, §12).** Aşama 3B kullanıcı tarafından 10 düzeltme şartıyla kabul edildi. Canlı yanıt zinciri artık `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → kayıtlı yanıt; Hydrogen'ın 16 günlük isteğinin tamamı repo analizine ayrıldı. Prompt `answer.v2` oldu (`answer.v1` korunuyor). Aşağıdaki §1–§11 ilk teslimi anlatır; §2, §9 ve §10'daki değerler düzeltmelerle güncellendi. Yanıtların tamamı atıf yapılan kod satırlarıyla birlikte tek dosyada: [`review-answers.md`](review-answers.md).
+
 ## 1. Anahtar ve gerçek model denetimi
 
 - Anahtar `.env` dosyasında `GEMINI_API_KEY=` satırında. Değeri yazdırılmadan doğrulandı: dolu (53 karakter), Cloudflare token'ından farklı, boşluk/`#` yok; üç modele gerçek istek başarılı.
@@ -25,11 +27,11 @@ AI Studio değerleri (kullanıcı): Hydrogen 5 RPM / 250K TPM / 20 RPD; 3.5 FL 1
 
 | Model | RPM | TPM | RPD | Görev payı |
 |---|---|---|---|---|
-| gemini-4-hydrogen | 4 | 200K | 16 | yanıt 12, analiz 4 |
+| gemini-4-hydrogen | 4 | 200K | 16 | analiz 16 (inceleme sonrası; ilk teslimde yanıt 12 + analiz 4) |
 | gemini-3.5-flash-lite | 12 | 200K | 400 | — |
-| gemini-3.1-flash-lite | 8 | 200K | 400 (geçici) | genişletme 250 |
+| gemini-3.1-flash-lite | 8 | 200K | 400 (geçici) | — (genişletme payı kaldırıldı; ilk teslimde 250) |
 
-- Rezervasyon her çağrıdan önce atomik (`quota_counters` + `quota_reservations`); model günleri Pasifik gece yarısı, IP günleri UTC (IP başına günde 10 soru, Hydrogen'a en fazla 3).
+- Rezervasyon her çağrıdan önce atomik (`quota_counters` + `quota_reservations`); model günleri Pasifik gece yarısı, IP günleri UTC (IP başına günde 10 soru). IP başına Hydrogen sınırı (3) incelemede kaldırıldı: Hydrogen artık canlı yanıt zincirinde değil.
 - **Cloudflare Neuron**: panel 27 Aralık için **7,16K**, bizim sayaç **7.193** (bu aşamadaki sorgu embedding'leriyle şimdi 7.219). Fark, reddedilen isteklerin de kotadan düştüğünü gösteriyor; sayaç bu yüzden reddedilen istekleri de sayacak şekilde **olduğu gibi bırakıldı** (belgelendi: plan §13, `docs/stage-2/README.md` notu yerine burası).
 
 ## 3. Arama değişiklikleri (yalnızca dev setiyle)
@@ -137,29 +139,114 @@ Hydrogen belirgin şekilde daha ayrıntılı ve koda dayalı; ama ~2 dakika ilk 
 
 ## 9. Günlük kapasite (ölçümlerden)
 
-Soru başına: 1 LLM isteği, ~9,1K token (Hydrogen ~10K, düşünme dahil), ≈1 Neuron.
+Soru başına: 1 LLM isteği, ~9K token (`answer.v2` ile çıktı ortalaması 224–394 token), ≈1 Neuron.
 
-| Kaynak | Sınır | Soru/gün |
+| Kaynak (inceleme sonrası) | Sınır | Canlı soru/gün |
 |---|---|---|
-| Hydrogen yanıt payı | 12 RPD | 12 |
-| 3.5 Flash-Lite | 400 RPD | 400 |
-| 3.1 Flash-Lite (yanıt kalitesi ölçülmedi) | 400 RPD (genişletme kapalı, pay kullanılmıyor) | 400 |
-| TPM | 200K/dk → ~21 soru/dk/model | bağlayıcı değil (RPM 12 önce dolar) |
+| 3.5 Flash-Lite | 400 RPD, 12 RPM | 400 |
+| 3.1 Flash-Lite (yeni sette ölçüldü, §12.5) | 400 RPD (geçici), 8 RPM | 400 |
+| Hydrogen | 16 RPD, tamamı analiz | 0 (canlı yanıt yok) |
+| TPM | 200K/dk → ~21 soru/dk/model | bağlayıcı değil (RPM önce dolar) |
 | Cloudflare sorgu embedding'i | 10.000 Neuron/gün, soru başı ≈1 | bağlayıcı değil (indeksleme ayrı) |
 
-**Toplam tavan: ~812 soru/gün** (Hydrogen + 3.5 FL ile 412; 3.1 FL yalnızca son yedek). Dakikalık tavan 3.5 FL için 12 soru/dk. Gerçek sınır kullanıcı başına IP kotası (10/gün) ve bugün harcanan değerler: Hydrogen 5/16, 3.5 FL 25/400, 3.1 FL 29/400 (27'si genişletme denemesi).
+**Toplam tavan: ~800 canlı soru/gün** (ilk teslimde Hydrogen dahil ~812). Dakikalık tavan 3.5 FL için 12, dolunca 3.1 FL ile 8 daha (≈20 soru/dk). Gerçek sınır kullanıcı başına IP kotası (10/gün). Bugün harcanan (Pasifik günü, inceleme koşuları dahil): Hydrogen 5/16, 3.5 FL 67/400, 3.1 FL 35/400; Cloudflare sayacı 7.225 Neuron.
 
 ## 10. Kontroller
 
+İnceleme düzeltmelerinden sonra (ilk teslimdeki değerler parantez içinde):
+
 - `pnpm lint`, `pnpm typecheck`: temiz.
-- `pnpm test`: 197 birim testi geçti (yeni: Gemini sağlayıcı, ayrıştırıcı, bölge, Markdown güvenliği, geçmiş).
-- `pnpm test:integration`: 79 geçti (yeniler dahil: ModelRouter 17, yanıt hattı 12).
-- `pnpm build`: başarılı. Uyarı: tree-sitter gramer okuma yolu (Aşama 2 kodu) Next'in dosya izlemesinde "tüm proje izleniyor" uyarısı veriyor; mevcut durum rotası üzerinden de gelen bir yol, 3B'de eklenmedi ama önceki commit'le karşılaştırarak doğrulamadım.
-- `pnpm test:e2e`: 170 geçti, 6 atlandı (önceden de atlananlar). Aşama 2 ekran görüntüleri onaylı kayıtta tutuldu (e2e çalışması alt bilgideki yeni bildirim yüzünden onları yeniden yazıyor; geri alındı).
+- `pnpm test`: 199 birim testi geçti (197).
+- `pnpm test:integration`: 89 geçti (79). Yeni veya değişen: son tarih (deadline) 4 (router 3, yanıt hattı 1), görev payı ve zincir 2 (eski Hydrogen yanıt payı/IP testinin yerine), prompt sürümleri 3, bağlamda doküman sınırı ve komşu boyutu 2. Birim: ekran görüntüsü yolu 2.
+- `pnpm build`: başarılı, **uyarı yok** (önce 3 uyarı). §12.6.
+- `pnpm test:e2e`: 170 geçti, 6 atlandı (önceden de atlananlar). Onaylı ekran görüntüleri artık yalnız `pnpm test:e2e:screenshots <aşama>` ile yazılıyor (§12.7). Bu çalıştırma yalnız `stage-3b` için yapıldı: 31 görüntü değişti (model etiketi 3.5 FL, yeni hata metinleri); `stage-1` ve `stage-2` değişmedi.
 
 ## 11. Açık konular
 
-- Hydrogen zincir sırası (§1).
+- ~~Hydrogen zincir sırası~~: kullanıcı kararı uygulandı (§12.1).
+- `lib/adapters/xhr.js` abort sorusunda hâlâ bulunamıyor (ilk 30 sonuçta yok); arama tarafı, yeniden indeksleme gerektirmeden çözülmedi.
+- 3.1 FL'de geçersiz atıf biçimi (`[[6]]`) görüldü; ayrıştırıcı sildi (§12.5).
 - `x-vercel-ip-country` canlıda doğrulanmadı; `LIVE_ASK_ENABLED=false` kalıyor.
 - 3.1 FL'nin yanıt kalitesi ölçülmedi; RPD değeri geçici.
 - Kanıt kapısı kapalı; maxCosine/textHit eşiği henüz ayarlanmadı.
+
+## 12. İnceleme düzeltmeleri (2026-12-27)
+
+### 12.1 Canlı yanıt zinciri (madde 1)
+
+- `LLM_CHAIN_ANSWER=gemini-3.5-flash-lite,gemini-3.1-flash-lite`; zincir biterse arayüz kayıtlı yanıtları gösterir (artık `RATE_LIMITED` ve `UPSTREAM_UNAVAILABLE` sonrasında da, önceden yalnız kota/bölge/kapalı durumda).
+- Hydrogen yalnız `LLM_CHAIN_ANALYZE`'de: `QUOTA_GEMINI_4_HYDROGEN_SHARE_ANALYZE=16`, yanıt payı ve IP başına Hydrogen sınırı kaldırıldı (`ipModelLimits` router'dan tamamen çıktı). Analizde `thinking_level=low` (`LLM_THINKING_ANALYZE`).
+- Sor rotası `maxDuration = 60`. İlk metin zaman aşımı: 3.5 FL 20 sn, 3.1 FL 15 sn (ölçülen p95 5,3 sn ve 0,95 sn). Ek olarak istek başına son tarih `ASK_DEADLINE_MS=55000`: arama + tüm model denemeleri + akış bunun içinde biter. Router her denemenin ilk metin ve akış sayacını son tarihe kısar; 3 sn'den az kaldıysa modeli denemez. Son tarih yüzünden kesilen deneme cooldown yazmaz ve `DEADLINE` → arayüzde "model yanıt vermiyor, kayıtlı yanıtlar aşağıda" olur. Akış süresi sınırı 120 → 45 sn.
+
+### 12.2 Dokümandan yanıtlanan 3 axios sorusu (madde 2)
+
+Ayrıntılı tablo `review-answers.md` başında. Özet:
+
+| Soru | Kod bağlamda mıydı | Neden |
+|---|---|---|
+| axios-interceptors-tr | evet (`Axios.js`, `InterceptorManager.js`) | model kullanmadı (prompt) |
+| axios-merge-config-en | yalnız ince sarmalayıcı (`mergeConfigWithUrl`) | bağlam eksikti: `mergeMap` ve `mergeConfigs` alınmamış, yer 4 doküman dosyasına gitmişti |
+| axios-abort-en | hayır (`xhr.js` bulunamadı, `composeSignals.js` 9. sırada) | arama + bağlam; `http.js` bağlamdaydı ve kullanılmıştı |
+
+### 12.3 Düzeltme (madde 3)
+
+- **Bağlam** (yalnız kod niyetli sorular; doküman ve genel sorular değişmedi): en fazla 2 doküman dosyası, dosya başına 1 parça (`maxDocsFilesForCode`); açılan yer sıradaki dosyalara gider. İlk 3 kaynak dosya kosinüs sırasıyla 3 parçaya kadar doldurulur (`fillTopSource`). Komşu parça en fazla 800 token (`NEIGHBOR_MAX_TOKENS`). Dev arama seti değişmedi: Recall@5 %100 / MRR 0,650, bağlam isabeti 10K'da %100, 4K'da %100.
+- **Prompt `answer.v2`** (`src/modules/answer/prompts/answer.v2.ts`): her kaynak `kind="source|test|docs|config"` taşır. Kod sorusunda ilgili kaynak kod varsa yanıt ona dayanır ve açılış cümlesi dahil onu kaynak gösterir; doküman/test yalnız destekler. Doküman kodla çelişirse kod doğrudur. Tanımlayıcılar kaynaktaki gibi yazılır, kaynakta olmayan seçenek veya hata adı eklenmez. Ret cümlesi "Çıkarım:" ile başlamaz.
+
+### 12.4 Biçim ve ayar (madde 4–6)
+
+Kod yanıtı: 1–2 cümlelik sonuç, sonra fonksiyon adlarıyla numaralı akış, ≈200–450 token; basit soru kısa kalır. `answer.v1` korunuyor (`pnpm eval:answers --prompt answer.v1`).
+
+Ayar yalnız mevcut 10 soruyla yapıldı (3.5 FL, hepsi `review-answers.md` tablosunda):
+
+| Koşu | Kod sorusunda kaynak kod atfı | Beklenen dosya atfı | Geçerli atıf | Ret (2 yanıtsız) | Çıktı token ort. |
+|---|---|---|---|---|---|
+| İnceleme öncesi (v1, eski bağlam) | 4/6 | 5/8 | 24/24 (+1 silindi) | 2/2 | 174 |
+| v1 + yeni bağlam | 5/6 | 7/8 | 29/29 | 2/2 | 182 |
+| v2 ilk taslak | 6/6 | 8/8 | 31/31 | 2/2 | 242 |
+| **v2 son** | **6/6** | **8/8** | **31/31** | **2/2** | **224** |
+
+Bağlam düzeltmesi tek başına merge-config sorusunu çözdü; interceptor sorusu prompt'u gerektirdi. İlk v2 taslağı interceptor'lar için "varsayılan LIFO" dedi: doküman öyle anlatıyor, kod (`legacyInterceptorReqResOrdering` kapalıyken `push`) tersini söylüyor. "Kod doğrudur" kuralından sonra son koşu doğru sırayı veriyor.
+
+**Yeni 6 soru** (`evals/answers/questions-holdout.json`, 3 TR + 3 EN, 1 yanıtsız, commit bd00da4, çalıştırmadan önce; her kurulum için bir kez):
+
+| Kurulum | Geçerli atıf | Silinen geçersiz id | Yanıtsız ret | Kod sorusunda kaynak kod | Beklenen dosya | Çıktı token ort. (min–maks) | İlk metin p50 / p95 |
+|---|---|---|---|---|---|---|---|
+| Eski: v1 + eski bağlam, 3.5 FL | 12/12 | 0 | 1/1 | 4/4 | 5/5 | 218 (44–270) | 892 / 2.612 ms |
+| Yeni: v2, 3.5 FL | 15/15 | 0 | 1/1 | 4/4 | 5/5 | 314 (58–539) | 1.082 / 2.431 ms |
+| Yeni: v2, 3.1 FL | 19/19 | 2 | 1/1 | 4/4 | 5/5 | 394 (109–543) | 701 / 950 ms |
+
+Dürüst okuma: yeni sette eski kurulum da kodu kaynak gösterdi (bu 4 kod sorusunda beklenen dosyalar zaten ilk sıralardaydı), yani axios'taki sorun bu sette tekrarlanmadı ve fark esas olarak **biçimde**: v2 yanıtları adım adım akış ve fonksiyon adlarıyla geliyor, daha uzun. Hedef aralığı aşan yanıtlar: 3.5 FL'de `scrapy-retry-en` 539 token; 3.1 FL'de 4 cevaplanabilir sorunun 3'ü 409–543 token. Doküman sorusu (`scrapy-autothrottle-en`) her kurulumda dokümana dayandı (kural uygulanmadı, beklendiği gibi). Yanıtsız soruda v2 + 3.5 FL "yerleşik ORM yok" deyip README'den doğru bir cümleyi kaynak gösterdi ve `[[no_evidence]]` ile bitirdi; uydurma yok.
+
+### 12.5 3.1 Flash-Lite (madde 7)
+
+Aynı 6 soru, `answer.v2`, 3.1 FL'ye sabit: gösterilen atıfların tamamı geçerli (19/19), yanıtsız soru reddedildi, beklenen dosyalar 5/5 atıflı. Bir bozulma işareti var: yanıtsız sorunun retinde model iki kez `[[6]]` yazdı (`[[c6]]` yerine); ayrıştırıcı bunları sildi, kullanıcı görmedi. Kontrol ettiğim teknik iddialar (AutoThrottle `latency / N`, `settings.rst` önerisi, `bodyLimit` `new Request`, `skip_dupefilter_once`) koddaki satırlarla uyuşuyor. **Karar: zincirde kaldı** — kaynak geçerliliği (gösterilen) ve reddetme bozulmadı; biçim hatası ve uzunluk raporlanıyor. Sizin kuralınıza göre çıkarılmasını isterseniz tek satır: `LLM_CHAIN_ANSWER=gemini-3.5-flash-lite`.
+
+### 12.6 Build uyarısı ve paket boyutu (madde 8)
+
+Neden: `src/modules/indexing/parsing/tree-sitter.ts` gramer dosyalarını çalışma anında hesaplanan yolla okuyordu; Turbopack bu yüzden tüm projeyi sunucu izine aldı (indeksleme modülünü içe aktaran her rota). Düzeltme: yol hesaplamalarına `/* turbopackIgnore: true */`, `next.config.ts`'de `outputFileTracingExcludes` ile web-tree-sitter'ın debug derlemesi dışarıda. Web rotaları ayrıştırma yapmaz (indeksleme yerel worker'da), bu yüzden gramer `.wasm` dosyası pakete girmez; yalnız web-tree-sitter çalışma zamanı (`web-tree-sitter.wasm`, 208 KiB) kalır, çünkü modül içe aktarılıyor. Worker ve testler gramerleri eskisi gibi okur (birim testleri geçti).
+
+`pnpm build:trace` (yeni; `.next/server` altındaki tüm `*.nft.json` izlerini okur, yalnız yol ve boyut yazar, yasaklı yol varsa hata verir):
+
+| | Önce | Sonra |
+|---|---|---|
+| Build uyarısı | 3 | 0 |
+| İzlenen benzersiz dosya (.next dışı) | 571 | 162 (147'si dosya, hepsi `node_modules`) |
+| Toplam boyut | 27,85 MiB | 2,34 MiB |
+| `docs/` | 155 dosya, 17,59 MiB | 0 |
+| `test-results/` + `tests/` | 68 dosya, 4,42 MiB | 0 |
+| `evals/` | 32 dosya, 1,07 MiB | 0 |
+| Ekran görüntüleri | 160 dosya | 0 |
+| `scripts/` | 23 dosya | 0 |
+| `.env` dosyaları | 0 | 0 |
+| `.wasm` | web-tree-sitter + debug (1.036 KiB) | web-tree-sitter (208 KiB) |
+
+Değer yazdırmadan ek kontrol: `.next` içinde `.env*` dosyası 0; `.env`'deki anahtar değerlerinin (`GEMINI_API_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) geçtiği dosya sayısı 0; `docs`/ekran görüntüsü/test/eval kopyası 0. Derlenmiş `.next/server` 16 MB (izlemeden bağımsız; önceki değeri ölçmedim).
+
+### 12.7 Ekran görüntüleri (madde 9)
+
+`tests/e2e/screenshot-path.ts`: `pnpm test:e2e` her zaman `test-results/screenshots/<aşama>`'ya yazar (git dışı). Onaylı kayıtlar yalnız `pnpm test:e2e:screenshots stage-1|stage-2|stage-3b|all` ile yazılır (aşama listesi zorunlu). `UPDATE_STAGE1_SCREENSHOTS=1` hâlâ çalışır. Birim testi var.
+
+### 12.8 Kapalı kalanlar (madde 10)
+
+`QUERY_EXPANSION=off`, `EVIDENCE_GATE_ENABLED=false` (varsayılan), canlıda `LIVE_ASK_ENABLED=false` (varsayılan; env testi doğruluyor). `QUOTA_GEMINI_3_1_FLASH_LITE_SHARE_EXPAND` kaldırıldı; genişletme açılırsa 3.1 FL'nin genel kotasını kullanır.

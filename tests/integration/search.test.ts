@@ -4,7 +4,7 @@ import { EMBEDDING_DIMENSIONS, files, queryEmbeddings, snapshots, usageEvents } 
 import { type EmbeddingProvider, FakeEmbeddingProvider } from "@/infrastructure/embeddings";
 import { FakeRepositorySource } from "@/infrastructure/github";
 import { createLogger, silentLogger } from "@/infrastructure/logger";
-import { FILE_CLASS_VERSION, type StageDeps, claimJob, classifySnapshotFiles, enqueueSnapshot, indexVersion, realStageRunners, runJob } from "@/modules/indexing";
+import { FILE_CLASS_VERSION, type StageDeps, classifyFile, claimJob, classifySnapshotFiles, enqueueSnapshot, indexVersion, realStageRunners, runJob } from "@/modules/indexing";
 import { DEFAULT_CONTEXT, SEARCH_MODES, embedQuery, queryEmbeddingKey, searchSnapshot } from "@/modules/search";
 import { FIXTURE_NAME, FIXTURE_OWNER, fixtureEntries } from "../../scripts/lib/fixture-repo";
 import { buildTarGz } from "../../scripts/lib/tar";
@@ -182,6 +182,28 @@ describe("file kinds and translations", () => {
 });
 
 describe("context selection", () => {
+  it("code questions: docs are capped (maxDocsFilesForCode) and the slots go to code; docs questions are not capped", async () => {
+    const text = "How does main parse the config and start the server?";
+    const vector = await queryVector(text);
+    const docsIn = (ctx: { path: string }[]) => ctx.filter((c) => classifyFile(c.path).kind === "docs").length;
+    const open = await searchSnapshot(db, snapA, { text, vector, intent: "code" }, { mode: "hybrid_priority", context: { ...DEFAULT_CONTEXT, maxDocsFilesForCode: Infinity, budgetTokens: 100_000 } });
+    expect(docsIn(open.context)).toBeGreaterThan(0);
+    const capped = await searchSnapshot(db, snapA, { text, vector, intent: "code" }, { mode: "hybrid_priority", context: { ...DEFAULT_CONTEXT, maxDocsFilesForCode: 0, budgetTokens: 100_000 } });
+    expect(docsIn(capped.context)).toBe(0);
+    expect(capped.context.length).toBeGreaterThan(0);
+    // The ranked results still list the docs: only the model context is capped.
+    expect(capped.files.some((r) => r.kind === "docs")).toBe(true);
+    const docsQ = await searchSnapshot(db, snapA, { text, vector, intent: "docs" }, { mode: "hybrid_priority", context: { ...DEFAULT_CONTEXT, maxDocsFilesForCode: 0, budgetTokens: 100_000 } });
+    expect(docsIn(docsQ.context)).toBeGreaterThan(0);
+  });
+
+  it("a neighbour adds at most one chunk and never one longer than neighborMaxTokens", async () => {
+    const text = "How does main parse the config and start the server?";
+    const vector = await queryVector(text);
+    const r = await searchSnapshot(db, snapA, { text, vector }, { mode: "hybrid_priority", context: { ...DEFAULT_CONTEXT, maxFiles: 1, neighborsFromTop: 1, neighborMaxTokens: 1 } });
+    expect(r.context.filter((c) => c.reason === "neighbor")).toEqual([]);
+  });
+
   it("takes at most 3 chunks per file, stays inside the token budget and adds import neighbours", async () => {
     const text = "longCalculation total step loop";
     const vector = await queryVector(text);

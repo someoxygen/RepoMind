@@ -19,8 +19,13 @@ describe("parseEnv", () => {
     expect(env.QUOTA_GEMINI_4_HYDROGEN_RPM).toBe(4);
     // Stage 3B: AI Studio shows 5 RPM / 20 RPD for Hydrogen and 15 RPM / 500 RPD for 3.5 Flash-Lite; the app keeps a margin.
     expect(env.QUOTA_GEMINI_4_HYDROGEN_RPD).toBe(16);
-    expect(env.QUOTA_GEMINI_4_HYDROGEN_SHARE_ANSWER).toBe(12);
-    expect(env.QUOTA_GEMINI_4_HYDROGEN_SHARE_ANALYZE).toBe(4);
+    // Stage 3B review: Hydrogen is not in the live answer chain; its whole day is for analysis.
+    expect(env.QUOTA_GEMINI_4_HYDROGEN_SHARE_ANALYZE).toBe(16);
+    expect(env.LLM_CHAIN_ANSWER).toEqual(["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]);
+    expect("QUOTA_IP_HYDROGEN_PER_DAY" in env).toBe(false);
+    expect("QUOTA_GEMINI_3_1_FLASH_LITE_SHARE_EXPAND" in env).toBe(false);
+    expect(env.ASK_DEADLINE_MS).toBe(55_000);
+    expect(env.QUERY_EXPANSION).toBe("off");
     expect(env.QUOTA_GEMINI_3_5_FLASH_LITE_RPM).toBe(12);
     expect(env.QUOTA_GEMINI_3_5_FLASH_LITE_RPD).toBe(400);
     expect(env.QUOTA_GEMINI_3_1_FLASH_LITE_RPM).toBe(8);

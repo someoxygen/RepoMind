@@ -94,7 +94,8 @@ const baseSchema = z.object({
   GEMINI_API_KEY: optionalSecret,
   CLOUDFLARE_ACCOUNT_ID: optionalSecret,
   CLOUDFLARE_API_TOKEN: optionalSecret,
-  LLM_CHAIN_ANSWER: csv("gemini-4-hydrogen,gemini-3.5-flash-lite,gemini-3.1-flash-lite"),
+  // Stage 3B review: live answers never use Hydrogen (~107-135 s to first text on the free tier); it is kept for repo analysis.
+  LLM_CHAIN_ANSWER: csv("gemini-3.5-flash-lite,gemini-3.1-flash-lite"),
   LLM_CHAIN_ANALYZE: csv("gemini-4-hydrogen,gemini-3.5-flash-lite"),
   LLM_CHAIN_EXPAND: csv("gemini-3.1-flash-lite"),
   EMBEDDING_MODEL: z.string().default("@cf/baai/bge-m3"),
@@ -104,9 +105,12 @@ const baseSchema = z.object({
   /** Per-model output limit; on Gemini it includes thinking tokens (measured in Stage 3B). */
   LLM_MAX_OUTPUT_TOKENS_BY_MODEL: csvMap("gemini-4-hydrogen=4000", z.coerce.number().int().positive()),
   /** Time to the first text chunk before falling back (plan §4.1 timeout). Hydrogen needed ~107 s on the free tier. */
-  LLM_FIRST_TEXT_TIMEOUT_MS: csvMap("gemini-4-hydrogen=150000,gemini-3.5-flash-lite=30000,gemini-3.1-flash-lite=20000", z.coerce.number().int().positive()),
-  LLM_STREAM_TIMEOUT_MS: int(120_000),
-  LLM_THINKING_ANSWER: csvMap("gemini-4-hydrogen=low", z.enum(["minimal", "low", "medium", "high", "xhigh"])),
+  LLM_FIRST_TEXT_TIMEOUT_MS: csvMap("gemini-4-hydrogen=150000,gemini-3.5-flash-lite=20000,gemini-3.1-flash-lite=15000", z.coerce.number().int().positive()),
+  LLM_STREAM_TIMEOUT_MS: int(45_000),
+  LLM_THINKING_ANSWER: csvMap("", z.enum(["minimal", "low", "medium", "high", "xhigh"])),
+  LLM_THINKING_ANALYZE: csvMap("gemini-4-hydrogen=low", z.enum(["minimal", "low", "medium", "high", "xhigh"])),
+  /** Whole ask request (search + every model attempt + stream) must end inside the route's 60 s maxDuration. */
+  ASK_DEADLINE_MS: int(55_000),
   /** Query expansion with LLM_CHAIN_EXPAND before search: off | tr (non-English questions only) | all. */
   QUERY_EXPANSION: z.enum(["off", "tr", "all"]).default("off"),
 
@@ -114,18 +118,16 @@ const baseSchema = z.object({
   QUOTA_GEMINI_4_HYDROGEN_RPM: int(4),
   QUOTA_GEMINI_4_HYDROGEN_RPD: int(16),
   QUOTA_GEMINI_4_HYDROGEN_TPM: int(200_000),
-  QUOTA_GEMINI_4_HYDROGEN_SHARE_ANSWER: int(12),
-  QUOTA_GEMINI_4_HYDROGEN_SHARE_ANALYZE: int(4),
+  /** All of Hydrogen's daily requests go to repo analysis (Stage 3B review). */
+  QUOTA_GEMINI_4_HYDROGEN_SHARE_ANALYZE: int(16),
   QUOTA_GEMINI_3_5_FLASH_LITE_RPM: int(12),
   QUOTA_GEMINI_3_5_FLASH_LITE_RPD: int(400),
   QUOTA_GEMINI_3_5_FLASH_LITE_TPM: int(200_000),
   QUOTA_GEMINI_3_1_FLASH_LITE_RPM: int(8),
   QUOTA_GEMINI_3_1_FLASH_LITE_RPD: int(400),
   QUOTA_GEMINI_3_1_FLASH_LITE_TPM: int(200_000),
-  QUOTA_GEMINI_3_1_FLASH_LITE_SHARE_EXPAND: int(250),
   QUOTA_CF_NEURONS_PER_DAY: int(9_000),
   QUOTA_IP_ASK_PER_DAY: int(10),
-  QUOTA_IP_HYDROGEN_PER_DAY: int(3),
   QUOTA_IP_REPO_SUBMIT_PER_MIN: int(5),
   QUOTA_IP_REPO_SUBMIT_PER_DAY: int(20),
   QUOTA_IP_INDEX_PER_DAY: int(3),

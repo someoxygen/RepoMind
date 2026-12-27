@@ -20,15 +20,11 @@ export function buildRouter(config: Env, db: Database, provider: LlmProvider, ov
       [F5]: { rpm: config.QUOTA_GEMINI_3_5_FLASH_LITE_RPM, rpd: config.QUOTA_GEMINI_3_5_FLASH_LITE_RPD, tpm: config.QUOTA_GEMINI_3_5_FLASH_LITE_TPM },
       [F1]: { rpm: config.QUOTA_GEMINI_3_1_FLASH_LITE_RPM, rpd: config.QUOTA_GEMINI_3_1_FLASH_LITE_RPD, tpm: config.QUOTA_GEMINI_3_1_FLASH_LITE_TPM },
     },
-    taskShares: {
-      answer: { [H]: config.QUOTA_GEMINI_4_HYDROGEN_SHARE_ANSWER },
-      analyze: { [H]: config.QUOTA_GEMINI_4_HYDROGEN_SHARE_ANALYZE },
-      expand: { [F1]: config.QUOTA_GEMINI_3_1_FLASH_LITE_SHARE_EXPAND },
-    },
-    ipModelLimits: { [H]: config.QUOTA_IP_HYDROGEN_PER_DAY },
+    // Stage 3B review: Hydrogen's whole day goes to repo analysis; the answer chain does not contain it.
+    taskShares: { analyze: { [H]: config.QUOTA_GEMINI_4_HYDROGEN_SHARE_ANALYZE } },
     firstTextTimeoutMs: config.LLM_FIRST_TEXT_TIMEOUT_MS,
     streamTimeoutMs: config.LLM_STREAM_TIMEOUT_MS,
-    thinking: { answer: config.LLM_THINKING_ANSWER },
+    thinking: { answer: config.LLM_THINKING_ANSWER, analyze: config.LLM_THINKING_ANALYZE },
     defaultMaxOutputTokens: config.LLM_MAX_OUTPUT_TOKENS,
     maxOutputTokensByModel: config.LLM_MAX_OUTPUT_TOKENS_BY_MODEL,
     recordUsage: over.recordUsage,

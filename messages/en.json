@@ -189,12 +189,12 @@
       "QUOTA_EXHAUSTED": "Today's free model quota is used up. Live answers return after the daily reset (midnight US Pacific time). Saved answers are below.",
       "REGION_UNAVAILABLE": "Live answers are not available in your region (EEA, Switzerland, UK, or unknown location). Saved answers are below.",
       "LIVE_ASK_DISABLED": "Live answers are turned off on this site for now. Saved answers are below.",
-      "RATE_LIMITED": "Too many questions right now. Try again in {seconds} s.",
+      "RATE_LIMITED": "Too many questions right now. Try again in {seconds} s; saved answers are below.",
       "STREAM_INTERRUPTED": "The model stopped in the middle of the answer.",
       "NETWORK": "Connection lost before the answer finished.",
       "ANSWER_BLOCKED": "The model refused to answer this question.",
       "SNAPSHOT_NOT_READY": "This snapshot is not ready yet.",
-      "UPSTREAM_UNAVAILABLE": "The model service is not answering. Try again in a moment.",
+      "UPSTREAM_UNAVAILABLE": "The model service is not answering. Try again in a moment; saved answers are below.",
       "INTERNAL": "Something went wrong. Please try again."
     }
   },

@@ -8,12 +8,14 @@ import { claimJob, enqueueSnapshot, indexVersion, realStageRunners, runJob } fro
 import { pacificDayStart } from "@/modules/usage";
 import { INJECTION_NAME, INJECTION_OWNER, INJECTION_SHA, injectionArchive } from "../../scripts/lib/injection-repo";
 import { LOCALES, THEMES, type Theme, expect, expectNoHorizontalOverflow, resetDb, setTheme, test } from "./fixtures";
+import { screenshotPath } from "./screenshot-path";
 
 /**
  * Stage 3B: Ask tab and code panel against the production build with the
  * fake LLM (no network). The server runs with LIVE_ASK_ENABLED=true and
  * REGION_CHECK=vercel; the browser sends x-vercel-ip-country (TR, or DE for
- * the region state). Screenshots: docs/screenshots/stage-3b.
+ * the region state). Screenshots: docs/screenshots/stage-3b, written only by
+ * `pnpm test:e2e:screenshots stage-3b` (otherwise test-results/screenshots).
  */
 let snapshotId = "";
 test.use({ extraHTTPHeaders: { "x-vercel-ip-country": "TR" } });
@@ -72,7 +74,8 @@ test.describe("Ask tab", () => {
     await ask(page, "How are failed jobs retried?");
     // First request of the run warms the server (DB pool, module load).
     await expect(lastTurn(page)).toHaveAttribute("data-state", "done", { timeout: 15_000 });
-    await expect(page.getByTestId("model-label").last()).toContainText("Model: gemini-4-hydrogen");
+    // Stage 3B review: the live chain starts at 3.5 Flash-Lite (Hydrogen is for repo analysis only).
+    await expect(page.getByTestId("model-label").last()).toContainText("Model: gemini-3.5-flash-lite");
     const cite = lastTurn(page).getByTestId("citation").first();
     const path = await cite.getAttribute("data-path");
     await cite.click();
@@ -81,7 +84,8 @@ test.describe("Ask tab", () => {
     await expect(panel).toHaveAttribute("data-path", path!);
     await expect(page).toHaveURL(/[?&]file=.+&L=\d+(-\d+)?/);
     const highlighted = panel.locator("[data-highlighted]");
-    expect(await highlighted.count()).toBeGreaterThan(0);
+    // Wait for the file to load before counting (count() does not wait).
+    await expect(highlighted.first()).toBeVisible();
     const link = await page.getByTestId("github-link").getAttribute("href");
     expect(link).toMatch(new RegExp(`^https://github\\.com/${INJECTION_OWNER}/${INJECTION_NAME}/blob/${INJECTION_SHA}/.+#L\\d+(-L\\d+)?$`));
     // A shared URL opens the same file and lines.
@@ -249,7 +253,7 @@ for (const state of STATES) {
         await page.getByTestId("ask-input").waitFor();
         await state.run(page, locale, db);
         await expectNoHorizontalOverflow(page);
-        await page.screenshot({ path: `docs/screenshots/stage-3b/${info.project.name}/${state.name}-${locale}-${theme}.png`, fullPage: state.name !== "code-panel" });
+        await page.screenshot({ path: screenshotPath("stage-3b", `${info.project.name}/${state.name}-${locale}-${theme}.png`), fullPage: state.name !== "code-panel" });
       });
     }
   }

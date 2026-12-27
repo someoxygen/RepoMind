@@ -78,6 +78,21 @@ export interface ContextOptions {
   allocation: "tiered" | "rank";
   /** Extra chunks below this share of the best fused chunk score are dropped (tiered only). */
   minExtraRelevance: number;
+  /**
+   * Code questions: at most this many docs files in the context, one chunk
+   * each, so documentation supports the answer instead of replacing the
+   * code (Stage 3B review). Their slots go to the next ranked files.
+   * Docs questions are not limited. Infinity = off.
+   */
+  maxDocsFilesForCode: number;
+  /**
+   * Code questions: fill the top source files (neighborsFromTop) up to
+   * maxPerFile by cosine order before the extras, so a long file's core
+   * (e.g. mergeConfig.js's merge map) is not left out (Stage 3B review).
+   */
+  fillTopSource: boolean;
+  /** Longest chunk a neighbour may contribute (default NEIGHBOR_MAX_TOKENS). */
+  neighborMaxTokens?: number;
 }
 
 /**
@@ -85,7 +100,9 @@ export interface ContextOptions {
  * context for the top 3 vector files: no gain on dev, worse at small
  * budgets, so it was removed.
  */
-export const DEFAULT_CONTEXT: ContextOptions = { maxPerFile: 3, maxFiles: 8, neighbors: 4, neighborsFromTop: 3, budgetTokens: 10_000, allocation: "tiered", minExtraRelevance: 0.25 };
+export const DEFAULT_CONTEXT: ContextOptions = { maxPerFile: 3, maxFiles: 8, neighbors: 4, neighborsFromTop: 3, budgetTokens: 10_000, allocation: "tiered", minExtraRelevance: 0.25, maxDocsFilesForCode: 2, fillTopSource: true };
+/** The context as reviewed at the end of Stage 3B (for eval comparisons). */
+export const LEGACY_3B_CONTEXT: Partial<ContextOptions> = { maxDocsFilesForCode: Infinity, fillTopSource: false, neighborMaxTokens: Infinity };
 
 export interface SearchInput {
   text: string;
@@ -224,7 +241,7 @@ export async function searchSnapshot(db: Database, snapshotId: string, input: Se
   let context: ContextChunk[] = [];
   if (opts.context !== null) {
     const chunkScore = fuseChunks([vectorHits, ftsHits, symbolHits], tuning.rrfK);
-    context = await time("context", () => selectContext(db, snapshotId, ranked, chunkScore, input.vector, opts.context ?? DEFAULT_CONTEXT));
+    context = await time("context", () => selectContext(db, snapshotId, ranked, chunkScore, input.vector, opts.context ?? DEFAULT_CONTEXT, intent));
   }
   timings.total = Math.round((performance.now() - started) * 10) / 10;
 
@@ -430,8 +447,19 @@ async function selectContext(
   chunkScore: Map<string, { fileId: string; score: number }>,
   vector: number[] | null,
   opts: ContextOptions,
+  intent: QueryIntent = "code",
 ): Promise<ContextChunk[]> {
-  const top = ranked.slice(0, opts.maxFiles);
+  const limitDocs = intent === "code" && opts.allocation === "tiered";
+  const docsOnly = new Set<string>();
+  const top: RankedFile[] = [];
+  for (const r of ranked) {
+    if (top.length >= opts.maxFiles) break;
+    if (limitDocs && r.kind === "docs") {
+      if (docsOnly.size >= opts.maxDocsFilesForCode) continue;
+      docsOnly.add(r.fileId);
+    }
+    top.push(r);
+  }
   const neighborRows = top.length && opts.neighbors > 0 ? await importNeighbors(db, snapshotId, top.slice(0, opts.neighborsFromTop).map((r) => r.fileId)) : [];
   const selected = new Set(top.map((r) => r.fileId));
   const neighbors: { fileId: string; path: string; fromRank: number }[] = [];
@@ -469,8 +497,8 @@ async function selectContext(
     return true;
   };
   /** Best chunk that fits; a file whose best chunk is too large tries its next one. */
-  const takeFirst = (fileId: string, path: string, reason: ContextChunk["reason"], rank: number) => {
-    for (const c of perFile.get(fileId) ?? []) if (take(c, path, reason, rank)) return;
+  const takeFirst = (fileId: string, path: string, reason: ContextChunk["reason"], rank: number, maxTokens = Infinity) => {
+    for (const c of perFile.get(fileId) ?? []) if (estimateTokens([c.content]) <= maxTokens && take(c, path, reason, rank)) return;
   };
 
   if (opts.allocation === "rank") {
@@ -487,14 +515,27 @@ async function selectContext(
 
   const head = opts.neighborsFromTop;
   top.slice(0, head).forEach((r, i) => takeFirst(r.fileId, r.path, "hit", i + 1));
-  for (const nb of neighbors) takeFirst(nb.fileId, nb.path, "neighbor", nb.fromRank);
+  for (const nb of neighbors) takeFirst(nb.fileId, nb.path, "neighbor", nb.fromRank, opts.neighborMaxTokens ?? NEIGHBOR_MAX_TOKENS);
   top.slice(head).forEach((r, i) => takeFirst(r.fileId, r.path, "hit", head + i + 1));
+
+  // Code questions: the top source files may be long, and their other chunks often never
+  // reached a candidate list (no fused score). Fill them first, up to maxPerFile, by cosine.
+  if (limitDocs && opts.fillTopSource) {
+    top.slice(0, head).forEach((r, i) => {
+      if (r.kind !== "source") return;
+      for (const c of perFile.get(r.fileId) ?? []) {
+        if ((countPerFile.get(r.fileId) ?? 0) >= opts.maxPerFile) break;
+        take(c, r.path, "hit", i + 1);
+      }
+    });
+  }
 
   // Extra chunks of the top files, most relevant first, across files.
   const rankOf = new Map<string, { path: string; rank: number; reason: ContextChunk["reason"] }>();
   top.forEach((r, i) => rankOf.set(r.fileId, { path: r.path, rank: i + 1, reason: "hit" }));
   const best = Math.max(0, ...[...chunkScore.values()].map((c) => c.score));
   const extras = [...rankOf.keys()]
+    .filter((id) => !docsOnly.has(id))
     .flatMap((id) => (perFile.get(id) ?? []).slice(1).map((c) => ({ c, score: chunkScore.get(c.id)?.score ?? 0 })))
     .filter((x) => best > 0 && x.score >= best * opts.minExtraRelevance)
     .sort((a, b) => b.score - a.score || rankOf.get(a.c.file_id)!.rank - rankOf.get(b.c.file_id)!.rank || a.c.start_line - b.c.start_line);
@@ -507,6 +548,9 @@ async function selectContext(
   out.forEach((c) => fileOrder.set(c.fileId, Math.min(fileOrder.get(c.fileId) ?? Infinity, c.reason === "neighbor" ? 1000 + c.fileRank : c.fileRank)));
   return out.sort((a, b) => fileOrder.get(a.fileId)! - fileOrder.get(b.fileId)! || (a.fileId < b.fileId ? -1 : a.fileId > b.fileId ? 1 : 0) || a.startLine - b.startLine);
 }
+
+/** A neighbour is a hint, not the answer: a long class body (e.g. 1,500 tokens) must not take the budget. */
+const NEIGHBOR_MAX_TOKENS = 800;
 
 /** Files imported by, or importing, the given files (same snapshot only): nearest rank first, source before tests/config, most edges first. */
 async function importNeighbors(db: Database, snapshotId: string, fileIds: readonly string[]): Promise<{ fileId: string; path: string; fromFileId: string }[]> {

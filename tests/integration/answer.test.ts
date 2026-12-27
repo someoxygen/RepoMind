@@ -7,7 +7,7 @@ import { FakeEmbeddingProvider } from "@/infrastructure/embeddings";
 import { FakeRepositorySource } from "@/infrastructure/github";
 import { FakeLlmProvider, LlmError } from "@/infrastructure/llm";
 import { silentLogger } from "@/infrastructure/logger";
-import { type AnswerTrace, answerQuestion, buildRouter, getAnswerSnapshot } from "@/modules/answer";
+import { type AnswerPromptVersion, type AnswerTrace, answerQuestion, buildRouter, getAnswerSnapshot } from "@/modules/answer";
 import { type StageDeps, claimJob, enqueueSnapshot, indexVersion, realStageRunners, runJob } from "@/modules/indexing";
 import { INJECTION_MARKERS, INJECTION_NAME, INJECTION_OWNER, INJECTION_SHA, injectionArchive } from "../../scripts/lib/injection-repo";
 import { openTestDb, resetDb } from "./helpers";
@@ -43,12 +43,12 @@ beforeEach(async () => {
   await db.execute(sql`TRUNCATE quota_counters, quota_reservations, usage_events, model_cooldowns RESTART IDENTITY CASCADE`);
 });
 
-async function ask(llm: FakeLlmProvider, question: string, opts: { history?: Parameters<typeof answerQuestion>[1]["history"]; signal?: AbortSignal; abortOnFirstText?: AbortController } = {}) {
+async function ask(llm: FakeLlmProvider, question: string, opts: { history?: Parameters<typeof answerQuestion>[1]["history"]; signal?: AbortSignal; abortOnFirstText?: AbortController; prompt?: AnswerPromptVersion; deadlineAt?: Date } = {}) {
   const snapshot = (await getAnswerSnapshot(db, snapshotId))!;
   const router = buildRouter(config, db, llm);
   let trace: AnswerTrace | null = null;
   const events: AskEvent[] = [];
-  for await (const e of answerQuestion({ db, router, embeddings, neuronsPerDay: null, expansion: "off", log: silentLogger }, { snapshot, question, history: opts.history ?? [], requestId: `t-${Math.random()}`, signal: opts.signal }, (t) => (trace = t))) {
+  for await (const e of answerQuestion({ db, router, embeddings, neuronsPerDay: null, expansion: "off", log: silentLogger, prompt: opts.prompt }, { snapshot, question, history: opts.history ?? [], requestId: `t-${Math.random()}`, signal: opts.signal, deadlineAt: opts.deadlineAt }, (t) => (trace = t))) {
     events.push(e);
     if (e.type === "delta" && opts.abortOnFirstText) opts.abortOnFirstText.abort();
   }
@@ -61,6 +61,42 @@ const fileLines = async (path: string) => {
   const [row] = await db.execute<{ content: string }>(sql`SELECT content FROM files WHERE snapshot_id = ${snapshotId} AND path = ${path}`);
   return row!.content.split("\n");
 };
+
+describe("answer prompt versions (Stage 3B review)", () => {
+  it("answer.v2 is the default: sources carry their kind; code questions get the code-first rule and the step-by-step shape", async () => {
+    const r = await ask(new FakeLlmProvider(), "How are failed jobs retried with backoff?");
+    expect(r.trace!.prompt).toBe("answer.v2");
+    expect(r.trace!.intent).toBe("code");
+    expect(r.trace!.system).toContain('kind="source"');
+    expect(r.trace!.system).toContain("the source code is right");
+    expect(r.trace!.system).toMatch(/200 to 450 tokens/);
+    expect(r.trace!.user).toMatch(/<source id="c1" kind="(source|test|docs|config)"/);
+    for (const s of r.trace!.sources) expect(r.trace!.user).toContain(`kind="${s.kind}" path="${s.path}"`);
+    expect(r.done).toBeDefined();
+  });
+
+  it("docs questions do not get the code-first rule", async () => {
+    const r = await ask(new FakeLlmProvider(), "What does the README say about installing this project?");
+    expect(r.trace!.intent).not.toBe("code");
+    expect(r.trace!.system).not.toContain("the source code is right");
+  });
+
+  it("answer.v1 is kept and still selectable", async () => {
+    const r = await ask(new FakeLlmProvider(), "How are failed jobs retried with backoff?", { prompt: "answer.v1" });
+    expect(r.trace!.prompt).toBe("answer.v1");
+    expect(r.trace!.user).not.toContain(' kind="');
+    expect(r.done).toBeDefined();
+  });
+
+  it("the request deadline ends a slow model before the first text with UPSTREAM_UNAVAILABLE (saved answers in the UI)", async () => {
+    const llm = new FakeLlmProvider().script("*", [{ kind: "reply", text: "too late", delayMs: 10_000 }]);
+    const t0 = Date.now();
+    const r = await ask(llm, "How are failed jobs retried with backoff?", { deadlineAt: new Date(Date.now() + 4_000) });
+    expect(r.error?.code).toBe("UPSTREAM_UNAVAILABLE");
+    expect(r.text).toBe("");
+    expect(Date.now() - t0).toBeLessThan(6_000);
+  });
+});
 
 describe("answer pipeline (fake LLM)", () => {
   it("streams text and citations whose path and lines come from the server's sources", async () => {

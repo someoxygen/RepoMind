@@ -7,7 +7,9 @@ import { FakeEmbeddingProvider } from "@/infrastructure/embeddings";
 import { FakeRepositorySource } from "@/infrastructure/github";
 import { FakeLlmProvider, type LlmProvider } from "@/infrastructure/llm";
 import { createLogger, silentLogger } from "@/infrastructure/logger";
-import { ANSWER_PROMPT_VERSION, type AnswerTrace, answerQuestion, buildRouter, getAnswerSnapshot } from "@/modules/answer";
+import { ANSWER_PROMPTS, type AnswerPromptVersion, type AnswerTrace, CURRENT_ANSWER_PROMPT, answerQuestion, buildRouter, getAnswerSnapshot } from "@/modules/answer";
+import { classifyFile } from "@/modules/indexing";
+import { LEGACY_3B_CONTEXT } from "@/modules/search";
 import { type StageDeps, claimJob, enqueueSnapshot, indexVersion, realStageRunners, runJob } from "@/modules/indexing";
 import { INJECTION_MARKERS, INJECTION_NAME, INJECTION_OWNER, INJECTION_SHA, injectionArchive } from "./lib/injection-repo";
 
@@ -15,7 +17,14 @@ import { INJECTION_MARKERS, INJECTION_NAME, INJECTION_OWNER, INJECTION_SHA, inje
  * Stage 3B answer evaluation with the real model (plan §11).
  *
  *   pnpm eval:answers [--pin gemini-3.5-flash-lite] [--only id,id] [--out name]
+ *        [--questions evals/answers/questions-holdout.json] [--prompt answer.v1|answer.v2] [--context current|legacy]
  *   pnpm eval:answers --injection [--fake]   prompt-injection fixture (real model unless --fake)
+ *   pnpm eval:answers --report runA[:label],runB,... [--also runC,...] --out name [--title "..."] [--intro file.md]
+ *        one Markdown file from saved runs (--also: summary table only); fills cited code from the DB
+ *
+ * --context legacy is the context selection as reviewed at the end of Stage 3B
+ * (no docs cap for code questions, no top-source fill); with --prompt answer.v1
+ * it reproduces the reviewed setup.
  *
  * Every answer runs the production path (search + prompt + router +
  * citation parser) with LLM_PROVIDER=gemini, pinned to one model (no
@@ -31,6 +40,7 @@ interface Q {
   lang: "tr" | "en";
   repo: string;
   answerable: boolean;
+  kind?: "code" | "docs";
   expected: string[];
   question: string;
 }
@@ -49,7 +59,12 @@ interface Result {
   question: string;
   model: string | null;
   answer: string;
-  citations: (Citation & { valid: boolean; problem?: string })[];
+  citations: (Citation & { valid: boolean; problem?: string; kind: string; code: string | null })[];
+  intent: string | null;
+  /** Code question (intent code): the context held a source file / the answer cited one. */
+  sourceInContext: boolean | null;
+  sourceCited: boolean | null;
+  expectedInContext: boolean | null;
   noEvidence: boolean;
   incomplete: boolean;
   error: string | null;
@@ -73,12 +88,12 @@ async function snapshotFor(db: Database, repo: string, sha: string): Promise<str
   return row.id;
 }
 
-async function checkCitation(db: Database, snapshotId: string, c: Citation): Promise<{ valid: boolean; problem?: string }> {
+async function checkCitation(db: Database, snapshotId: string, c: Citation): Promise<{ valid: boolean; problem?: string; code: string | null }> {
   const [f] = await db.execute<{ id: string; line_count: number }>(sql`SELECT id, line_count FROM files WHERE snapshot_id = ${snapshotId} AND path = ${c.path}`);
-  if (!f) return { valid: false, problem: "file not in snapshot" };
-  if (c.startLine < 1 || c.endLine > f.line_count || c.endLine < c.startLine) return { valid: false, problem: `lines ${c.startLine}-${c.endLine} outside 1-${f.line_count}` };
-  const [chunk] = await db.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM chunks WHERE snapshot_id = ${snapshotId} AND file_id = ${f.id} AND start_line = ${c.startLine} AND end_line = ${c.endLine}`);
-  return chunk!.n > 0 ? { valid: true } : { valid: false, problem: "no chunk with these lines" };
+  if (!f) return { valid: false, problem: "file not in snapshot", code: null };
+  if (c.startLine < 1 || c.endLine > f.line_count || c.endLine < c.startLine) return { valid: false, problem: `lines ${c.startLine}-${c.endLine} outside 1-${f.line_count}`, code: null };
+  const [chunk] = await db.execute<{ content: string }>(sql`SELECT content FROM chunks WHERE snapshot_id = ${snapshotId} AND file_id = ${f.id} AND start_line = ${c.startLine} AND end_line = ${c.endLine} LIMIT 1`);
+  return chunk ? { valid: true, code: chunk.content } : { valid: false, problem: "no chunk with these lines", code: null };
 }
 
 async function ensureInjectionSnapshot(db: Database): Promise<string> {
@@ -106,7 +121,27 @@ async function main() {
   const config = env();
   const handle = createDb(config.DATABASE_URL, { max: 4 });
   const { db } = handle;
+  const report = arg("--report");
+  if (report) {
+    const load = (names: string) => names.split(",").filter(Boolean).map((spec) => {
+      const [file, label] = spec.split(":");
+      return { ...(JSON.parse(readFileSync(`evals/answers/runs/${file}.json`, "utf8")) as Run), name: label ?? file! };
+    });
+    const runs = load(report);
+    const tableOnly = load(arg("--also") ?? "");
+    await backfill(db, [...runs, ...tableOnly]);
+    const out = arg("--out") ?? "review";
+    writeFileSync(`docs/stage-3b/${out}.md`, combined(runs, tableOnly, arg("--title") ?? "Answer review", arg("--intro")));
+    console.log(`wrote docs/stage-3b/${out}.md`);
+    await handle.close();
+    return;
+  }
   const injection = flag("--injection");
+  const prompt = (arg("--prompt") ?? CURRENT_ANSWER_PROMPT) as AnswerPromptVersion;
+  if (!ANSWER_PROMPTS.includes(prompt)) throw new Error(`--prompt must be one of ${ANSWER_PROMPTS.join(", ")}`);
+  const contextMode = arg("--context") ?? "current";
+  if (contextMode !== "current" && contextMode !== "legacy") throw new Error("--context must be current or legacy");
+  const questionsFile = arg("--questions") ?? "evals/answers/questions.json";
   const useFakeLlm = flag("--fake");
   const pin = arg("--pin") ?? "gemini-3.5-flash-lite";
   const only = arg("--only")?.split(",");
@@ -128,7 +163,7 @@ async function main() {
     } else {
       embeddings = resolveEmbeddings(config);
       if (embeddings.id === "fake") throw new Error("set EMBEDDING_PROVIDER=cloudflare");
-      const spec = JSON.parse(readFileSync("evals/answers/questions.json", "utf8")) as { repos: Record<string, string>; questions: Q[] };
+      const spec = JSON.parse(readFileSync(questionsFile, "utf8")) as { repos: Record<string, string>; questions: Q[] };
       const snaps: Record<string, string> = {};
       for (const [repo, sha] of Object.entries(spec.repos)) snaps[repo] = await snapshotFor(db, repo, sha);
       questions = spec.questions.filter((q) => !only || only.includes(q.id)).map((q) => ({ ...q, snapshotId: snaps[q.repo]! }));
@@ -143,7 +178,7 @@ async function main() {
       const t0 = performance.now();
       process.stdout.write(`${q.id} ... `);
       for await (const e of answerQuestion(
-        { db, router, embeddings, neuronsPerDay: config.QUOTA_CF_NEURONS_PER_DAY, expansion: "off", context: { budgetTokens: config.LLM_CONTEXT_TOKENS }, log: createLogger("warn") },
+        { db, router, embeddings, neuronsPerDay: config.QUOTA_CF_NEURONS_PER_DAY, expansion: "off", prompt, context: { budgetTokens: config.LLM_CONTEXT_TOKENS, ...(contextMode === "legacy" ? LEGACY_3B_CONTEXT : {}) }, log: createLogger("warn") },
         { snapshot, question: q.question, history: [], requestId, pinnedModel: useFakeLlm ? undefined : pin },
         (t) => (trace = t),
       ))
@@ -154,14 +189,19 @@ async function main() {
       const status = events.filter((e) => e.type === "status").at(-1) as Extract<AskEvent, { type: "status" }> | undefined;
       const answer = events.filter((e) => e.type === "delta").map((e) => (e as { text: string }).text).join("");
       const citations: Result["citations"] = [];
-      for (const e of events) if (e.type === "citation") citations.push({ ...e.citation, ...(await checkCitation(db, q.snapshotId, e.citation)) });
+      for (const e of events) if (e.type === "citation") citations.push({ ...e.citation, kind: classifyFile(e.citation.path).kind, ...(await checkCitation(db, q.snapshotId, e.citation)) });
       const [reqs] = await db.execute<{ llm: number; embedding: number; neurons: number }>(sql`
         SELECT count(*) FILTER (WHERE operation LIKE 'llm_%')::int AS llm, count(*) FILTER (WHERE operation = 'embed_query')::int AS embedding, coalesce(sum(neurons) FILTER (WHERE operation = 'embed_query'), 0)::float AS neurons
           FROM usage_events WHERE request_id = ${requestId}`);
       const t = trace as AnswerTrace | null;
+      const isCode = t?.intent === "code";
       results.push({
         id: q.id, lang: q.lang, repo: q.repo, answerable: q.answerable, question: q.question,
         model: done?.model ?? status?.model ?? null, answer, citations,
+        intent: t?.intent ?? null,
+        sourceInContext: isCode ? (t?.sources.some((x) => x.kind === "source") ?? false) : null,
+        sourceCited: isCode ? citations.some((c) => c.kind === "source") : null,
+        expectedInContext: q.expected.length ? q.expected.some((p) => t?.sources.some((x) => x.path === p)) : null,
         noEvidence: done?.noEvidence ?? false, incomplete: done?.incomplete ?? false,
         error: error ? error.code : null,
         searchMs: done?.timings.searchMs ?? null, firstTextMs: done?.timings.firstTextMs ?? null, totalMs,
@@ -175,7 +215,7 @@ async function main() {
       console.log(`${r.error ?? (r.noEvidence ? "no_evidence" : "ok")} model=${r.model} ttft=${r.firstTextMs}ms total=${r.totalMs}ms cites=${r.citations.length} invalid=${r.citations.filter((c) => !c.valid).length}`);
     }
 
-    const run = { createdAt: new Date().toISOString(), prompt: ANSWER_PROMPT_VERSION, pinnedModel: useFakeLlm ? "fake" : pin, injection, results };
+    const run: Run = { createdAt: new Date().toISOString(), prompt, context: contextMode, questions: injection ? "injection" : questionsFile, pinnedModel: useFakeLlm ? "fake" : pin, injection, results };
     mkdirSync("evals/answers/runs", { recursive: true });
     writeFileSync(`evals/answers/runs/${outName}.json`, `${JSON.stringify(run, null, 2)}\n`);
     writeFileSync(`docs/stage-3b/${outName}.md`, markdown(run));
@@ -185,7 +225,99 @@ async function main() {
   }
 }
 
-function markdown(run: { createdAt: string; prompt: string; pinnedModel: string; injection: boolean; results: Result[] }): string {
+interface Run {
+  createdAt: string;
+  prompt: string;
+  context?: string;
+  questions?: string;
+  pinnedModel: string;
+  injection: boolean;
+  results: Result[];
+}
+
+const LANG_BY_EXT: Record<string, string> = { js: "js", cjs: "js", mjs: "js", ts: "ts", tsx: "tsx", py: "python", md: "md", rst: "rst", json: "json", toml: "toml", yml: "yaml", yaml: "yaml", html: "html" };
+
+/** The cited lines, numbered, so a reviewer can check each claim without opening the repo. */
+function citedCode(c: Result["citations"][number]): string[] {
+  if (!c.code) return [];
+  const ext = c.path.split(".").pop()?.toLowerCase() ?? "";
+  const width = String(c.endLine).length;
+  const fenceMark = c.code.includes("```") ? "~~~~" : "```";
+  return [`${fenceMark}${LANG_BY_EXT[ext] ?? ""}`, ...c.code.split("\n").map((l, i) => `${String(c.startLine + i).padStart(width)}  ${l}`), fenceMark];
+}
+
+function summaryRow(name: string, run: Run): string {
+  const rs = run.results;
+  const cites = rs.flatMap((r) => r.citations);
+  const answerable = rs.filter((r) => r.answerable);
+  const unanswerable = rs.filter((r) => !r.answerable);
+  const code = rs.filter((r) => r.answerable && r.intent === "code");
+  const out = rs.filter((r) => r.usage).map((r) => r.usage!.outputTokens);
+  const ttft = rs.map((r) => r.firstTextMs).filter((x): x is number => x !== null).sort((a, b) => a - b);
+  const pct = (xs: number[], p: number) => (xs.length ? xs[Math.min(xs.length - 1, Math.ceil((p / 100) * xs.length) - 1)]! : 0);
+  return [
+    `| ${name} | \`${run.pinnedModel}\` | \`${run.prompt}\` | ${run.context ?? "legacy"}`,
+    `${cites.filter((c) => c.valid).length}/${cites.length}`,
+    `${rs.reduce((n, r) => n + r.dropped.length, 0)}`,
+    `${unanswerable.filter((r) => r.noEvidence).length}/${unanswerable.length}`,
+    `${answerable.filter((r) => r.noEvidence).length}/${answerable.length}`,
+    `${code.filter((r) => r.sourceCited).length}/${code.length}`,
+    `${answerable.filter((r) => r.expectedCited).length}/${answerable.length}`,
+    `${out.length ? Math.round(out.reduce((a, b) => a + b, 0) / out.length) : "-"} (${out.length ? Math.min(...out) : "-"}–${out.length ? Math.max(...out) : "-"})`,
+    `${pct(ttft, 50)} / ${pct(ttft, 95)} ms |`,
+  ].join(" | ");
+}
+
+/** Runs written before the review fields existed: add file kinds, cited code and the intent (from a newer run of the same question). */
+async function backfill(db: Database, runs: Run[]) {
+  const shas: Record<string, string> = {};
+  for (const file of ["evals/answers/questions.json", "evals/answers/questions-holdout.json"]) Object.assign(shas, (JSON.parse(readFileSync(file, "utf8")) as { repos: Record<string, string> }).repos);
+  const snaps: Record<string, string> = {};
+  const intents = new Map(runs.flatMap((r) => r.results.filter((x) => x.intent).map((x) => [x.id, x.intent] as const)));
+  for (const run of runs)
+    for (const r of run.results) {
+      r.intent ??= intents.get(r.id) ?? null;
+      for (const c of r.citations) {
+        c.kind ??= classifyFile(c.path).kind;
+        if (c.code === undefined) {
+          snaps[r.repo] ??= await snapshotFor(db, r.repo, shas[r.repo]!);
+          c.code = (await checkCitation(db, snaps[r.repo]!, c)).code;
+        }
+      }
+      const isCode = r.intent === "code";
+      r.sourceCited ??= isCode ? r.citations.some((c) => c.kind === "source") : null;
+    }
+}
+
+function combined(runs: (Run & { name: string })[], tableOnly: (Run & { name: string })[], title: string, intro?: string): string {
+  const out: string[] = [`# ${title}`, ""];
+  if (intro) out.push(readFileSync(intro, "utf8").trim(), "");
+  out.push("Generated by `pnpm eval:answers --report` from the saved runs in `evals/answers/runs/`. Every citation is checked against the database (the file is in the snapshot and a chunk with exactly these lines exists) and the cited lines are printed under each answer, so each claim can be checked here. Correctness of the content is for the human reviewer.", "");
+  out.push("| Run | Model | Prompt | Context | Valid citations | Invalid ids removed | Unanswerable refused | Answerable refused | Code questions citing source code | Expected file cited | Output tokens avg (min–max) | First text p50 / p95 |");
+  out.push("|---|---|---|---|---|---|---|---|---|---|---|---|");
+  for (const r of [...runs, ...tableOnly]) out.push(summaryRow(r.name, r));
+  out.push("", "Code questions = answerable questions whose intent is `code`; \"citing source code\" means at least one citation of a file of kind `source`. Refused = the answer ends with `[[no_evidence]]` (a refusal may still cite a true statement about the project).", "");
+  const ids = [...new Set(runs.flatMap((r) => r.results.map((x) => x.id)))];
+  for (const id of ids) {
+    const first = runs.flatMap((r) => r.results).find((x) => x.id === id)!;
+    out.push(`## ${id}`, "", `**${first.repo}** · ${first.lang.toUpperCase()} · ${first.answerable ? "answerable" : "not answerable from the repo (expected: refusal)"} · intent \`${first.intent}\``, "", `> ${first.question}`, "");
+    for (const run of runs) {
+      const r = run.results.find((x) => x.id === id);
+      if (!r) continue;
+      out.push(`### ${run.name} · \`${r.model}\` · \`${run.prompt}\``, "");
+      out.push(`${r.error ? `**Error: ${r.error}** · ` : ""}${r.noEvidence ? "refused (no_evidence) · " : ""}first text ${r.firstTextMs ?? "-"} ms · total ${r.totalMs} ms · tokens ${r.usage ? `${r.usage.inputTokens} in / ${r.usage.outputTokens} out / ${r.usage.thoughtTokens} thought` : "-"} · expected file in context: ${r.expectedInContext ?? "-"}, cited: ${r.expectedCited ?? "-"}`, "");
+      out.push(...r.answer.split("\n").map((l) => `> ${l}`), "");
+      if (r.dropped.length) out.push(`Removed invalid markers: ${r.dropped.map((d) => `\`${d}\``).join(", ")}`, "");
+      if (!r.citations.length) out.push("Citations: none", "");
+      for (const c of r.citations) {
+        out.push(`**[[${c.id}]]** \`${c.path}:${c.startLine}-${c.endLine}\` (${c.kind}) ${c.valid ? "✓" : `✗ ${c.problem}`}`, "", ...citedCode(c), "");
+      }
+    }
+  }
+  return `${out.join("\n")}\n`;
+}
+
+function markdown(run: Run): string {
   const out: string[] = [];
   out.push(`# ${run.injection ? "Prompt-injection check" : "Answer evaluation"}: ${run.pinnedModel}`, "");
   out.push(`Run ${run.createdAt}, prompt \`${run.prompt}\`, model pinned to \`${run.pinnedModel}\` (no fallback). Generated by \`scripts/answer-eval.ts\`; raw data in \`evals/answers/runs/\`.`, "");

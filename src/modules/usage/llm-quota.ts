@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { Database } from "@/infrastructure/db";
 import type { QuotaKey, QuotaPort } from "@/infrastructure/llm";
-import { commitQuota, minuteStart, nextPacificMidnight, pacificDayStart, releaseQuota, reserveQuota, utcDayStart } from "./quota";
+import { commitQuota, minuteStart, nextPacificMidnight, pacificDayStart, releaseQuota, reserveQuota } from "./quota";
 
 /**
  * Quota port for ModelRouter (plan §5): atomic reservations in
@@ -17,7 +17,6 @@ export function llmQuotaPort(db: Database): QuotaPort {
     minuteStart: (now) => minuteStart(now),
     dayStart: (now) => pacificDayStart(now),
     nextDayStart: (now) => nextPacificMidnight(now),
-    ipDayStart: (now) => utcDayStart(now),
   };
 }
 

@@ -24,8 +24,7 @@ function router(provider: FakeLlmProvider, over: Partial<RouterConfig> & { clock
     chains: { answer: [H, F5, F1], analyze: [H, F5], expand: [F1] },
     allowedModels: FREE_LLM_MODELS,
     limits: { [H]: { rpm: 4, rpd: 16, tpm: 200_000 }, [F5]: { rpm: 12, rpd: 400, tpm: 200_000 }, [F1]: { rpm: 8, rpd: 400, tpm: 200_000 } },
-    taskShares: { answer: { [H]: 12 }, analyze: { [H]: 4 }, expand: { [F1]: 250 } },
-    ipModelLimits: { [H]: 3 },
+    taskShares: { analyze: { [H]: 16 } },
     firstTextTimeoutMs: { [H]: 2_000, [F5]: 2_000, [F1]: 2_000 },
     streamTimeoutMs: 5_000,
     thinking: { answer: { [H]: "low" } },
@@ -193,16 +192,48 @@ describe("ModelRouter quotas (plan §5)", () => {
     expect([a.done!.model, b.done!.model].sort()).toEqual([H, F5].sort());
   });
 
-  it("answer share on Hydrogen (12/day) and at most 3 Hydrogen answers per IP per day", async () => {
+  it("task share: Hydrogen's 16 daily requests are reserved for analyze; no per-IP model limit", async () => {
     const p = new FakeLlmProvider().script("*", [{ kind: "reply", text: "ok" }]);
-    const r0 = router(p, { limits: { [H]: { rpm: 100, rpd: 16, tpm: 10_000_000 }, [F5]: { rpm: 100, rpd: 400, tpm: 10_000_000 }, [F1]: { rpm: 100, rpd: 400, tpm: 10_000_000 } } });
+    const limits = { [H]: { rpm: 100, rpd: 16, tpm: 10_000_000 }, [F5]: { rpm: 100, rpd: 400, tpm: 10_000_000 }, [F1]: { rpm: 100, rpd: 400, tpm: 10_000_000 } };
+    const r0 = router(p, { limits, taskShares: { analyze: { [H]: 2 } } });
     const used: string[] = [];
-    for (let i = 0; i < 4; i++) used.push((await collect(r0.route("answer", req, ctx({ ipHash: "ip-a" })))).done!.model);
-    expect(used).toEqual([H, H, H, F5]); // the 4th from the same IP starts at 3.5 Flash-Lite
-    for (let i = 0; i < 10; i++) used.push((await collect(r0.route("answer", req, ctx({ ipHash: `ip-${i}` })))).done!.model);
-    expect(used.filter((m) => m === H)).toHaveLength(12); // the task share, not the model's 16
-    // The analyze share is separate: Hydrogen is still available to the worker.
-    expect((await collect(r0.route("analyze", req, ctx()))).done!.model).toBe(H);
+    for (let i = 0; i < 3; i++) used.push((await collect(r0.route("analyze", req, ctx()))).done!.model);
+    expect(used).toEqual([H, H, F5]); // the share, not the model's 16
+    // The same caller can keep asking: there is no IP key in the reservation any more.
+    const keys = await db.execute<{ scope: string }>(sql`SELECT DISTINCT scope FROM quota_counters`);
+    expect(keys.map((k) => k.scope).filter((x) => x.startsWith("ip_model"))).toEqual([]);
+  });
+
+  it("the live answer chain from the env defaults never contains Hydrogen", () => {
+    const env = parseEnv({ DATABASE_URL: "postgres://u:p@127.0.0.1:5432/x" });
+    expect(env.LLM_CHAIN_ANSWER).toEqual([F5, F1]);
+    expect(env.LLM_CHAIN_ANALYZE[0]).toBe(H);
+    expect(env.QUOTA_GEMINI_4_HYDROGEN_SHARE_ANALYZE).toBe(16);
+  });
+
+  it("deadline: the first-text timer is cut at the request deadline -> DEADLINE, no cooldown, no fallback", async () => {
+    const p = new FakeLlmProvider().script(H, [{ kind: "reply", text: "late", delayMs: 5_000 }]);
+    const r0 = router(p, { firstTextTimeoutMs: { [H]: 10_000, [F5]: 10_000, [F1]: 10_000 } });
+    const t0 = Date.now();
+    const r = await collect(r0.route("answer", req, ctx({ deadlineAt: new Date(Date.now() + 3_500) })));
+    expect((r.error as RouterError).code).toBe("DEADLINE");
+    expect(Date.now() - t0).toBeLessThan(4_500);
+    expect(r.models).toEqual([H]);
+    expect(await cooldown(H)).toBeUndefined();
+  });
+
+  it("deadline: a model is not started with less than 3 s left", async () => {
+    const p = new FakeLlmProvider().script("*", [{ kind: "reply", text: "ok" }]);
+    const r = await collect(router(p).route("answer", req, ctx({ deadlineAt: new Date(Date.now() + 2_000) })));
+    expect((r.error as RouterError).code).toBe("DEADLINE");
+    expect(r.models).toEqual([]);
+  });
+
+  it("deadline: a model's own timeout before the deadline still falls back with a cooldown", async () => {
+    const p = new FakeLlmProvider().script(H, [{ kind: "reply", text: "late", delayMs: 5_000 }]).script(F5, [{ kind: "reply", text: "ok" }]);
+    const r = await collect(router(p, { firstTextTimeoutMs: { [H]: 300, [F5]: 2_000, [F1]: 2_000 } }).route("answer", req, ctx({ deadlineAt: new Date(Date.now() + 20_000) })));
+    expect(r.done!.model).toBe(F5);
+    expect((await cooldown(H))?.reason).toBe("unavailable");
   });
 
   it("day windows follow Pacific midnight", () => {

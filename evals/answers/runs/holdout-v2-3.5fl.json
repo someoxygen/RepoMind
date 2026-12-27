@@ -1,0 +1,905 @@
+{
+  "createdAt": "2026-12-27T20:06:31.758Z",
+  "prompt": "answer.v2",
+  "context": "current",
+  "questions": "evals/answers/questions-holdout.json",
+  "pinnedModel": "gemini-3.5-flash-lite",
+  "injection": false,
+  "results": [
+    {
+      "id": "hono-route-mount-tr",
+      "lang": "tr",
+      "repo": "honojs/hono",
+      "answerable": true,
+      "question": "Hono'da app.route() ile bir alt uygulama bağlandığında alt uygulamanın rotaları ana uygulamaya nasıl ekleniyor ve yol öneki nasıl birleştiriliyor?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Hono'da `app.route()` metodu kullanılarak bir alt uygulama ana uygulamaya bağlandığında, alt uygulamanın rotaları `basePath` ile birleştirilerek ana uygulamanın yönlendiricisine eklenir [[c1]].\n\n1. İlk olarak `route()` metodunda `const subApp = this.basePath(path)` çağrısı ile verilen yol öneki (`path`) mevcut taban yol ile birleştirilerek yeni bir alt uygulama (`subApp`) örneği oluşturulur [[c1]][[c2]].\n2. Ardından `app.routes.map()` fonksiyonu ile alt uygulamanın tüm rotaları üzer̮inde dönülür ve her bir rota (`r`) için hedef işleyici (`handler`) belirlenir [[c1]].\n3. Eğer alt uygulamanın hata yöneticisi özel olarak tanımlandıysa, `handler` sarmalanarak hata yönetimi ayarlanır [[c1]].\n4. Son olarak, `subApp.#addRoute(r.method, r.path, handler, r.basePath)` metodu çağrilir [[c1]]. Bu metodun içinde `path = mergePath(this._basePath, path)` kullanılarak rota yolu ile ana uygulamanın/alt uygulamanın taban yolları birleştirilir ve `this.router.add(...)` ile yönlendiriciye eklenir [[c3]].",
+      "citations": [
+        {
+          "id": "c1",
+          "path": "src/hono-base.ts",
+          "startLine": 199,
+          "endLine": 250,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/hono-base.ts#L199-L250",
+          "kind": "source",
+          "valid": true,
+          "code": "  /**\n   * `.route()` allows grouping other Hono instance in routes.\n   *\n   * @see {@link https://hono.dev/docs/api/routing#grouping}\n   *\n   * @param {string} path - base Path\n   * @param {Hono} app - other Hono instance\n   * @returns {Hono} routed Hono instance\n   *\n   * @example\n   * ```ts\n   * const app = new Hono()\n   * const app2 = new Hono()\n   *\n   * app2.get(\"/user\", (c) => c.text(\"user\"))\n   * app.route(\"/api\", app2) // GET /api/user\n   * ```\n   */\n  route<\n    SubPath extends string,\n    SubEnv extends Env,\n    SubSchema extends Schema,\n    SubBasePath extends string,\n    SubCurrentPath extends string,\n  >(\n    path: SubPath,\n    app: Hono<SubEnv, SubSchema, SubBasePath, SubCurrentPath>\n  ): Hono<E, MergeSchemaPath<SubSchema, MergePath<BasePath, SubPath>> | S, BasePath, CurrentPath> {\n    const subApp = this.basePath(path)\n    app.routes.map((r) => {\n      let handler\n      if (app.errorHandler === errorHandler) {\n        handler = r.handler\n      } else {\n        handler = async (c: Context, next: Next) => {\n          // `c.errorHandler` is read-only for users\n          const writable = c as { errorHandler: ErrorHandler | undefined }\n          const outer = c.errorHandler\n          writable.errorHandler = app.errorHandler as ErrorHandler\n          try {\n            return (await compose([], app.errorHandler)(c, () => r.handler(c, next))).res\n          } finally {\n            writable.errorHandler = outer\n          }\n        }\n        ;(handler as any)[COMPOSED_HANDLER] = r.handler\n      }\n\n      subApp.#addRoute(r.method, r.path, handler, r.basePath)\n    })\n    return this\n  }"
+        },
+        {
+          "id": "c2",
+          "path": "src/hono-base.ts",
+          "startLine": 252,
+          "endLine": 271,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/hono-base.ts#L252-L271",
+          "kind": "source",
+          "valid": true,
+          "code": "  /**\n   * `.basePath()` allows base paths to be specified.\n   *\n   * @see {@link https://hono.dev/docs/api/routing#base-path}\n   *\n   * @param {string} path - base Path\n   * @returns {Hono} changed Hono instance\n   *\n   * @example\n   * ```ts\n   * const api = new Hono().basePath('/api')\n   * ```\n   */\n  basePath<SubPath extends string>(\n    path: SubPath\n  ): Hono<E, S, MergePath<BasePath, SubPath>, MergePath<BasePath, SubPath>> {\n    const subApp = this.#clone()\n    subApp._basePath = mergePath(this._basePath, path)\n    return subApp\n  }"
+        },
+        {
+          "id": "c3",
+          "path": "src/hono-base.ts",
+          "startLine": 316,
+          "endLine": 333,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/hono-base.ts#L316-L333",
+          "kind": "source",
+          "valid": true,
+          "code": "  #addRoute(method: string, path: string, handler: H, baseRoutePath?: string): void {\n    // eslint-disable-next-line @typescript-eslint/no-explicit-any\n    const parts: H[] | undefined = (handler as any)[HANDLER_PARTS]\n    if (parts) {\n      parts.forEach((part) => this.#addRoute(method, path, part, baseRoutePath))\n      return\n    }\n    path = mergePath(this._basePath, path)\n    const r: RouterRoute = {\n      basePath:\n        baseRoutePath !== undefined ? mergePath(this._basePath, baseRoutePath) : this._basePath,\n      path,\n      method,\n      handler,\n    }\n    this.router.add(method, path, [handler, r])\n    this.routes.push(r)\n  }"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": true,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 169,
+      "firstTextMs": 2431,
+      "totalMs": 3527,
+      "usage": {
+        "inputTokens": 6566,
+        "outputTokens": 297,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "src/hono-base.ts",
+          "lines": "199-250"
+        },
+        {
+          "id": "c2",
+          "path": "src/hono-base.ts",
+          "lines": "252-271"
+        },
+        {
+          "id": "c3",
+          "path": "src/hono-base.ts",
+          "lines": "316-333"
+        },
+        {
+          "id": "c4",
+          "path": "src/router/pattern-router/router.ts",
+          "lines": "1-3"
+        },
+        {
+          "id": "c5",
+          "path": "src/router/pattern-router/router.ts",
+          "lines": "5-5"
+        },
+        {
+          "id": "c6",
+          "path": "src/router/pattern-router/router.ts",
+          "lines": "9-78"
+        },
+        {
+          "id": "c7",
+          "path": "src/hono.ts",
+          "lines": "1-6"
+        },
+        {
+          "id": "c8",
+          "path": "src/hono.ts",
+          "lines": "8-34"
+        },
+        {
+          "id": "c9",
+          "path": "src/helper/route/index.ts",
+          "lines": "6-34"
+        },
+        {
+          "id": "c10",
+          "path": "src/helper/route/index.ts",
+          "lines": "61-83"
+        },
+        {
+          "id": "c11",
+          "path": "src/preset/quick.ts",
+          "lines": "13-24"
+        },
+        {
+          "id": "c12",
+          "path": "src/preset/tiny.ts",
+          "lines": "11-20"
+        },
+        {
+          "id": "c13",
+          "path": "src/middleware/mount/index.ts",
+          "lines": "36-108"
+        },
+        {
+          "id": "c14",
+          "path": "src/helper/dev/index.ts",
+          "lines": "27-37"
+        },
+        {
+          "id": "c15",
+          "path": "src/helper/dev/index.ts",
+          "lines": "39-74"
+        },
+        {
+          "id": "c16",
+          "path": "src/helper/dev/index.ts",
+          "lines": "76-79"
+        },
+        {
+          "id": "c17",
+          "path": "src/types.ts",
+          "lines": "900-959"
+        },
+        {
+          "id": "c18",
+          "path": "src/router.ts",
+          "lines": "24-52"
+        },
+        {
+          "id": "c19",
+          "path": "src/client/types.ts",
+          "lines": "358-363"
+        },
+        {
+          "id": "c20",
+          "path": "src/context.ts",
+          "lines": "1-17"
+        }
+      ],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "axios-validate-status-tr",
+      "lang": "tr",
+      "repo": "axios/axios",
+      "answerable": true,
+      "question": "axios'ta validateStatus seçeneği bir yanıtın başarılı mı yoksa hata mı sayılacağına nasıl karar veriyor? Hata durumunda çağırana ne dönüyor?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Axios'ta `validateStatus` seçeneği, yanıtın durum kodunu kontrol ederek vaadin (promise) çözülüp (resolve) çözülmeyeceğine veya reddedilip (reject) edilmeyeceğine karar verir [[c8]][[c14]][[c15]]. Hata durumunda çağırana bir `AxiosError` nesnesi döner [[c8]][[c15]].\n\nİşleyiş adımları şu şekildedir:\n\n1. Yanıt alındıktan sonra `settle` fonksiyonu çağrılır [[c17]].\n2. `settle` fonksiyonu, `response.config.validateStatus` değerini `validateStatus` değişkenine atar [[c8]]. Eğer `validateStatus` tanımlanmamışsa veya yanıtın bir `status` değeri yoksa, varsayılan olarak yanıt başarılı kabul edilir ve vaat `resolve(response)` ile çözülür [[c8]][[c14]].\n3. Eğer `validateStatus` bir fonksiyon olarak mevcutsa, `validateStatus(response.status)` ifadesi çalıştırılarak yanıt durumu bu fonksiyona parametre olarak geçilir [[c8]][[c15]].\n4. Bu fonksiyon `true` döndürürse yanıt başarılı sayılır ve `resolve(response)` çağrılır [[c8]][[c14]][[c15]].\n5. Fonksiyon `false` döndürürse yanıt başarısız sayılır ve vaat `reject(...)` ile reddedilir [[c8]][[c15]].\n6. Reddetme işleminde çağırana, `AxiosError` sınıfından oluşturulan bir hata nesnesi döner [[c8]][[c15]]. Bu hata nesnesinin mesajı durum kodunu içerir (örneğin `'Request failed with status code ' + response.status`), hata kodu ise durum kodunun 400 ile 499 arasında olup olmadığına bağlı olarak `AxiosError.ERR_BAD_REQUEST` veya `AxiosError.ERR_BAD_RESPONSE` olarak belirlenir [[c8]][[c15]].",
+      "citations": [
+        {
+          "id": "c8",
+          "path": "lib/core/settle.js",
+          "startLine": 5,
+          "endLine": 27,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/settle.js#L5-L27",
+          "kind": "source",
+          "valid": true,
+          "code": "/**\n * Resolve or reject a Promise based on response status.\n *\n * @param {Function} resolve A function that resolves the promise.\n * @param {Function} reject A function that rejects the promise.\n * @param {object} response The response.\n *\n * @returns {object} The response.\n */\nexport default function settle(resolve, reject, response) {\n  const validateStatus = response.config.validateStatus;\n  if (!response.status || !validateStatus || validateStatus(response.status)) {\n    resolve(response);\n  } else {\n    reject(new AxiosError(\n      'Request failed with status code ' + response.status,\n      response.status >= 400 && response.status < 500 ? AxiosError.ERR_BAD_REQUEST : AxiosError.ERR_BAD_RESPONSE,\n      response.config,\n      response.request,\n      response\n    ));\n  }\n}"
+        },
+        {
+          "id": "c14",
+          "path": "tests/browser/settle.browser.test.js",
+          "startLine": 1,
+          "endLine": 60,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/tests/browser/settle.browser.test.js#L1-L60",
+          "kind": "test",
+          "valid": true,
+          "code": "import { describe, expect, it, vi } from 'vitest';\n\nimport settle from '../../lib/core/settle.js';\nimport AxiosError from '../../lib/core/AxiosError.js';\n\ndescribe('core::settle (vitest browser)', () => {\n  it('resolves when response status is missing', () => {\n    const resolve = vi.fn();\n    const reject = vi.fn();\n    const response = {\n      config: {\n        validateStatus: () => true,\n      },\n    };\n\n    settle(resolve, reject, response);\n\n    expect(resolve).toHaveBeenCalledOnce();\n    expect(resolve).toHaveBeenCalledWith(response);\n    expect(reject).not.toHaveBeenCalled();\n  });\n\n  it('resolves when validateStatus is not configured', () => {\n    const resolve = vi.fn();\n    const reject = vi.fn();\n    const response = {\n      status: 500,\n      config: {},\n    };\n\n    settle(resolve, reject, response);\n\n    expect(resolve).toHaveBeenCalledOnce();\n    expect(resolve).toHaveBeenCalledWith(response);\n    expect(reject).not.toHaveBeenCalled();\n  });\n\n  it('resolves when validateStatus returns true', () => {\n    const resolve = vi.fn();\n    const reject = vi.fn();\n    const response = {\n      status: 500,\n      config: {\n        validateStatus: () => true,\n      },\n    };\n\n    settle(resolve, reject, response);\n\n    expect(resolve).toHaveBeenCalledOnce();\n    expect(resolve).toHaveBeenCalledWith(response);\n    expect(reject).not.toHaveBeenCalled();\n  });\n\n  it('rejects with an AxiosError when validateStatus returns false', () => {\n    const resolve = vi.fn();\n    const reject = vi.fn();\n    const request = {\n      path: '/foo',\n    };"
+        },
+        {
+          "id": "c15",
+          "path": "tests/browser/settle.browser.test.js",
+          "startLine": 51,
+          "endLine": 99,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/tests/browser/settle.browser.test.js#L51-L99",
+          "kind": "test",
+          "valid": true,
+          "code": "    expect(resolve).toHaveBeenCalledWith(response);\n    expect(reject).not.toHaveBeenCalled();\n  });\n\n  it('rejects with an AxiosError when validateStatus returns false', () => {\n    const resolve = vi.fn();\n    const reject = vi.fn();\n    const request = {\n      path: '/foo',\n    };\n    const response = {\n      status: 500,\n      config: {\n        validateStatus: () => false,\n      },\n      request,\n    };\n\n    settle(resolve, reject, response);\n\n    expect(resolve).not.toHaveBeenCalled();\n    expect(reject).toHaveBeenCalledOnce();\n\n    const reason = reject.mock.calls[0][0];\n    expect(reason).toBeInstanceOf(AxiosError);\n    expect(reason.message).toBe('Request failed with status code 500');\n    expect(reason.code).toBe(AxiosError.ERR_BAD_RESPONSE);\n    expect(reason.config).toBe(response.config);\n    expect(reason.request).toBe(request);\n    expect(reason.response).toBe(response);\n  });\n\n  it('passes response status to validateStatus', () => {\n    const resolve = vi.fn();\n    const reject = vi.fn();\n    const validateStatus = vi.fn();\n    const response = {\n      status: 500,\n      config: {\n        validateStatus,\n      },\n    };\n\n    settle(resolve, reject, response);\n\n    expect(validateStatus).toHaveBeenCalledOnce();\n    expect(validateStatus).toHaveBeenCalledWith(500);\n  });\n});"
+        },
+        {
+          "id": "c17",
+          "path": "lib/adapters/xhr.js",
+          "startLine": 151,
+          "endLine": 210,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/adapters/xhr.js#L151-L210",
+          "kind": "source",
+          "valid": true,
+          "code": "        };\n\n        settle(\n          function _resolve(value) {\n            resolve(value);\n            done();\n          },\n          function _reject(err) {\n            reject(err);\n            done();\n          },\n          response\n        );\n\n        // Clean up request\n        request = null;\n      }\n\n      if ('onloadend' in request) {\n        // Use onloadend if available\n        request.onloadend = onloadend;\n      } else {\n        // Listen for ready state to emulate onloadend\n        request.onreadystatechange = function handleLoad() {\n          if (!request || request.readyState !== 4) {\n            return;\n          }\n\n          // The request errored out and we didn't get a response, this will be\n          // handled by onerror instead\n          // With one exception: request that using file: protocol, most browsers\n          // will return status as 0 even though it's a successful request\n          if (\n            request.status === 0 &&\n            !(request.responseURL && request.responseURL.startsWith('file:'))\n          ) {\n            return;\n          }\n          // readystate handler is calling before onerror or ontimeout handlers,\n          // so we should call onloadend on the next 'tick'\n          setTimeout(onloadend);\n        };\n      }\n\n      // Handle browser request cancellation (as opposed to a manual cancellation)\n      request.onabort = function handleAbort() {\n        if (!request) {\n          return;\n        }\n\n        reject(new AxiosError('Request aborted', AxiosError.ECONNABORTED, config, request));\n        done();\n\n        // Clean up request\n        request = null;\n      };\n\n      // Handle low level network errors\n      request.onerror = function handleError(event) {\n        // Browsers deliver a ProgressEvent in XHR onerror"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": true,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 77,
+      "firstTextMs": 588,
+      "totalMs": 1917,
+      "usage": {
+        "inputTokens": 9322,
+        "outputTokens": 440,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "lib/core/AxiosError.js",
+          "lines": "226-238"
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/AxiosError.js",
+          "lines": "454-498"
+        },
+        {
+          "id": "c3",
+          "path": "lib/core/AxiosError.js",
+          "lines": "710-726"
+        },
+        {
+          "id": "c4",
+          "path": "lib/core/Axios.js",
+          "lines": "67-126"
+        },
+        {
+          "id": "c5",
+          "path": "lib/core/Axios.js",
+          "lines": "128-187"
+        },
+        {
+          "id": "c6",
+          "path": "lib/core/Axios.js",
+          "lines": "278-319"
+        },
+        {
+          "id": "c7",
+          "path": "lib/core/settle.js",
+          "lines": "1-3"
+        },
+        {
+          "id": "c8",
+          "path": "lib/core/settle.js",
+          "lines": "5-27"
+        },
+        {
+          "id": "c9",
+          "path": "README.md",
+          "lines": "1571-1630"
+        },
+        {
+          "id": "c10",
+          "path": "docs/pages/advanced/request-config.md",
+          "lines": "301-360"
+        },
+        {
+          "id": "c11",
+          "path": "tests/unit/core/AxiosError.test.js",
+          "lines": "151-210"
+        },
+        {
+          "id": "c12",
+          "path": "tests/unit/core/settle.test.js",
+          "lines": "5-18"
+        },
+        {
+          "id": "c13",
+          "path": "tests/unit/core/settle.test.js",
+          "lines": "70-129"
+        },
+        {
+          "id": "c14",
+          "path": "tests/browser/settle.browser.test.js",
+          "lines": "1-60"
+        },
+        {
+          "id": "c15",
+          "path": "tests/browser/settle.browser.test.js",
+          "lines": "51-99"
+        },
+        {
+          "id": "c16",
+          "path": "lib/adapters/http.js",
+          "lines": "749-808"
+        },
+        {
+          "id": "c17",
+          "path": "lib/adapters/xhr.js",
+          "lines": "151-210"
+        },
+        {
+          "id": "c18",
+          "path": "lib/adapters/fetch.js",
+          "lines": "594-653"
+        },
+        {
+          "id": "c19",
+          "path": "lib/adapters/adapters.js",
+          "lines": "46-53"
+        }
+      ],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "hono-orm-migrations-tr",
+      "lang": "tr",
+      "repo": "honojs/hono",
+      "answerable": false,
+      "question": "Hono'nun yerleşik ORM katmanı veritabanı şema geçişlerini (migration) nasıl çalıştırıyor?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Hono, veritabanı şema geçişlerini (migration) yöneten yerleşik bir ORM katmanına sahip değildir. Hono, Web Standardı API'leri üzerine kurulmuş küçük, basit ve hızlı bir web çerçevesidir [[c6]].",
+      "citations": [
+        {
+          "id": "c6",
+          "path": "README.md",
+          "startLine": 1,
+          "endLine": 60,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/README.md#L1-L60",
+          "kind": "docs",
+          "valid": true,
+          "code": "<div align=\"center\">\n  <a href=\"https://hono.dev\">\n    <img src=\"https://raw.githubusercontent.com/honojs/hono/main/docs/images/hono-title.png\" width=\"500\" height=\"auto\" alt=\"Hono\"/>\n  </a>\n</div>\n\n<hr />\n\n[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/honojs/hono/ci.yml?branch=main)](https://github.com/honojs/hono/actions)\n[![GitHub](https://img.shields.io/github/license/honojs/hono)](https://github.com/honojs/hono/blob/main/LICENSE)\n[![npm](https://img.shields.io/npm/v/hono)](https://www.npmjs.com/package/hono)\n[![npm](https://img.shields.io/npm/dm/hono)](https://www.npmjs.com/package/hono)\n[![JSR](https://jsr.io/badges/@hono/hono)](https://jsr.io/@hono/hono)\n[![Bundle Size](https://img.shields.io/bundlephobia/min/hono)](https://bundlephobia.com/result?p=hono)\n[![Bundle Size](https://img.shields.io/bundlephobia/minzip/hono)](https://bundlephobia.com/result?p=hono)\n[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/honojs/hono)](https://github.com/honojs/hono/pulse)\n[![GitHub last commit](https://img.shields.io/github/last-commit/honojs/hono)](https://github.com/honojs/hono/commits/main)\n[![codecov](https://codecov.io/github/honojs/hono/graph/badge.svg)](https://codecov.io/github/honojs/hono)\n[![Discord badge](https://img.shields.io/discord/1011308539819597844?label=Discord&logo=Discord)](https://discord.gg/KMh2eNSdxV)\n\nHono - _**means flame🔥 in Japanese**_ - is a small, simple, and ultrafast web framework built on Web Standards. It works on any JavaScript runtime: Cloudflare Workers, Fastly Compute, Deno, Bun, Vercel, AWS Lambda, Lambda@Edge, and Node.js.\n\nFast, but not only fast.\n\n```ts\nimport { Hono } from 'hono'\nconst app = new Hono()\n\napp.get('/', (c) => c.text('Hono!'))\n\nexport default app\n```\n\n## Quick Start\n\n```bash\nnpm create hono@latest\n```\n\n## Features\n\n- **Ultrafast** 🚀 - The router `RegExpRouter` is really fast. Not using linear loops. Fast.\n- **Lightweight** 🪶 - The `hono/tiny` preset is under 12kB. Hono has zero dependencies and uses only the Web Standard API.\n- **Multi-runtime** 🌍 - Works on Cloudflare Workers, Fastly Compute, Deno, Bun, AWS Lambda, Lambda@Edge, or Node.js. The same code runs on all platforms.\n- **Batteries Included** 🔋 - Hono has built-in middleware, custom middleware, and third-party middleware. Batteries included.\n- **Delightful DX** 😃 - Super clean APIs. First-class TypeScript support. Now, we've got \"Types\".\n\n## Documentation\n\nThe documentation is available on [hono.dev](https://hono.dev).\n\n## Migration\n\nThe migration guide is available on [docs/MIGRATION.md](docs/MIGRATION.md).\n\n## Communication\n\n[X](https://x.com/honojs) and [Discord channel](https://discord.gg/KMh2eNSdxV) are available.\n\n## Contributing"
+        }
+      ],
+      "intent": "docs",
+      "sourceInContext": null,
+      "sourceCited": null,
+      "expectedInContext": null,
+      "noEvidence": true,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 82,
+      "firstTextMs": 933,
+      "totalMs": 1253,
+      "usage": {
+        "inputTokens": 6928,
+        "outputTokens": 58,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "docs/MIGRATION.md",
+          "lines": "1-60"
+        },
+        {
+          "id": "c2",
+          "path": "docs/MIGRATION.md",
+          "lines": "151-210"
+        },
+        {
+          "id": "c3",
+          "path": "docs/MIGRATION.md",
+          "lines": "301-360"
+        },
+        {
+          "id": "c4",
+          "path": "src/hono.ts",
+          "lines": "1-6"
+        },
+        {
+          "id": "c5",
+          "path": "src/hono.ts",
+          "lines": "8-34"
+        },
+        {
+          "id": "c6",
+          "path": "README.md",
+          "lines": "1-60"
+        },
+        {
+          "id": "c7",
+          "path": "README.md",
+          "lines": "51-84"
+        },
+        {
+          "id": "c8",
+          "path": "src/hono-base.ts",
+          "lines": "104-132"
+        },
+        {
+          "id": "c9",
+          "path": "src/hono-base.ts",
+          "lines": "133-182"
+        },
+        {
+          "id": "c10",
+          "path": "src/hono-base.ts",
+          "lines": "184-193"
+        },
+        {
+          "id": "c11",
+          "path": "src/preset/quick.ts",
+          "lines": "13-24"
+        },
+        {
+          "id": "c12",
+          "path": "adapters/vercel/README.md",
+          "lines": "1-22"
+        },
+        {
+          "id": "c13",
+          "path": "adapters/service-worker/README.md",
+          "lines": "1-22"
+        },
+        {
+          "id": "c14",
+          "path": "adapters/deno/README.md",
+          "lines": "1-24"
+        },
+        {
+          "id": "c15",
+          "path": "src/helper/factory/index.ts",
+          "lines": "1-19"
+        },
+        {
+          "id": "c16",
+          "path": "src/client/types.ts",
+          "lines": "32-65"
+        },
+        {
+          "id": "c17",
+          "path": "src/helper/dev/index.ts",
+          "lines": "1-9"
+        },
+        {
+          "id": "c18",
+          "path": "src/client/client.ts",
+          "lines": "1-13"
+        }
+      ],
+      "dropped": [],
+      "expectedCited": null
+    },
+    {
+      "id": "scrapy-retry-en",
+      "lang": "en",
+      "repo": "scrapy/scrapy",
+      "answerable": true,
+      "question": "How does Scrapy's RetryMiddleware decide whether to retry a failed request, and how does it keep track of how many times a request was retried?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Scrapy's `RetryMiddleware` decides whether to retry a failed request by checking if retry is enabled, if the request has opted out, and if the response status code or exception matches configured retry criteria, tracking attempts using a `retry_times` meta key [[c2]][[c6]].\n\nHere is how the flow works step by step:\n\n1. **Initialization**: When `RetryMiddleware.__init__` runs, it reads settings like `RETRY_ENABLED`, `RETRY_TIMES`, `RETRY_HTTP_CODES`, `RETRY_PRIORITY_ADJUST`, `RETRY_GIVE_UP_LOG_LEVEL`, and `RETRY_EXCEPTIONS` [[c2]][[c9]].\n2. **Response processing**: When a response is received, `RetryMiddleware.process_response` checks if the request has `dont_retry` set to `True` in its `meta` [[c2]]. If not, it checks if `response.status` is present in `self.retry_http_codes` [[c2]].\n3. **Exception processing**: If an exception occurs during downloading, `RetryMiddleware.process_exception` checks if `dont_retry` is `False` and if the exception is an instance of `self.exceptions_to_retry` [[c2]].\n4. **Initiating the retry**: If a request qualifies for a retry based on code or exception, `RetryMiddleware._retry` calls `get_retry_request` with the request, reason, max retry times, priority adjustments, and log levels [[c1]][[c2]].\n5. **Tracking attempts**: Inside `get_retry_request`, Scrapy retrieves the current retry count from `request.meta.get(\"retry_times\", 0) + 1` to track how many times the request has been retried [[c1]]. It then compares this `retry_times` value against `max_retry_times` (which defaults to the `RETRY_TIMES` setting or `max_retry_times` from `request.meta`) [[c1]][[c6]].\n6. **Generating the retry request**: If retries are not exhausted, a copy of the request is made via `request.copy()`, its `retry_times` meta value is updated with the new count, `skip_dupefilter_once` is set to `True`, and a new priority is assigned before returning the new request [[c1]]. If retries are exhausted, it logs a give-up message and returns `None` [[c1]].",
+      "citations": [
+        {
+          "id": "c2",
+          "path": "scrapy/downloadermiddlewares/retry.py",
+          "startLine": 146,
+          "endLine": 207,
+          "url": "https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/downloadermiddlewares/retry.py#L146-L207",
+          "kind": "source",
+          "valid": true,
+          "code": "class RetryMiddleware:\n    crawler: Crawler\n\n    def __init__(self, settings: BaseSettings):\n        if not settings.getbool(\"RETRY_ENABLED\"):\n            raise NotConfigured\n        self.max_retry_times = settings.getint(\"RETRY_TIMES\")\n        self.retry_http_codes = {int(x) for x in settings.getlist(\"RETRY_HTTP_CODES\")}\n        self.priority_adjust = settings.getint(\"RETRY_PRIORITY_ADJUST\")\n        self.give_up_log_level = settings[\"RETRY_GIVE_UP_LOG_LEVEL\"]\n        self.exceptions_to_retry = _load_objects(settings.getlist(\"RETRY_EXCEPTIONS\"))\n\n    @classmethod\n    def from_crawler(cls, crawler: Crawler) -> Self:\n        o = cls(crawler.settings)\n        o.crawler = crawler\n        return o\n\n    @_warn_spider_arg\n    def process_response(\n        self,\n        request: Request,\n        response: Response,\n        spider: scrapy.Spider | None = None,\n    ) -> Request | Response:\n        if request.meta.get(\"dont_retry\", False):\n            return response\n        if response.status in self.retry_http_codes:\n            reason = response_status_message(response.status)\n            return self._retry(request, reason) or response\n        return response\n\n    @_warn_spider_arg\n    def process_exception(\n        self,\n        request: Request,\n        exception: Exception,\n        spider: scrapy.Spider | None = None,\n    ) -> Request | Response | None:\n        if isinstance(exception, self.exceptions_to_retry) and not request.meta.get(\n            \"dont_retry\", False\n        ):\n            return self._retry(request, exception)\n        return None\n\n    def _retry(\n        self, request: Request, reason: str | Exception | type[Exception]\n    ) -> Request | None:\n        max_retry_times = request.meta.get(\"max_retry_times\", self.max_retry_times)\n        priority_adjust = request.meta.get(\"priority_adjust\", self.priority_adjust)\n        give_up_log_level = request.meta.get(\n            \"give_up_log_level\", self.give_up_log_level\n        )\n        assert self.crawler.spider\n        return get_retry_request(\n            request,\n            reason=reason,\n            spider=self.crawler.spider,\n            max_retry_times=max_retry_times,\n            priority_adjust=priority_adjust,\n            give_up_log_level=give_up_log_level,\n        )"
+        },
+        {
+          "id": "c6",
+          "path": "docs/topics/downloader-middleware.rst",
+          "startLine": 1151,
+          "endLine": 1210,
+          "url": "https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/docs/topics/downloader-middleware.rst#L1151-L1210",
+          "kind": "docs",
+          "valid": true,
+          "code": ".. reqmeta:: dont_retry\n\nIf :attr:`Request.meta <scrapy.Request.meta>` has ``dont_retry`` key\nset to True, the request will be ignored by this middleware.\n\n.. reqmeta:: retry_times\n\nThe number of times that a request has been retried so far can be found in the\n``retry_times`` :attr:`Request.meta <scrapy.Request.meta>` key. Since it counts\nagainst :setting:`RETRY_TIMES`, copying it into a follow-up request lowers the\nnumber of retries allowed for that request.\n\n.. reqmeta:: priority_adjust\n\nThe ``priority_adjust`` :attr:`Request.meta <scrapy.Request.meta>` key\noverrides :setting:`RETRY_PRIORITY_ADJUST` for a request.\n\nTo retry requests from a spider callback, you can use the\n:func:`get_retry_request` function:\n\n.. autofunction:: get_retry_request\n\nRetryMiddleware Settings\n~~~~~~~~~~~~~~~~~~~~~~~~\n\n.. setting:: RETRY_ENABLED\n\nRETRY_ENABLED\n^^^^^^^^^^^^^\n\nDefault: ``True``\n\nWhether the Retry middleware will be enabled.\n\n.. setting:: RETRY_TIMES\n\nRETRY_TIMES\n^^^^^^^^^^^\n\nDefault: ``2``\n\nMaximum number of times to retry, in addition to the first download.\n\nMaximum number of retries can also be specified per-request using\n:reqmeta:`max_retry_times` attribute of :attr:`Request.meta <scrapy.Request.meta>`.\nWhen initialized, the :reqmeta:`max_retry_times` meta key takes higher\nprecedence over the :setting:`RETRY_TIMES` setting.\n\n.. setting:: RETRY_HTTP_CODES\n\nRETRY_HTTP_CODES\n^^^^^^^^^^^^^^^^\n\nDefault: ``[408, 429, 500, 502, 503, 504, 522, 524]``\n\nWhich HTTP response codes to retry. Other errors (DNS lookup issues,\nconnections lost, etc) are always retried.\n\nIn some cases you may want to add 400 to :setting:`RETRY_HTTP_CODES` because\nit is a common code used to indicate server overload. It is not included by"
+        },
+        {
+          "id": "c9",
+          "path": "scrapy/settings/default_settings.py",
+          "startLine": 551,
+          "endLine": 610,
+          "url": "https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/settings/default_settings.py#L551-L610",
+          "kind": "source",
+          "valid": true,
+          "code": "MEMDEBUG_ENABLED = False  # enable memory debugging\n\nMEMUSAGE_ENABLED = True\nMEMUSAGE_CHECK_INTERVAL_SECONDS = 60.0\nMEMUSAGE_LIMIT_MB = 0\nMEMUSAGE_NOTIFY_MAIL: list[str] = []\nMEMUSAGE_WARNING_MB = 0\n\nMETAREFRESH_ENABLED = True\nMETAREFRESH_IGNORE_TAGS = [\"noscript\"]\nMETAREFRESH_MAXDELAY = 100\nMETAREFRESH_SCRIPTING = True\n\nNEWSPIDER_MODULE = \"\"\n\nPERIODIC_LOG_DELTA = None\nPERIODIC_LOG_STATS = None\nPERIODIC_LOG_TIMING_ENABLED = False\n\nRANDOMIZE_DOWNLOAD_DELAY = True\n\nREACTOR_THREADPOOL_MAXSIZE = 10\n\nREDIRECT_ENABLED = True\nREDIRECT_HTTP_CODES = [301, 302, 303, 307, 308]\nREDIRECT_MAX_TIMES = 20  # uses Firefox default setting\nREDIRECT_PRIORITY_ADJUST = +2\n\nREFERER_ENABLED = True\nREFERRER_POLICY = \"scrapy.spidermiddlewares.referer.DefaultReferrerPolicy\"\nREFERRER_POLICIES: dict[str, str | None] = {}\n\nREMOTE_CONTROL_ENABLED = True\nREMOTE_CONTROL_JOBS_DIR = None\nREMOTE_CONTROL_TIMEOUT_DEFAULT = 30.0\nREMOTE_CONTROL_TIMEOUT_MAX = 600.0\nREMOTE_CONTROL_OUTPUT_MAX_BYTES = 64 * 1024\nREMOTE_CONTROL_TRACEBACK_MAX_BYTES = 16 * 1024\n\nREQUEST_FINGERPRINTER_CLASS = \"scrapy.utils.request.RequestFingerprinter\"\n\nRETRY_ENABLED = True\nRETRY_EXCEPTIONS = [\n    \"scrapy.exceptions.CannotResolveHostError\",\n    \"scrapy.exceptions.DecompressionError\",\n    \"scrapy.exceptions.DownloadConnectionRefusedError\",\n    \"scrapy.exceptions.DownloadFailedError\",\n    \"scrapy.exceptions.DownloadTimeoutError\",\n    \"scrapy.exceptions.ResponseDataLossError\",\n    \"json.JSONDecodeError\",\n    \"twisted.internet.error.ConnectionDone\",\n    \"twisted.internet.error.ConnectError\",\n    \"twisted.internet.error.ConnectionLost\",\n    OSError,\n    \"scrapy.core.downloader.handlers.http11.TunnelError\",\n]\nRETRY_GIVE_UP_LOG_LEVEL = \"ERROR\"\nRETRY_HTTP_CODES = [408, 429, 500, 502, 503, 504, 522, 524]\nRETRY_PRIORITY_ADJUST = -1\nRETRY_TIMES = 2  # initial response + 2 retries = 3 requests"
+        },
+        {
+          "id": "c1",
+          "path": "scrapy/downloadermiddlewares/retry.py",
+          "startLine": 38,
+          "endLine": 143,
+          "url": "https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/downloadermiddlewares/retry.py#L38-L143",
+          "kind": "source",
+          "valid": true,
+          "code": "def get_retry_request(\n    request: Request,\n    *,\n    spider: scrapy.Spider,\n    reason: str | Exception | type[Exception] = \"unspecified\",\n    max_retry_times: int | None = None,\n    priority_adjust: int | None = None,\n    logger: Logger = retry_logger,\n    give_up_log_level: int | str | None = None,\n    stats_base_key: str = \"retry\",\n) -> Request | None:\n    \"\"\"\n    Returns a new :class:`~scrapy.Request` object to retry the specified\n    request, or ``None`` if retries of the specified request have been\n    exhausted.\n\n    For example, in a :class:`~scrapy.Spider` callback, you could use it as\n    follows:\n\n    .. code-block:: python\n\n        def parse(self, response):\n            if not response.text:\n                new_request_or_none = get_retry_request(\n                    response.request,\n                    spider=self,\n                    reason=\"empty\",\n                )\n                return new_request_or_none\n\n    *spider* is the :class:`~scrapy.Spider` instance which is asking for the\n    retry request. It is used to access the :ref:`settings <topics-settings>`\n    and :ref:`stats <topics-stats>`, and to provide extra logging context (see\n    :func:`logging.debug`).\n\n    *reason* is a string, an :class:`Exception` subclass or an\n    :class:`Exception` object that indicates the reason why the request needs\n    to be retried. It is used to name retry stats.\n\n    *max_retry_times* is a number that determines the maximum number of times\n    that *request* can be retried. If not specified or ``None``, the number is\n    read from the :reqmeta:`max_retry_times` meta key of the request. If the\n    :reqmeta:`max_retry_times` meta key is not defined or ``None``, the number\n    is read from the :setting:`RETRY_TIMES` setting.\n\n    *priority_adjust* is a number that determines how the priority of the new\n    request changes in relation to *request*. If not specified, the number is\n    read from the :setting:`RETRY_PRIORITY_ADJUST` setting.\n\n    *logger* is the logging.Logger object to be used when logging messages\n\n    *give_up_log_level* is the :ref:`logging level <levels>` used for the\n    message logged when a request exceeds its retries. See\n    :setting:`RETRY_GIVE_UP_LOG_LEVEL` for details.\n\n    .. versionadded:: 2.17.0\n       The *give_up_log_level* parameter.\n\n    *stats_base_key* is a string to be used as the base key for the\n    retry-related job stats\n    \"\"\"\n    settings = spider.crawler.settings\n    stats = spider.crawler.stats\n    retry_times = request.meta.get(\"retry_times\", 0) + 1\n    if max_retry_times is None:\n        max_retry_times = request.meta.get(\"max_retry_times\")\n        if max_retry_times is None:\n            max_retry_times = settings.getint(\"RETRY_TIMES\")\n    if retry_times <= max_retry_times:\n        logger.debug(\n            \"Retrying %(request)s (failed %(retry_times)d times): %(reason)s\",\n            {\"request\": request, \"retry_times\": retry_times, \"reason\": reason},\n            extra={\"spider\": spider},\n        )\n        new_request: Request = request.copy()\n        new_request.meta[\"retry_times\"] = retry_times\n        new_request.meta[\"skip_dupefilter_once\"] = True\n        _retry_requests.add(new_request)\n        if priority_adjust is None:\n            priority_adjust = settings.getint(\"RETRY_PRIORITY_ADJUST\")\n        new_request.priority = request.priority + priority_adjust\n\n        if callable(reason):\n            reason = reason()\n        if isinstance(reason, Exception):\n            reason = global_object_name(reason.__class__)\n\n        stats.inc_value(f\"{stats_base_key}/count\")\n        stats.inc_value(f\"{stats_base_key}/reason_count/{reason}\")\n        return new_request\n    if give_up_log_level is None:\n        give_up_log_level = settings[\"RETRY_GIVE_UP_LOG_LEVEL\"]\n    if isinstance(give_up_log_level, str):\n        level = getLevelNamesMapping().get(give_up_log_level)\n        if level is None:\n            raise ValueError(f\"Invalid give-up log level: {give_up_log_level!r}\")\n        give_up_log_level = level\n    stats.inc_value(f\"{stats_base_key}/max_reached\")\n    assert give_up_log_level is not None\n    logger.log(\n        give_up_log_level,\n        \"Gave up retrying %(request)s (failed %(retry_times)d times): %(reason)s\",\n        {\"request\": request, \"retry_times\": retry_times, \"reason\": reason},\n        extra={\"spider\": spider},\n    )\n    return None"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": true,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 135,
+      "firstTextMs": 1808,
+      "totalMs": 3194,
+      "usage": {
+        "inputTokens": 9125,
+        "outputTokens": 539,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "scrapy/downloadermiddlewares/retry.py",
+          "lines": "38-143"
+        },
+        {
+          "id": "c2",
+          "path": "scrapy/downloadermiddlewares/retry.py",
+          "lines": "146-207"
+        },
+        {
+          "id": "c3",
+          "path": "scrapy/http/request/__init__.py",
+          "lines": "214-348"
+        },
+        {
+          "id": "c4",
+          "path": "scrapy/http/request/__init__.py",
+          "lines": "442-443"
+        },
+        {
+          "id": "c5",
+          "path": "scrapy/utils/request.py",
+          "lines": "36-120"
+        },
+        {
+          "id": "c6",
+          "path": "docs/topics/downloader-middleware.rst",
+          "lines": "1151-1210"
+        },
+        {
+          "id": "c7",
+          "path": "scrapy/core/_scraper.py",
+          "lines": "250-310"
+        },
+        {
+          "id": "c8",
+          "path": "docs/topics/request-response.rst",
+          "lines": "101-160"
+        },
+        {
+          "id": "c9",
+          "path": "scrapy/settings/default_settings.py",
+          "lines": "551-610"
+        },
+        {
+          "id": "c10",
+          "path": "scrapy/core/downloader/_middleware.py",
+          "lines": "268-301"
+        },
+        {
+          "id": "c11",
+          "path": "scrapy/__init__.py",
+          "lines": "1-41"
+        },
+        {
+          "id": "c12",
+          "path": "scrapy/crawler.py",
+          "lines": "118-140"
+        },
+        {
+          "id": "c13",
+          "path": "scrapy/exceptions.py",
+          "lines": "40-50"
+        },
+        {
+          "id": "c14",
+          "path": "scrapy/http/__init__.py",
+          "lines": "1-32"
+        }
+      ],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "hono-body-limit-en",
+      "lang": "en",
+      "repo": "honojs/hono",
+      "answerable": true,
+      "question": "How does Hono's bodyLimit middleware stop a request whose body is larger than the limit, and what response does the client get by default?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Hono's `bodyLimit` middleware checks the size of the request body against `maxSize` using either the `Content-length` header or by streaming and reading the body into a buffer, throwing an `HTTPException` with a `413` status code and a default response of \"Payload Too Large\" when the limit is exceeded [[c1]][[c3]].\n\n1. The `bodyLimit` middleware function is invoked with `BodyLimitOptions` containing `maxSize` and an optional `onError` handler [[c3]].\n2. If `c.req.raw.body` is missing (such as in a `GET` or `HEAD` request), the middleware immediately calls `next()` [[c3]].\n3. If only a `content-length` header is present (without `transfer-encoding`), it parses the length and compares it to `maxSize`; if `contentLength > maxSize`, it calls `onError(c)`, otherwise it calls `next()` [[c3]].\n4. If a chunked `transfer-encoding` or no length header is present, it reads the body chunks using `rawReader.read()` in a loop, accumulating the size and a growing `buffer` [[c3]].\n5. If at any point during reading `size > maxSize`, it invokes `onError(c)` [[c3]].\n6. The default `onError` handler creates a `Response` with the text 'Payload Too Large' and status code `413`, and throws an `HTTPException(413, { res })` [[c1]][[c3]].",
+      "citations": [
+        {
+          "id": "c1",
+          "path": "src/middleware/body-limit/index.ts",
+          "startLine": 1,
+          "endLine": 10,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/middleware/body-limit/index.ts#L1-L10",
+          "kind": "source",
+          "valid": true,
+          "code": "/**\n * @module\n * Body Limit Middleware for Hono.\n */\n\nimport type { Context } from '../../context'\nimport { HTTPException } from '../../http-exception'\nimport type { MiddlewareHandler } from '../../types'\n\nconst ERROR_MESSAGE = 'Payload Too Large'"
+        },
+        {
+          "id": "c3",
+          "path": "src/middleware/body-limit/index.ts",
+          "startLine": 18,
+          "endLine": 107,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/middleware/body-limit/index.ts#L18-L107",
+          "kind": "source",
+          "valid": true,
+          "code": "/**\n * Body Limit Middleware for Hono.\n *\n * @see {@link https://hono.dev/docs/middleware/builtin/body-limit}\n *\n * @param {BodyLimitOptions} options - The options for the body limit middleware.\n * @param {number} options.maxSize - The maximum body size allowed.\n * @param {OnError} [options.onError] - The error handler to be invoked if the specified body size is exceeded.\n * @returns {MiddlewareHandler} The middleware handler function.\n *\n * @example\n * ```ts\n * const app = new Hono()\n *\n * app.post(\n *   '/upload',\n *   bodyLimit({\n *     maxSize: 50 * 1024, // 50kb\n *     onError: (c) => {\n *       return c.text('overflow :(', 413)\n *     },\n *   }),\n *   async (c) => {\n *     const body = await c.req.parseBody()\n *     if (body['file'] instanceof File) {\n *       console.log(`Got file sized: ${body['file'].size}`)\n *     }\n *     return c.text('pass :)')\n *   }\n * )\n * ```\n */\nexport const bodyLimit = (options: BodyLimitOptions): MiddlewareHandler => {\n  const onError: OnError =\n    options.onError ||\n    (() => {\n      const res = new Response(ERROR_MESSAGE, {\n        status: 413,\n      })\n      throw new HTTPException(413, { res })\n    })\n  const maxSize = options.maxSize\n\n  return async function bodyLimit(c, next) {\n    if (!c.req.raw.body) {\n      // maybe GET or HEAD request\n      return next()\n    }\n\n    const hasTransferEncoding = c.req.raw.headers.has('transfer-encoding')\n    const hasContentLength = c.req.raw.headers.has('content-length')\n\n    if (hasContentLength && !hasTransferEncoding) {\n      // Only Content-Length present - we can trust it\n      const contentLength = parseInt(c.req.raw.headers.get('content-length') || '0', 10)\n      return contentLength > maxSize ? onError(c) : next()\n    }\n\n    // Transfer-Encoding present (chunked) or no length headers.\n    // Per RFC 7230, when both are present Transfer-Encoding takes precedence\n    // and Content-Length is ignored. Read the body up-front so the size check\n    // is final before the handler runs, regardless of how (or whether) the\n    // handler reads the body.\n    // One growing buffer: keeping every chunk lets a body sent in tiny chunks exhaust memory\n    let size = 0\n    let buffer = new Uint8Array(0)\n    const rawReader = c.req.raw.body.getReader()\n    for (;;) {\n      const { done, value } = await rawReader.read()\n      if (done) {\n        break\n      }\n      const offset = size\n      size += value.length\n      if (size > maxSize) {\n        return onError(c)\n      }\n      if (size > buffer.length) {\n        const grown = new Uint8Array(Math.min(maxSize, Math.max(size, buffer.length * 2)))\n        grown.set(buffer.subarray(0, offset))\n        buffer = grown\n      }\n      buffer.set(value, offset)\n    }\n\n    c.req.raw = new Request(c.req.raw, { body: buffer.subarray(0, size) })\n\n    return next()\n  }\n}"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": true,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 117,
+      "firstTextMs": 2261,
+      "totalMs": 3232,
+      "usage": {
+        "inputTokens": 10319,
+        "outputTokens": 334,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "src/middleware/body-limit/index.ts",
+          "lines": "1-10"
+        },
+        {
+          "id": "c2",
+          "path": "src/middleware/body-limit/index.ts",
+          "lines": "13-16"
+        },
+        {
+          "id": "c3",
+          "path": "src/middleware/body-limit/index.ts",
+          "lines": "18-107"
+        },
+        {
+          "id": "c4",
+          "path": "src/request.ts",
+          "lines": "20-26"
+        },
+        {
+          "id": "c5",
+          "path": "src/request.ts",
+          "lines": "220-252"
+        },
+        {
+          "id": "c6",
+          "path": "src/request.ts",
+          "lines": "407-473"
+        },
+        {
+          "id": "c7",
+          "path": "src/utils/body.ts",
+          "lines": "1-10"
+        },
+        {
+          "id": "c8",
+          "path": "src/utils/body.ts",
+          "lines": "95-99"
+        },
+        {
+          "id": "c9",
+          "path": "src/utils/body.ts",
+          "lines": "118-150"
+        },
+        {
+          "id": "c10",
+          "path": "src/middleware/request-id/request-id.ts",
+          "lines": "19-59"
+        },
+        {
+          "id": "c11",
+          "path": "src/middleware/method-override/index.ts",
+          "lines": "44-161"
+        },
+        {
+          "id": "c12",
+          "path": "src/middleware/compress/index.ts",
+          "lines": "48-137"
+        },
+        {
+          "id": "c13",
+          "path": "src/hono-base.ts",
+          "lines": "104-132"
+        },
+        {
+          "id": "c14",
+          "path": "src/hono-base.ts",
+          "lines": "335-339"
+        },
+        {
+          "id": "c15",
+          "path": "src/hono-base.ts",
+          "lines": "427-457"
+        },
+        {
+          "id": "c16",
+          "path": "src/middleware/cache/index.ts",
+          "lines": "149-208"
+        },
+        {
+          "id": "c17",
+          "path": "src/http-exception.ts",
+          "lines": "20-78"
+        },
+        {
+          "id": "c18",
+          "path": "src/types.ts",
+          "lines": "1350-1409"
+        },
+        {
+          "id": "c19",
+          "path": "src/middleware/body-limit/index.test.ts",
+          "lines": "20-79"
+        },
+        {
+          "id": "c20",
+          "path": "src/context.ts",
+          "lines": "728-755"
+        }
+      ],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "scrapy-autothrottle-en",
+      "lang": "en",
+      "repo": "scrapy/scrapy",
+      "answerable": true,
+      "question": "What does the AUTOTHROTTLE_TARGET_CONCURRENCY setting mean, and how should I choose a value for it?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "The `AUTOTHROTTLE_TARGET_CONCURRENCY` setting represents the average number of requests that Scrapy should be sending in parallel to remote websites [[c3]]. By default, this option is set to `1.0`, meaning AutoThrottle adjusts the delay to send a single concurrent request to each remote website [[c3]]. \n\nHow to choose a value for it:\n* Set `AUTOTHROTTLE_TARGET_CONCURRENCY` to a higher value (such as `2.0`) if you want to increase throughput and place more load on remote servers [[c3]].\n* Set it to a lower value (such as `0.5`) if you want to make the crawler more conservative and polite [[c3]].\n* Note that the value must be higher than `0.0` [[c3]]. \n* It is a suggested target value that the crawler tries to approach rather than a hard limit, and Scrapy will still respect :setting:`CONCURRENT_REQUESTS_PER_DOMAIN` [[c3]].",
+      "citations": [
+        {
+          "id": "c3",
+          "path": "docs/topics/autothrottle.rst",
+          "startLine": 151,
+          "endLine": 191,
+          "url": "https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/docs/topics/autothrottle.rst#L151-L191",
+          "kind": "docs",
+          "valid": true,
+          "code": "\nDefault: ``60.0``\n\nThe maximum download delay (in seconds) to be set in case of high latencies.\n\n.. setting:: AUTOTHROTTLE_TARGET_CONCURRENCY\n\nAUTOTHROTTLE_TARGET_CONCURRENCY\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\nDefault: ``1.0``\n\nAverage number of requests Scrapy should be sending in parallel to remote\nwebsites. It must be higher than ``0.0``.\n\nBy default, AutoThrottle adjusts the delay to send a single\nconcurrent request to each of the remote websites. Set this option to\na higher value (e.g. ``2.0``) to increase the throughput and the load on remote\nservers. A lower ``AUTOTHROTTLE_TARGET_CONCURRENCY`` value\n(e.g. ``0.5``) makes the crawler more conservative and polite.\n\nNote that :setting:`CONCURRENT_REQUESTS_PER_DOMAIN` is still respected\nwhen AutoThrottle extension is enabled. This means that if\n``AUTOTHROTTLE_TARGET_CONCURRENCY`` is set to a value higher than\n:setting:`CONCURRENT_REQUESTS_PER_DOMAIN`, the crawler won't reach this number\nof concurrent requests.\n\nAt every given time point Scrapy can be sending more or less concurrent\nrequests than ``AUTOTHROTTLE_TARGET_CONCURRENCY``; it is a suggested\nvalue the crawler tries to approach, not a hard limit.\n\n.. setting:: AUTOTHROTTLE_DEBUG\n\nAUTOTHROTTLE_DEBUG\n~~~~~~~~~~~~~~~~~~\n\nDefault: ``False``\n\nEnable AutoThrottle debug mode which will display stats on every response\nreceived, so you can see how the throttling parameters are being adjusted in\nreal time."
+        }
+      ],
+      "intent": "docs",
+      "sourceInContext": null,
+      "sourceCited": null,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 183,
+      "firstTextMs": 1082,
+      "totalMs": 1796,
+      "usage": {
+        "inputTokens": 9035,
+        "outputTokens": 214,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "docs/topics/autothrottle.rst",
+          "lines": "51-110"
+        },
+        {
+          "id": "c2",
+          "path": "docs/topics/autothrottle.rst",
+          "lines": "101-160"
+        },
+        {
+          "id": "c3",
+          "path": "docs/topics/autothrottle.rst",
+          "lines": "151-191"
+        },
+        {
+          "id": "c4",
+          "path": "docs/topics/settings.rst",
+          "lines": "651-710"
+        },
+        {
+          "id": "c5",
+          "path": "docs/topics/settings.rst",
+          "lines": "701-760"
+        },
+        {
+          "id": "c6",
+          "path": "docs/topics/settings.rst",
+          "lines": "1101-1160"
+        },
+        {
+          "id": "c7",
+          "path": "scrapy/extensions/throttle.py",
+          "lines": "19-125"
+        },
+        {
+          "id": "c8",
+          "path": "scrapy/settings/__init__.py",
+          "lines": "277-324"
+        },
+        {
+          "id": "c9",
+          "path": "scrapy/settings/default_settings.py",
+          "lines": "1-60"
+        },
+        {
+          "id": "c10",
+          "path": "docs/topics/telnetconsole.rst",
+          "lines": "151-210"
+        },
+        {
+          "id": "c11",
+          "path": "docs/topics/optimize.rst",
+          "lines": "101-160"
+        },
+        {
+          "id": "c12",
+          "path": "scrapy/templates/project/module/settings.py.tmpl",
+          "lines": "51-89"
+        },
+        {
+          "id": "c13",
+          "path": "scrapy/__init__.py",
+          "lines": "1-41"
+        },
+        {
+          "id": "c14",
+          "path": "scrapy/crawler.py",
+          "lines": "78-115"
+        },
+        {
+          "id": "c15",
+          "path": "scrapy/exceptions.py",
+          "lines": "18-27"
+        },
+        {
+          "id": "c16",
+          "path": "scrapy/core/downloader/__init__.py",
+          "lines": "233-275"
+        }
+      ],
+      "dropped": [],
+      "expectedCited": true
+    }
+  ]
+}

@@ -14,7 +14,9 @@ describe("profiles", () => {
     expect(providers.profile).toBe("fake");
     expect(providers.llm.id).toBe("fake");
     expect(providers.embeddings.dimensions).toBe(1024);
-    expect(providers.chains.answer).toEqual(["gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]);
+    // Stage 3B review: live answers are Flash-Lite only; Hydrogen stays first for repo analysis.
+    expect(providers.chains.answer).toEqual(["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]);
+    expect(providers.chains.analyze[0]).toBe("gemini-4-hydrogen");
   });
 
   it("the free allowlist contains only the approved Gemini models", () => {

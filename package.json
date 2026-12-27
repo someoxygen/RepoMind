@@ -26,6 +26,7 @@
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
+    "test:e2e:screenshots": "tsx scripts/update-screenshots.ts",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:integration && pnpm build",
     "inspect:repo": "tsx --env-file-if-exists=.env scripts/inspect-repo.ts",
     "index:repo": "tsx --env-file-if-exists=.env scripts/index-repo.ts",
@@ -43,7 +44,8 @@
     "eval:search": "tsx --env-file-if-exists=.env scripts/search-eval.ts",
     "eval:vector": "tsx --env-file-if-exists=.env scripts/vector-eval.ts",
     "interrupt:demo": "tsx --env-file-if-exists=.env scripts/interrupt-demo.ts",
-    "eval:answers": "tsx --env-file-if-exists=.env scripts/answer-eval.ts"
+    "eval:answers": "tsx --env-file-if-exists=.env scripts/answer-eval.ts",
+    "build:trace": "tsx scripts/trace-report.ts"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",

@@ -38,7 +38,6 @@ export interface QuotaPort {
   dayStart(now: Date): Date;
   nextDayStart(now: Date): Date;
   /** Day of per-IP limits (plan §5.1: UTC), independent of the provider's day. */
-  ipDayStart(now: Date): Date;
 }
 
 export interface ModelLimits {
@@ -57,8 +56,6 @@ export interface RouterConfig {
   limits: Record<string, ModelLimits>;
   /** Daily requests reserved for a task on a model, e.g. { answer: { "gemini-4-hydrogen": 12 } }. */
   taskShares: Partial<Record<LlmTask, Record<string, number>>>;
-  /** Per IP per day on a model, e.g. { "gemini-4-hydrogen": 3 } (plan §5.1). */
-  ipModelLimits: Record<string, number>;
   /** Time allowed until the first text chunk, per model; then fall back (plan: timeout). */
   firstTextTimeoutMs: Record<string, number>;
   /** Hard cap on the whole stream after the first chunk. */
@@ -81,12 +78,20 @@ export interface RouteRequest {
 
 export interface RouteContext {
   requestId: string;
-  ipHash?: string;
   /** Eval mode (plan §4.2): one model, no fallback. */
   pinnedModel?: string;
   signal?: AbortSignal;
   snapshotId?: string;
+  /**
+   * Whole-request deadline (the ask route has maxDuration 60 s). Every model's
+   * first-text and stream timers end by it; a model with less than
+   * MIN_ATTEMPT_MS left is not tried. Cut by the deadline -> DEADLINE (no cooldown).
+   */
+  deadlineAt?: Date;
 }
+
+/** Not worth starting a model call with less time than this before the deadline. */
+export const MIN_ATTEMPT_MS = 3_000;
 
 export type FallbackReason = "cooldown" | "quota_local" | "rate_limited" | "quota_exhausted" | "unavailable" | "timeout";
 
@@ -95,7 +100,7 @@ export type RouterEvent =
   | { type: "text"; text: string }
   | { type: "done"; model: string; attempt: number; usage: LlmUsage; status: "completed" | "incomplete"; msToFirstText: number | null; ms: number };
 
-export type RouterErrorCode = "RATE_LIMITED" | "QUOTA_EXHAUSTED" | "STREAM_INTERRUPTED" | "SAFETY_BLOCKED" | "LLM_FAILED" | "ABORTED";
+export type RouterErrorCode = "RATE_LIMITED" | "QUOTA_EXHAUSTED" | "STREAM_INTERRUPTED" | "SAFETY_BLOCKED" | "LLM_FAILED" | "ABORTED" | "DEADLINE";
 
 export class RouterError extends Error {
   constructor(
@@ -130,7 +135,7 @@ export class ModelRouter {
     return Math.ceil((w / 4) * 1.3);
   }
 
-  private keys(task: LlmTask, model: string, ipHash: string | undefined, now: Date): QuotaKey[] {
+  private keys(task: LlmTask, model: string, now: Date): QuotaKey[] {
     const p = this.config.provider.id;
     const l = this.config.limits[model];
     const day = this.config.quota.dayStart(now);
@@ -140,8 +145,6 @@ export class ModelRouter {
     ];
     const share = this.config.taskShares[task]?.[model];
     if (share !== undefined) keys.push({ provider: p, model, scope: `task:${task}`, window: "day", windowStart: day, limitRequests: share, limitTokens: null });
-    const ipLimit = this.config.ipModelLimits[model];
-    if (ipHash && ipLimit !== undefined) keys.push({ provider: p, model, scope: `ip_model:${ipHash}:${model}`, window: "day", windowStart: this.config.quota.ipDayStart(now), limitRequests: ipLimit, limitTokens: null });
     return keys;
   }
 
@@ -159,6 +162,8 @@ export class ModelRouter {
     for (const model of chain) {
       if (ctx.signal?.aborted) throw new RouterError("ABORTED");
       const now = this.now();
+      const left = ctx.deadlineAt ? ctx.deadlineAt.getTime() - now.getTime() : Infinity;
+      if (left < MIN_ATTEMPT_MS) throw new RouterError("DEADLINE", { skipped });
       const maxOutputTokens = req.maxOutputTokens ?? this.config.maxOutputTokensByModel?.[model] ?? this.config.defaultMaxOutputTokens;
       const estimate = inputEstimate + maxOutputTokens;
       const avail = await checkModel(db, provider.id, model, now);
@@ -168,7 +173,7 @@ export class ModelRouter {
         else noteRetry(avail.until);
         continue;
       }
-      const keys = this.keys(task, model, ctx.ipHash, now);
+      const keys = this.keys(task, model, now);
       const reservation = await quota.reserve({ keys, requests: 1, tokens: estimate, requestId: ctx.requestId });
       if (!reservation) {
         if (avail.probe) await releaseProbe(db, provider.id, model);
@@ -184,10 +189,13 @@ export class ModelRouter {
       const onAbort = () => controller.abort();
       ctx.signal?.addEventListener("abort", onAbort, { once: true });
       let timedOut = false;
+      let cutByDeadline = false;
+      const modelFirst = this.config.firstTextTimeoutMs[model] ?? 60_000;
       const firstTimer = setTimeout(() => {
         timedOut = true;
+        cutByDeadline = left < modelFirst;
         controller.abort();
-      }, this.config.firstTextTimeoutMs[model] ?? 60_000);
+      }, Math.min(modelFirst, left));
       let streamTimer: ReturnType<typeof setTimeout> | undefined;
       const started = performance.now();
       let firstAt: number | null = null;
@@ -199,10 +207,11 @@ export class ModelRouter {
               sentText = true;
               firstAt = performance.now() - started;
               clearTimeout(firstTimer);
+              const leftNow = ctx.deadlineAt ? ctx.deadlineAt.getTime() - Date.now() : Infinity;
               streamTimer = setTimeout(() => {
                 timedOut = true;
                 controller.abort();
-              }, this.config.streamTimeoutMs);
+              }, Math.max(0, Math.min(this.config.streamTimeoutMs, leftNow)));
             }
             yield { type: "text", text: ev.text };
           } else {
@@ -228,6 +237,11 @@ export class ModelRouter {
           throw new RouterError("ABORTED", { model });
         }
         if (sentText) throw new RouterError("STREAM_INTERRUPTED", { model });
+        if (cutByDeadline && kind === "timeout") {
+          // Our deadline, not necessarily the model's fault: no cooldown.
+          if (avail.probe) await releaseProbe(db, provider.id, model);
+          throw new RouterError("DEADLINE", { model, skipped: [...skipped, { model, reason: "timeout" }] });
+        }
         const t = this.now();
         switch (kind) {
           case "rate_limited":

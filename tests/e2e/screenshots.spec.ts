@@ -3,6 +3,7 @@ import { indexJobs, snapshots } from "@/infrastructure/db";
 import { silentLogger } from "@/infrastructure/logger";
 import { claimJob, enqueueSnapshot, runJob, type StageRunners } from "@/modules/indexing";
 import { LOCALES, THEMES, expect, expectNoHorizontalOverflow, resetDb, setTheme, test } from "./fixtures";
+import { screenshotPath } from "./screenshot-path";
 
 /**
  * Saves every Stage 1 screen in TR/EN x light/dark at desktop and mobile size
@@ -56,8 +57,8 @@ for (const screen of SCREENS) {
         else await expect(page.locator("html")).not.toHaveClass(/dark/);
         await expectNoHorizontalOverflow(page);
         await page.screenshot({
-          // The approved Stage 1 record is only rewritten on request (UPDATE_STAGE1_SCREENSHOTS=1).
-          path: `${process.env.UPDATE_STAGE1_SCREENSHOTS ? "docs/screenshots/stage-1" : "test-results/screenshots/stage-1"}/${info.project.name}/${screen.name}-${locale}-${theme}.png`,
+          // Approved records are only rewritten on request (pnpm test:e2e:screenshots stage-1).
+          path: screenshotPath("stage-1", `${info.project.name}/${screen.name}-${locale}-${theme}.png`),
           fullPage: true,
           animations: "disabled",
         });
@@ -77,7 +78,7 @@ for (const locale of LOCALES) {
       await page.getByTestId("mobile-menu-button").click();
       await expect(page.getByTestId("header-settings-mobile")).toBeVisible();
       await expectNoHorizontalOverflow(page);
-      await page.screenshot({ path: `${process.env.UPDATE_STAGE1_SCREENSHOTS ? "docs/screenshots/stage-1" : "test-results/screenshots/stage-1"}/mobile/menu-open-${locale}-${theme}.png`, animations: "disabled" });
+      await page.screenshot({ path: screenshotPath("stage-1", `mobile/menu-open-${locale}-${theme}.png`), animations: "disabled" });
       expect(consoleErrors).toEqual([]);
     });
   }

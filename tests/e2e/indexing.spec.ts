@@ -7,13 +7,15 @@ import { claimJob, enqueueSnapshot, indexVersion, realStageRunners, runJob } fro
 import { FIXTURE_NAME, FIXTURE_OWNER, FIXTURE_SHA, fixtureEntries } from "../../scripts/lib/fixture-repo";
 import { buildTarGz } from "../../scripts/lib/tar";
 import { LOCALES, THEMES, expect, expectNoHorizontalOverflow, resetDb, setTheme, test } from "./fixtures";
+import { screenshotPath } from "./screenshot-path";
 
 /**
  * Stage 2 indexing screen with a real pipeline run (fixture repo, fake
  * embeddings): real counts, skip reasons with examples, translated errors and
  * the quota-deferred state. The fixture gets one extra doc whose line 4 is too
  * long to embed (CJK, weight > limit), so the skipped-chunks list is real too.
- * Screenshots go to docs/screenshots/stage-2.
+ * Screenshots: docs/screenshots/stage-2, written only by
+ * `pnpm test:e2e:screenshots stage-2` (otherwise test-results/screenshots).
  */
 let readyId = "";
 let runningId = "";
@@ -112,7 +114,7 @@ for (const screen of SCREENS) {
         await page.locator(screen.ready).first().waitFor();
         for (const d of await page.locator("[data-testid=skipped-files] details, [data-testid=skipped-chunks] details").all()) await d.evaluate((el) => el.setAttribute("open", ""));
         await expectNoHorizontalOverflow(page);
-        await page.screenshot({ path: `docs/screenshots/stage-2/${info.project.name}/${screen.name}-${locale}-${theme}.png`, fullPage: true });
+        await page.screenshot({ path: screenshotPath("stage-2", `${info.project.name}/${screen.name}-${locale}-${theme}.png`), fullPage: true });
       });
     }
   }

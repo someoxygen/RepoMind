@@ -9,7 +9,14 @@ import type { Logger } from "@/infrastructure/logger";
 import { type ContextChunk, type ContextOptions, DEFAULT_CONTEXT, QueryQuotaError, detectQueryLang, embedQuery, searchSnapshot } from "@/modules/search";
 import { CitationParser, stripMarkers } from "./citations";
 import { expandQuery } from "./expand";
+import { classifyFile } from "@/modules/indexing";
 import { ANSWER_PROMPT_VERSION, type PromptSource, answerSystem, answerUserMessage } from "./prompts/answer.v1";
+import { ANSWER_V2_VERSION, type SourceKind, answerSystemV2, answerUserMessageV2 } from "./prompts/answer.v2";
+
+export const ANSWER_PROMPTS = [ANSWER_PROMPT_VERSION, ANSWER_V2_VERSION] as const;
+export type AnswerPromptVersion = (typeof ANSWER_PROMPTS)[number];
+/** Default for live answers. */
+export const CURRENT_ANSWER_PROMPT: AnswerPromptVersion = ANSWER_V2_VERSION;
 
 /** Plan §9.3: at most 6 turns and 4K tokens of history reach the prompt. */
 export const HISTORY_MAX_TURNS = 6;
@@ -24,6 +31,8 @@ export interface AnswerDeps {
   neuronsPerDay: number | null;
   expansion: "off" | "tr" | "all";
   context?: Partial<ContextOptions>;
+  /** Prompt version (default CURRENT_ANSWER_PROMPT); evals compare versions. */
+  prompt?: AnswerPromptVersion;
   log?: Logger;
 }
 
@@ -39,9 +48,10 @@ export interface AnswerInput {
   question: string;
   history: AskHistoryItem[];
   requestId: string;
-  ipHash?: string;
   signal?: AbortSignal;
   pinnedModel?: string;
+  /** See RouteContext.deadlineAt; the ask route sets it from ASK_DEADLINE_MS. */
+  deadlineAt?: Date;
 }
 
 /** Test and eval hook: what went into the prompt. */
@@ -49,7 +59,9 @@ export interface AnswerTrace {
   lang: "tr" | "en";
   searchText: string;
   overview: boolean;
-  sources: PromptSource[];
+  intent: "code" | "docs" | "overview";
+  prompt: AnswerPromptVersion;
+  sources: (PromptSource & { kind: SourceKind })[];
   dropped: string[];
   system: string;
   user: string;
@@ -158,7 +170,7 @@ export async function* answerQuestion(deps: AnswerDeps, input: AnswerInput, trac
 
   let extraTerms = hintTerms;
   if (deps.expansion === "all" || (deps.expansion === "tr" && lang !== "en")) {
-    const e = await expandQuery(router, searchText, { requestId: input.requestId, signal: input.signal, ipHash: input.ipHash });
+    const e = await expandQuery(router, searchText, { requestId: input.requestId, signal: input.signal, deadlineAt: input.deadlineAt });
     extraTerms = [...hintTerms, ...e.terms];
   }
 
@@ -184,13 +196,16 @@ export async function* answerQuestion(deps: AnswerDeps, input: AnswerInput, trac
   const chunks = [...readme, ...result.context.filter((c) => !readme.some((r) => r.chunkId === c.chunkId))];
   const searchMs = Math.round(performance.now() - started);
 
-  const sources: PromptSource[] = chunks.map((c, i) => ({ id: `c${i + 1}`, path: c.path, startLine: c.startLine, endLine: c.endLine, content: c.content }));
+  const sources: (PromptSource & { kind: SourceKind })[] = chunks.map((c, i) => ({ id: `c${i + 1}`, path: c.path, startLine: c.startLine, endLine: c.endLine, content: c.content, kind: classifyFile(c.path).kind }));
+  const promptVersion = deps.prompt ?? CURRENT_ANSWER_PROMPT;
+  const intent = overview ? "overview" : result.intent;
   const byId = new Map(sources.map((s) => [s.id, s]));
   const repo = `${input.snapshot.owner}/${input.snapshot.name}`;
-  const system = answerSystem({ repo, commitSha: input.snapshot.commitSha, lang });
-  const user = answerUserMessage({ repo, commitSha: input.snapshot.commitSha, lang, question: input.question, sources, layout, history: history.map(({ role, content }) => ({ role, content })) });
+  const promptInput = { repo, commitSha: input.snapshot.commitSha, lang, question: input.question, sources, layout, history: history.map(({ role, content }) => ({ role, content })), intent } as const;
+  const system = promptVersion === ANSWER_V2_VERSION ? answerSystemV2(promptInput) : answerSystem(promptInput);
+  const user = promptVersion === ANSWER_V2_VERSION ? answerUserMessageV2({ ...promptInput, sources }) : answerUserMessage(promptInput);
   const parser = new CitationParser(new Set(byId.keys()));
-  const traceOut = () => trace?.({ lang, searchText, overview, sources, dropped: parser.dropped, system, user });
+  const traceOut = () => trace?.({ lang, searchText, overview, intent, prompt: promptVersion, sources, dropped: parser.dropped, system, user });
 
   const toEvents = function* (pieces: ReturnType<CitationParser["push"]>): Generator<AskEvent> {
     let text = "";
@@ -212,7 +227,7 @@ export async function* answerQuestion(deps: AnswerDeps, input: AnswerInput, trac
 
   const fallback: { model: string; reason: string }[] = [];
   try {
-    for await (const ev of router.route("answer", { system, messages: [{ role: "user", content: user }] }, { requestId: input.requestId, ipHash: input.ipHash, signal: input.signal, pinnedModel: input.pinnedModel, snapshotId: input.snapshot.id })) {
+    for await (const ev of router.route("answer", { system, messages: [{ role: "user", content: user }] }, { requestId: input.requestId, signal: input.signal, pinnedModel: input.pinnedModel, snapshotId: input.snapshot.id, deadlineAt: input.deadlineAt })) {
       if (ev.type === "model") {
         fallback.splice(0, fallback.length, ...ev.skipped);
         yield { type: "status", stage: "generating", model: ev.model };
@@ -220,7 +235,7 @@ export async function* answerQuestion(deps: AnswerDeps, input: AnswerInput, trac
         yield* toEvents(parser.push(ev.text));
       } else {
         yield* toEvents(parser.end());
-        if (parser.dropped.length) deps.log?.warn("invalid citations removed", { requestId: input.requestId, count: parser.dropped.length, prompt: ANSWER_PROMPT_VERSION });
+        if (parser.dropped.length) deps.log?.warn("invalid citations removed", { requestId: input.requestId, count: parser.dropped.length, prompt: promptVersion });
         traceOut();
         yield {
           type: "done",
@@ -251,6 +266,10 @@ export async function* answerQuestion(deps: AnswerDeps, input: AnswerInput, trac
         return;
       case "SAFETY_BLOCKED":
         yield { type: "error", code: "ANSWER_BLOCKED", requestId: input.requestId };
+        return;
+      case "DEADLINE":
+        deps.log?.warn("answer deadline reached", { requestId: input.requestId, model: error.details.model ?? null });
+        yield { type: "error", code: "UPSTREAM_UNAVAILABLE", requestId: input.requestId };
         return;
       default:
         deps.log?.error("answer failed", { requestId: input.requestId, code: error.code, model: error.details.model ?? null });

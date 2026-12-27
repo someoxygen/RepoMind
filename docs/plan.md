@@ -6,6 +6,7 @@
 > **Aşama 2 uygulandı (2026-12-27)**: uygulamada netleşen ayrıntılar ilgili bölümlere "Aşama 2:" notu olarak eklendi; ölçümler `docs/stage-2/README.md`'de.
 > **Aşama 3A (2026-12-27)**: Aşama 3 ikiye bölündü: 3A arama (LLM yok), 3B Gemini ile yanıt ve arayüz. 3A uygulandı; notlar "Aşama 3A:" ile işaretli, ölçümler `docs/stage-3a/README.md`'de.
 > **Aşama 3B (2026-12-27)**: Gemini yanıtı, ModelRouter, kota, bölge, Sor sekmesi ve kod paneli uygulandı; notlar "Aşama 3B:" ile işaretli, ölçümler `docs/stage-3b/README.md`'de.
+> **Aşama 3B incelemesi (2026-12-27)**: kullanıcı 3B'yi 10 düzeltme şartıyla kabul etti: canlı yanıt zinciri 3.5 FL → 3.1 FL → kayıtlı yanıt (Hydrogen yalnız analizde, 16 isteğin tamamı analize), IP Hydrogen sınırı kaldırıldı, Sor rotası 60 sn, prompt `answer.v2`, kod sorularında bağlamda doküman sınırı, build izleme düzeltmesi, onaylı ekran görüntüleri yalnız özel komutla. Notlar "Aşama 3B incelemesi:" ile işaretli; ayrıntı `docs/stage-3b/README.md` §12.
 > **Aşama 2 kabul adımları (2026-12-27)**: gerçek bge-m3 ile probe, üç demo repo + fixture gerçek embedding ile indekslendi, axios'ta yalnızca vektörle arama denendi, fake embedding'li üç demo snapshot silindi. Yeni notlar "Aşama 2 kabul:" ile işaretli.
 
 **rev. 3 kararları (özet):**
@@ -37,7 +38,7 @@ Durum deposu PostgreSQL + pgvector: yerelde Docker Compose, canlıda **Neon Free
                          ┌───────────────────────── CANLI (Vercel Hobby) ─────────────────────────┐
 Tarayıcı ──HTTP/SSE──>   │ web (Next.js)                                                          │
                          │  ├─ bölge kontrolü (x-vercel-ip-country) ── ModelRouter'dan önce        │
-                         │  ├─ ModelRouter ──> Gemini API (Hydrogen → 3.5 FL → 3.1 FL)              │
+                         │  ├─ ModelRouter ──> Gemini API (3.5 FL → 3.1 FL → kayıtlı yanıt)          │
                          │  ├─ sorgu embedding ──> Cloudflare Workers AI (bge-m3)                   │
                          │  └─ GitHub (yalnızca INDEXING_ENABLED=true iken: metadata + SHA sabitleme)│
                          └───────────────┬────────────────────────────────────────────────────────┘
@@ -93,7 +94,7 @@ Ziyaretçinin "30 saniyede dene" deneyimi önceden indekslenmiş 3 demo repo ve 
 
 - `APP_PROFILE=free | paid | fake`. **Geliştirmede ve CI'da varsayılan `fake`**: anahtarsız, deterministik sahte sağlayıcılar. **Canlıda varsayılan `free`**. `paid` şimdilik yalnızca belgelenir.
 - Profil yalnızca `src/infrastructure/config` içinde çözülür: hangi `LlmProvider` ve `EmbeddingProvider` uygulamalarının kurulacağı, model zincirleri ve kota tablosu. **Modül kodu profil bilmez.**
-- Her model zinciri env ile değiştirilebilir (örn. `LLM_CHAIN_ANSWER="gemini-4-hydrogen,gemini-3.5-flash-lite,gemini-3.1-flash-lite"`). Açılışta Zod, zincirdeki her modelin profilin izinli model listesinde olduğunu doğrular. Free profilde ücretli model kimliği yazılırsa uygulama **başlamaz**.
+- Her model zinciri env ile değiştirilebilir (örn. `LLM_CHAIN_ANSWER="gemini-3.5-flash-lite,gemini-3.1-flash-lite"`). Açılışta Zod, zincirdeki her modelin profilin izinli model listesinde olduğunu doğrular. Free profilde ücretli model kimliği yazılırsa uygulama **başlamaz**.
 - Free profil izin listesi: `gemini-4-hydrogen`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `@cf/baai/bge-m3`. **Groq ve `gemini-3.8-flash` izin listesinde değildir.**
 - Gemini anahtarının bağlı olduğu Google Cloud projesinde faturalandırma **açık olmamalı**. Açıksa "ücretsiz" istekler ücretli katmana düşebilir. Deploy rehberinde kontrol adımı olarak yer alır; kod bunu doğrulayamaz (R13).
 
@@ -101,7 +102,7 @@ Ziyaretçinin "30 saniyede dene" deneyimi önceden indekslenmiş 3 demo repo ve 
 
 | Görev | Zincir | Son durak |
 |---|---|---|
-| Canlı yanıt | `gemini-4-hydrogen` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` | Kayıtlı demo yanıtı (yalnızca demo sorusuysa; değilse kayıtlı soruların listesi + açıklama) |
+| Canlı yanıt | `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` (Aşama 3B incelemesi: Hydrogen çıkarıldı, ilk metne ~2 dk) | Kayıtlı demo yanıtı (yalnızca demo sorusuysa; değilse kayıtlı soruların listesi + açıklama) |
 | Repo analizi (worker) | `gemini-4-hydrogen` → `gemini-3.5-flash-lite` | Klasör adlı deterministik modüller, özet `null` |
 | Sorgu genişletme | `gemini-3.1-flash-lite` | Özgün soru |
 | Embedding | Cloudflare `@cf/baai/bge-m3`, 1024 boyut | — (zorunlu; yoksa indeksleme ve canlı arama hata verir) |
@@ -193,7 +194,8 @@ route(task, request, ctx) →
 - **Görünürlük**: yanıtın altında "Model: Gemini 4 Hydrogen" (çevrilmiş etiket; kayıtlı yanıtta "Kayıtlı yanıt · <model> · <tarih>"). `usage_events`: `requested_model`, `used_model`, `fallback_reason` (`cooldown | quota_local | rate_limited | quota_exhausted | unavailable | timeout`), `attempt`.
 
 - **Aşama 3B:** ilk metin zaman aşımı model başına (`LLM_FIRST_TEXT_TIMEOUT_MS`: Hydrogen 150 sn, 3.5 FL 30 sn, 3.1 FL 20 sn); aşılırsa `timeout` sayılır, 30 sn cooldown, sonraki model. Ölçüm: Hydrogen ücretsiz katmanda ilk metne **107–135 sn** (düşünme seviyesinden bağımsız), bu yüzden Sor rotası `maxDuration=300`. Düşünme token'ları `max_output_tokens`'a sayılır: Hydrogen çıktı sınırı 4.000, cevapta `thinking_level=low`. Zincir sırası (Hydrogen önce mi) kullanıcı kararı olarak açık.
-- **Aşama 3B:** kota modülü `QuotaPort` ile enjekte edilir (`modules/usage/llm-quota.ts`); altyapı modüllere bağımlı değildir. IP başına Hydrogen sınırı (3) UTC gününe, model sayaçları Pasifik gününe bağlıdır.
+- **Aşama 3B incelemesi (2026-12-27):** Hydrogen canlı yanıt zincirinden çıktı. Zaman aşımları 3.5 FL 20 sn, 3.1 FL 15 sn (ölçülen ilk metin p95 5,3 sn / 0,95 sn); akış sınırı 45 sn; Sor rotası `maxDuration=60`. İstek başına son tarih `ASK_DEADLINE_MS=55000` (`RouteContext.deadlineAt`): her denemenin sayaçları son tarihe kısılır, 3 sn'den az kalınca model denenmez, son tarihle kesilen deneme cooldown yazmaz ve `DEADLINE` → `UPSTREAM_UNAVAILABLE` + kayıtlı yanıtlar. Arayüz kayıtlı yanıtları `RATE_LIMITED` ve `UPSTREAM_UNAVAILABLE` sonrasında da gösterir. Hydrogen'ın analizdeki düşünme seviyesi `LLM_THINKING_ANALYZE` (low).
+- **Aşama 3B:** kota modülü `QuotaPort` ile enjekte edilir (`modules/usage/llm-quota.ts`); altyapı modüllere bağımlı değildir. IP sayaçları UTC gününe, model sayaçları Pasifik gününe bağlıdır. **Aşama 3B incelemesi (2026-12-27):** IP başına Hydrogen sınırı (`QUOTA_IP_HYDROGEN_PER_DAY`, router'daki `ipModelLimits`) kaldırıldı.
 
 ### 4.2 Eval modu
 
@@ -207,17 +209,17 @@ Dolar bütçesi yoktur. Kota sağlayıcı + model başına istek ve token olarak
 
 ### 5.1 Başlangıç tablosu
 
-Aşama 3B: AI Studio değerleri (kullanıcı, 2026-12-27) Hydrogen 5 RPM / 250K TPM / 20 RPD, 3.5 FL 15 / 250K / 500; 3.1 FL panelde görünmüyor. Uygulama değerleri pay bırakarak aşağıdadır. Ölçülen kapasite: soru başına 1 LLM isteği (~9K token) + ≈1 Neuron; günlük tavan ~812 soru (Hydrogen 12 + 3.5 FL 400 + 3.1 FL 400), `docs/stage-3b/README.md` §9.
+Aşama 3B: AI Studio değerleri (kullanıcı, 2026-12-27) Hydrogen 5 RPM / 250K TPM / 20 RPD, 3.5 FL 15 / 250K / 500; 3.1 FL panelde görünmüyor. Uygulama değerleri pay bırakarak aşağıdadır. Ölçülen kapasite: soru başına 1 LLM isteği (~9K token) + ≈1 Neuron; günlük tavan ~812 soru (Hydrogen 12 + 3.5 FL 400 + 3.1 FL 400), `docs/stage-3b/README.md` §9. **Aşama 3B incelemesi (2026-12-27):** Hydrogen'ın 16 isteği tamamen analize; canlı tavan ~800 soru/gün (3.5 FL 400 + 3.1 FL 400); 3.1 FL'nin genişletme payı kaldırıldı.
 
 | Model / sağlayıcı | Dakika | Gün | Ayrılmış paylar | Gün sınırı |
 |---|---|---|---|---|
-| `gemini-4-hydrogen` | 4 istek | 16 istek | `answer` 12, `analyze` 4 | Pasifik gece yarısı |
+| `gemini-4-hydrogen` | 4 istek | 16 istek | `analyze` 16 (canlı yanıtta yok) | Pasifik gece yarısı |
 | `gemini-3.5-flash-lite` | 12 istek | 400 istek | — | Pasifik gece yarısı |
-| `gemini-3.1-flash-lite` | 8 istek | 400 istek (geçici; panelde yok) | `expand` 250, kalan 150 diğer | Pasifik gece yarısı |
+| `gemini-3.1-flash-lite` | 8 istek | 400 istek (geçici; panelde yok) | — (genişletme payı kaldırıldı) | Pasifik gece yarısı |
 | Cloudflare `bge-m3` | — | 9.000 Neuron | — | **00:00 UTC** |
 | Token kotası (TPM, girdi+çıktı tahmini) | model başına 200.000 (env) | — | | |
 
-- **IP başına**: günde 10 soru, bunların en fazla 3'ü Hydrogen'e gidebilir. Hydrogen payı dolan IP'nin isteği zincire 3.5 Flash-Lite'tan girer.
+- **IP başına**: günde 10 soru. (**Aşama 3B incelemesi (2026-12-27):** Hydrogen canlı yanıtta olmadığı için IP başına Hydrogen sınırı kaldırıldı.)
 - **IP günü**: UTC. Model günleri sağlayıcının sıfırlama saatine göredir.
 - Payların ortamlara dağılımı: `analyze` payı yalnızca yerel worker'da, `answer` payı canlıda harcanır. Ayrı DB'ler bu bölünmeyi doğal olarak sağlar (aynı Google projesi, bkz. R14).
 
@@ -365,7 +367,7 @@ Footer'da aynı metin ve Gemini şartlarına bağlantı.
 ## 9. Arama ve yanıt
 
 ```text
-POST /ask → Zod → bölge kontrolü → IP kotası (10/gün, Hydrogen ≤3)
+POST /ask → Zod → bölge kontrolü → IP kotası (10/gün)
   → sorgu genişletme (3.1 FL; hata → özgün soru)
   → vektör araması: [özgün soru] + [genişletilmiş EN sorgu]   (bge-m3 çok dilli)
   → FTS: genişletilmiş terimler + sembol adları, OR, ts_rank_cd
@@ -392,6 +394,7 @@ POST /ask → Zod → bölge kontrolü → IP kotası (10/gün, Hydrogen ≤3)
 - Sorgu embedding'leri `query_embeddings`'te önbelleğe alınır; gerçek çağrı öncesi Neuron rezervasyonu yapılır, `usage_events`'e metinsiz yazılır. CI sahte sağlayıcıyla aynı yolu kullanır.
 - **Aşama 3B:** sorgu genişletme (3.1 FL, `expand.v1`, JSON terim listesi yalnız FTS/sembol/dosya adı listelerine girer) dev setinde MRR'ı 0,650 → 0,829 yükseltti ama 10K bütçede bağlam isabetini değiştirmedi; soru başına ek istek nedeniyle **kapalı** (`QUERY_EXPANSION=off`; `tr`/`all` seçenek olarak durur).
 - **Aşama 3B:** bağlam bütçesi katmanlı: ilk 3 dosyanın en iyi parçası → bunların import komşuları → kalan ilk 8 dosyanın en iyi parçası → ek parçalar ilgiye göre (en iyi puanın %25'i altı atılır). Dev: 4K bütçede bağlam isabeti 79 → 96 %, 10K'da komşu sayısı 1,96 → 3,50. İlk 3 vektör dosyasına yer ayırma denendi, kazanç yok, kaldırıldı. Yeni test seti (`questions-3b.json`, bir kez): Recall@5 87,5 %, bağlam isabeti 87,5 %.
+- **Aşama 3B incelemesi (2026-12-27):** kod niyetli sorularda bağlama en fazla 2 doküman dosyası, dosya başına 1 parça (`maxDocsFilesForCode`); ilk 3 kaynak dosya kosinüs sırasıyla 3 parçaya doldurulur (`fillTopSource`); komşu parçası en fazla 800 token. Neden: 3 axios sorusundan biri bağlam eksikliğiydi (`mergeConfig.js`'in yalnız sarmalayıcısı alınmıştı, yer 4 doküman dosyasına gitmişti). Dev arama seti değişmedi (Recall@5 %100, bağlam isabeti 10K ve 4K'da %100). `LEGACY_3B_CONTEXT` eski seçimi ölçüm için korur.
 
 ### 9.2 Kanıt yeterliliği
 
@@ -416,6 +419,7 @@ Karar:
 - Akış ortasında hata: kısmi metin "yarım kaldı" etiketiyle kalır, altında "Yeniden dene" düğmesi çıkar. Yeni deneme yeni bir istektir ve kota harcar.
 - Kayıtlı yanıtlar: `demo_questions` (TR/EN), "Kayıtlı yanıt · model · tarih" etiketiyle. Kota bitince, bölge kapalıyken veya canlı model zinciri bittiğinde gösterilir.
 - **Aşama 3B:** takip soruları: 12 kelimeye kadar olan soru önceki soruyla birlikte aranır; önceki yanıtın atıf yaptığı dosyalar snapshot'ta varsa arama ipucu olur. Geçmiş modele tur olarak değil `<history>` veri bloğu olarak gider, `[[cN]]` işaretleri silinir. Genel sorularda (kalıp listesi) README parçaları (≤3K token) + üst düzey modül listesi bağlama girer; Aşama 4'te repo özeti eklenecek. `LIVE_ASK_ENABLED=false` iken rota `LIVE_ASK_DISABLED` döner, arayüz kayıtlı yanıtları gösterir. Hata kodları: `src/contracts/ask.ts`.
+- **Aşama 3B incelemesi (2026-12-27):** prompt `answer.v2` varsayılan, `answer.v1` korunur (`AnswerDeps.prompt`). v2: her kaynakta `kind` (source/test/docs/config); kod sorusunda ilgili kaynak kod varsa yanıt ona dayanır ve onu kaynak gösterir, doküman yalnız destekler; doküman kodla çelişirse kod doğrudur; önce kısa sonuç, sonra fonksiyon adlarıyla adım adım akış, ≈200–450 token. Doküman ve genel sorular bu kurala girmez. Ölçüm: 10 soruluk ayar setinde kaynak kod atfı 4/6 → 6/6, beklenen dosya 5/8 → 8/8; önceden commit edilen 6 soruluk yeni sette (`evals/answers/questions-holdout.json`) iki prompt da kodu kaynak gösterdi, v2 daha yapılı ve uzun (ort. 218 → 314 token). 3.1 FL aynı sette: atıflar geçerli, ret doğru, iki biçim hatası (`[[6]]`) ayrıştırıcıda silindi; zincirde kaldı.
 
 ### 9.4 Mimari diyagramı
 
@@ -468,7 +472,7 @@ Karar:
   - kodsuz 429: 60 sn cooldown → tek probe; ≥60 sn arayla 3 ardışık 429 → 1 saat; gece yarısı kapatma yalnızca `quota_exceeded`'da
   - Gemini sağlayıcısı: her istek gövdesinde `store: false`, `previous_interaction_id` yok (sahte HTTP katmanıyla)
 - **Kanıt kuralı**: `EVIDENCE_GATE_ENABLED=false` iken model her zaman çağrılır; açıkken yalnızca "metin eşleşmesi yok + düşük kosinüs"te atlanır; genel sorularda hiç uygulanmaz ve bağlamda özet + README bulunur.
-- **Kota**: süresi dolan rezervasyon, iptalde üst tahmin, gün sınırları (Pasifik / UTC; yaz saati geçişi dahil), IP Hydrogen ≤3.
+- **Kota**: süresi dolan rezervasyon, iptalde üst tahmin, gün sınırları (Pasifik / UTC; yaz saati geçişi dahil), istek son tarihi.
 - **Bölge**: AEA/CH/UK/başlıksız → kapalı, TR/US → açık; ModelRouter ve embedding çağrılmadığı sahte sağlayıcı sayaçlarıyla doğrulanır.
 - **Prompt injection**: README'sinde talimat bulunan fixture repo.
 - **Worker**: eski lease ile yazmanın reddi, kaldığı aşamadan devam, embedding'lerin korunması.
@@ -490,7 +494,7 @@ Karar:
 |---|---|---|
 | 1 İskelet | pnpm, Compose, Drizzle şema, env Zod, **profil çözücü + sahte sağlayıcılar**, web + worker, sahte iş, i18n, tema, seçiciler, CI, `.env.example` | Temiz kurulum, iki süreç, sahte iş, 4 birleşim |
 | 2 İndeksleme | GitHub, tarball, filtre, tree-sitter, importlar, **Cloudflare bge-m3**, kuyruk + **lease_version**, **devam etme**, **`db:cleanup`**, **arşiv güvenliği testleri**, indeksleme ekranı | Fixture + küçük gerçek repo; satırlar doğru; kesilen iş güvenle tekrar |
-| 3 Arama ve yanıt (3A arama ✅ 2026-12-27; 3B yanıt + arayüz uygulandı 2026-12-27, onay bekliyor) | FTS (OR) + vektör (TR + EN) + RRF, kanıt yeterliliği, **ModelRouter, kota tabloları, bölge kontrolü, bildirim**, SSE, Sor sekmesi + kod paneli, **prompt injection testleri**, **10 soruluk eval** | TR/EN sorular, geçerli kaynaklı akan yanıt; ModelRouter testleri geçer |
+| 3 Arama ve yanıt (3A arama ✅ 2026-12-27; 3B yanıt + arayüz 2026-12-27, düzeltme şartıyla kabul; düzeltmeler uygulandı, onay bekliyor) | FTS (OR) + vektör (TR + EN) + RRF, kanıt yeterliliği, **ModelRouter, kota tabloları, bölge kontrolü, bildirim**, SSE, Sor sekmesi + kod paneli, **prompt injection testleri**, **10 soruluk eval** | TR/EN sorular, geçerli kaynaklı akan yanıt; ModelRouter testleri geçer |
 | 4 Mimari + özet | Gruplama, LLM adlandırma, Mimari sekmesi, **repo özeti ve Özet sekmesi** | Her kenar import satırına izlenebilir |
 | 5 Sağlamlık | **30 soruluk eval**, **Hydrogen ↔ Flash-Lite karşılaştırması**, a11y, kontrast, taşma, görsel testler | Tüm testler geçer, rapor |
 | 6 Yayın | **`demo:publish`**, Vercel + Neon, deploy rehberi, README | README ile başkası çalıştırabilir |
@@ -578,7 +582,7 @@ LOG_LEVEL=info
 GEMINI_API_KEY=
 CLOUDFLARE_ACCOUNT_ID=
 CLOUDFLARE_API_TOKEN=       # yalnızca Workers AI izni
-LLM_CHAIN_ANSWER=gemini-4-hydrogen,gemini-3.5-flash-lite,gemini-3.1-flash-lite
+LLM_CHAIN_ANSWER=gemini-3.5-flash-lite,gemini-3.1-flash-lite   # Aşama 3B incelemesi: Hydrogen yok
 LLM_CHAIN_ANALYZE=gemini-4-hydrogen,gemini-3.5-flash-lite
 LLM_CHAIN_EXPAND=gemini-3.1-flash-lite
 EMBEDDING_MODEL=@cf/baai/bge-m3
@@ -586,27 +590,26 @@ EMBEDDING_DIM=1024
 LLM_CONTEXT_TOKENS=10000    # model bazında: LLM_CONTEXT_TOKENS__GEMINI_4_HYDROGEN=...
 LLM_MAX_OUTPUT_TOKENS=1500
 LLM_MAX_OUTPUT_TOKENS_BY_MODEL=gemini-4-hydrogen=4000      # Aşama 3B: düşünme token'ları dahil
-LLM_FIRST_TEXT_TIMEOUT_MS=gemini-4-hydrogen=150000,gemini-3.5-flash-lite=30000,gemini-3.1-flash-lite=20000
-LLM_STREAM_TIMEOUT_MS=120000
-LLM_THINKING_ANSWER=gemini-4-hydrogen=low
+LLM_FIRST_TEXT_TIMEOUT_MS=gemini-4-hydrogen=150000,gemini-3.5-flash-lite=20000,gemini-3.1-flash-lite=15000
+LLM_STREAM_TIMEOUT_MS=45000
+LLM_THINKING_ANSWER=
+LLM_THINKING_ANALYZE=gemini-4-hydrogen=low
+ASK_DEADLINE_MS=55000       # Sor rotası maxDuration 60 sn
 QUERY_EXPANSION=off         # off | tr | all (Aşama 3B ölçümü: kapalı)
 
 # Kota (AI Studio panelindeki değerlerle güncellenecek)
 QUOTA_GEMINI_4_HYDROGEN_RPM=4
 QUOTA_GEMINI_4_HYDROGEN_RPD=16
-QUOTA_GEMINI_4_HYDROGEN_SHARE_ANSWER=12
-QUOTA_GEMINI_4_HYDROGEN_SHARE_ANALYZE=4
+QUOTA_GEMINI_4_HYDROGEN_SHARE_ANALYZE=16
 QUOTA_GEMINI_3_5_FLASH_LITE_RPM=12
 QUOTA_GEMINI_3_5_FLASH_LITE_RPD=400
 QUOTA_GEMINI_3_1_FLASH_LITE_RPM=8
 QUOTA_GEMINI_3_1_FLASH_LITE_RPD=400
-QUOTA_GEMINI_3_1_FLASH_LITE_SHARE_EXPAND=250
 QUOTA_GEMINI_4_HYDROGEN_TPM=200000
 QUOTA_GEMINI_3_5_FLASH_LITE_TPM=200000
 QUOTA_GEMINI_3_1_FLASH_LITE_TPM=200000
 QUOTA_CF_NEURONS_PER_DAY=9000
 QUOTA_IP_ASK_PER_DAY=10
-QUOTA_IP_HYDROGEN_PER_DAY=3
 QUOTA_IP_REPO_SUBMIT_PER_MIN=5
 QUOTA_IP_REPO_SUBMIT_PER_DAY=20
 QUOTA_IP_INDEX_PER_DAY=3

@@ -10,11 +10,11 @@ import { clientIp, deps, newRequestId } from "../../../_lib/http";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 /**
- * gemini-4-hydrogen needed ~107 s to its first text on the free tier
- * (docs/stage-3b/README.md); with its 150 s first-text timeout and a
- * fallback answer this fits Vercel Hobby's 300 s limit.
+ * Live answers use Flash-Lite only (Stage 3B review): first text in ~1-5 s.
+ * ASK_DEADLINE_MS (55 s) caps search, every model attempt and the stream
+ * so the response ends inside this limit.
  */
-export const maxDuration = 300;
+export const maxDuration = 60;
 
 const STATUS: Partial<Record<AskErrorCode, number>> = {
   INVALID_REQUEST: 400,
@@ -38,6 +38,7 @@ function errorResponse(code: AskErrorCode, requestId: string, details?: { retryA
  */
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const requestId = newRequestId();
+  const started = Date.now();
   const { config, db } = deps();
   const log = createLogger(config.LOG_LEVEL, { route: "POST /ask", requestId });
 
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const encoder = new TextEncoder();
   const events = answerQuestion(
     { db, router, embeddings: providers.embeddings, neuronsPerDay: config.QUOTA_CF_NEURONS_PER_DAY, expansion: config.QUERY_EXPANSION, context: { budgetTokens: config.LLM_CONTEXT_TOKENS }, log },
-    { snapshot, question: parsed.data.question, history: parsed.data.history, requestId, ipHash, signal: request.signal },
+    { snapshot, question: parsed.data.question, history: parsed.data.history, requestId, signal: request.signal, deadlineAt: new Date(started + config.ASK_DEADLINE_MS) },
   );
 
   const stream = new ReadableStream<Uint8Array>({
