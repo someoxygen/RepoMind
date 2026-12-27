@@ -26,7 +26,12 @@
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:integration && pnpm build",
-    "inspect:repo": "tsx --env-file-if-exists=.env scripts/inspect-repo.ts"
+    "inspect:repo": "tsx --env-file-if-exists=.env scripts/inspect-repo.ts",
+    "index:repo": "tsx --env-file-if-exists=.env scripts/index-repo.ts",
+    "index:fixture": "tsx --env-file-if-exists=.env scripts/index-fixture.ts",
+    "analysis:rerun": "tsx --env-file-if-exists=.env scripts/rerun-analysis.ts",
+    "db:cleanup": "tsx --env-file-if-exists=.env scripts/db-cleanup.ts",
+    "embeddings:probe": "tsx --env-file-if-exists=.env scripts/embeddings-probe.ts"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",

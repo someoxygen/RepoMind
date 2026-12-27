@@ -90,6 +90,9 @@ async function state(snapshotId: string) {
   return { counts: counts!, snap: snap! };
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- tests read free-form stats JSON
+const statsOf = (snap: { stats: unknown }) => snap.stats as Record<string, any>;
+
 const uniqueInputs = async (snapshotId: string) =>
   (await db.execute<{ n: number }>(sql`SELECT count(DISTINCT embedding_input_hash)::int AS n FROM chunks WHERE snapshot_id = ${snapshotId}`))[0]!.n;
 
@@ -110,7 +113,7 @@ describe("real pipeline on the fixture repository", () => {
     expect(snap.summary).toBeNull();
     expect(snap.analysisVersion).toBe(ANALYSIS_VERSION);
     expect(emb.texts.length).toBe(await uniqueInputs(snapshotId)); // each unique input embedded once
-    const stats = snap.stats as Record<string, any>;
+    const stats = statsOf(snap);
     expect(stats.skipped).toMatchObject({ secret: 1, dependency_dir: 1, symlink: 1 });
     expect(stats.imports.unresolved).toBeGreaterThan(0);
     expect(Object.keys(stats.durationsMs).sort()).toEqual(["analyzing", "downloading", "embedding", "parsing"]);
@@ -216,7 +219,7 @@ describe("real pipeline on the fixture repository", () => {
     expect(await runOnce(realStageRunners(d2))).toBe("ready");
     expect(second.calls).toBe(0);
     const [snap] = await db.select().from(snapshots).where(eq(snapshots.id, snapshotId));
-    expect((snap!.stats as Record<string, any>).embedding).toMatchObject({ apiCalls: 0, embedded: 0 });
+    expect(statsOf(snap!).embedding).toMatchObject({ apiCalls: 0, embedded: 0 });
   });
 
   it("re-parsing keeps existing vectors; re-running analysis alone never touches embeddings", async () => {
