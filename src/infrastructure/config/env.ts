@@ -33,11 +33,30 @@ const optionalSecret = z
 export const PROFILES = ["fake", "free", "paid"] as const;
 export type Profile = (typeof PROFILES)[number];
 
+export const LLM_PROVIDERS = ["fake", "gemini"] as const;
+export const EMBEDDING_PROVIDERS = ["fake", "cloudflare"] as const;
+export const REPOSITORY_SOURCES = ["fake", "github"] as const;
+export type LlmProviderId = (typeof LLM_PROVIDERS)[number];
+export type EmbeddingProviderId = (typeof EMBEDDING_PROVIDERS)[number];
+export type RepositorySourceId = (typeof REPOSITORY_SOURCES)[number];
+
+/** Each boundary is chosen independently; the profile only sets defaults. */
+export const PROFILE_DEFAULTS: Record<Exclude<Profile, "paid">, { llm: LlmProviderId; embedding: EmbeddingProviderId; repository: RepositorySourceId }> = {
+  fake: { llm: "fake", embedding: "fake", repository: "fake" },
+  free: { llm: "gemini", embedding: "cloudflare", repository: "github" },
+};
+
+const emptyToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
+
 const baseSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   VERCEL_ENV: z.enum(["production", "preview", "development"]).optional(),
 
   APP_PROFILE: z.enum(PROFILES).default("fake"),
+  // Per-boundary overrides; empty = the profile's default (see PROFILE_DEFAULTS).
+  LLM_PROVIDER: z.preprocess(emptyToUndefined, z.enum(LLM_PROVIDERS).optional()),
+  EMBEDDING_PROVIDER: z.preprocess(emptyToUndefined, z.enum(EMBEDDING_PROVIDERS).optional()),
+  REPOSITORY_SOURCE: z.preprocess(emptyToUndefined, z.enum(REPOSITORY_SOURCES).optional()),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   INDEXING_ENABLED: bool(true),
   REGION_CHECK: z.enum(["vercel", "off"]).default("off"),
@@ -92,6 +111,14 @@ const baseSchema = z.object({
   ANTHROPIC_API_KEY: optionalSecret,
   VOYAGE_API_KEY: optionalSecret,
 
+  // Indexing limits (spec §5.6, plan §7.7). Raising them is a product decision, not a fix.
+  INDEX_MAX_ARCHIVE_BYTES: int(50 * 1024 * 1024),
+  INDEX_MAX_UNPACKED_BYTES: int(200 * 1024 * 1024),
+  INDEX_MAX_FILES: int(1_500),
+  INDEX_MAX_FILE_BYTES: int(300 * 1024),
+  INDEX_MAX_STORED_TEXT_BYTES: int(40 * 1024 * 1024),
+  EMBEDDING_BATCH_SIZE: int(64).pipe(z.number().min(1)),
+
   // Worker
   WORKER_POLL_MS: int(1_000),
   FAKE_STAGE_MS: int(800),
@@ -131,11 +158,20 @@ export const envSchema = baseSchema.superRefine((env, ctx) => {
     });
   }
 
-  if (env.APP_PROFILE === "free") {
-    for (const key of ["GEMINI_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"] as const) {
-      if (!env[key]) {
-        ctx.addIssue({ code: "custom", path: [key], message: `${key} is required when APP_PROFILE=free` });
+  if (env.APP_PROFILE !== "paid") {
+    const defaults = PROFILE_DEFAULTS[env.APP_PROFILE];
+    const llm = env.LLM_PROVIDER ?? defaults.llm;
+    const embedding = env.EMBEDDING_PROVIDER ?? defaults.embedding;
+    const repository = env.REPOSITORY_SOURCE ?? defaults.repository;
+    const requireKeys = (keys: readonly (keyof Env)[], reason: string) => {
+      for (const key of keys) {
+        if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: `${key} is required when ${reason}` });
       }
+    };
+    if (llm === "gemini") requireKeys(["GEMINI_API_KEY"], "LLM_PROVIDER=gemini");
+    if (embedding === "cloudflare") requireKeys(["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"], "EMBEDDING_PROVIDER=cloudflare");
+    if (production && (llm === "fake" || embedding === "fake" || repository === "fake")) {
+      ctx.addIssue({ code: "custom", path: ["APP_PROFILE"], message: "fake providers are not allowed in production" });
     }
   }
   if (env.APP_PROFILE === "paid") {
@@ -153,6 +189,19 @@ export class EnvError extends Error {
     super(`Invalid environment configuration:\n- ${issues.join("\n- ")}`);
     this.name = "EnvError";
   }
+}
+
+export interface ProviderChoice {
+  llm: LlmProviderId;
+  embedding: EmbeddingProviderId;
+  repository: RepositorySourceId;
+}
+
+/** Effective provider per boundary (profile default unless overridden). */
+export function providerChoice(env: Env): ProviderChoice {
+  if (env.APP_PROFILE === "paid") throw new EnvError(["APP_PROFILE: paid is documented only"]);
+  const d = PROFILE_DEFAULTS[env.APP_PROFILE];
+  return { llm: env.LLM_PROVIDER ?? d.llm, embedding: env.EMBEDDING_PROVIDER ?? d.embedding, repository: env.REPOSITORY_SOURCE ?? d.repository };
 }
 
 export function parseEnv(source: Record<string, string | undefined>): Env {

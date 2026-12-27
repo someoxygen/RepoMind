@@ -1,8 +1,8 @@
-import { FakeEmbeddingProvider, type EmbeddingProvider } from "@/infrastructure/embeddings";
-import { FakeRepositorySource, type RepositorySource } from "@/infrastructure/github";
+import { CloudflareEmbeddingProvider, FakeEmbeddingProvider, type EmbeddingProvider } from "@/infrastructure/embeddings";
+import { FakeRepositorySource, GitHubRepositorySource, type RepositorySource } from "@/infrastructure/github";
 import { FakeLlmProvider, type LlmProvider, type LlmTask } from "@/infrastructure/llm";
 import { EMBEDDING_DIMENSIONS } from "@/infrastructure/db";
-import type { Env, Profile } from "./env";
+import { type Env, type Profile, type ProviderChoice, providerChoice } from "./env";
 
 /**
  * The only place that knows about profiles. Modules receive providers and
@@ -21,6 +21,7 @@ export interface Providers {
   embeddings: EmbeddingProvider;
   repositories: RepositorySource;
   chains: ModelChains;
+  choice: ProviderChoice;
 }
 
 export class ProfileError extends Error {
@@ -61,21 +62,42 @@ export function validateModels(env: Env): ModelChains {
   return chains;
 }
 
+/**
+ * Builds providers per boundary. LLM, embeddings and repository source are
+ * chosen independently (e.g. fake LLM + Cloudflare embeddings in Stage 2).
+ */
 export function resolveProviders(env: Env): Providers {
   const chains = validateModels(env);
-  switch (env.APP_PROFILE) {
-    case "fake":
-      return {
-        profile: "fake",
-        llm: new FakeLlmProvider(),
-        embeddings: new FakeEmbeddingProvider(env.EMBEDDING_DIM),
-        repositories: new FakeRepositorySource(),
-        chains,
-      };
-    case "free":
-      // Real Gemini / Cloudflare / GitHub providers arrive in Stages 2–3.
-      throw new ProfileError("APP_PROFILE=free providers are not implemented yet (Stages 2–3)");
-    case "paid":
-      throw new ProfileError("APP_PROFILE=paid is documented only and not implemented");
-  }
+  const choice = providerChoice(env);
+  return {
+    profile: env.APP_PROFILE,
+    choice,
+    chains,
+    llm: buildLlm(choice.llm),
+    embeddings: buildEmbeddings(env, choice.embedding),
+    repositories: choice.repository === "github" ? new GitHubRepositorySource(env.GITHUB_TOKEN) : new FakeRepositorySource(),
+  };
+}
+
+function buildLlm(id: ProviderChoice["llm"]): LlmProvider {
+  if (id === "fake") return new FakeLlmProvider();
+  // The Gemini provider (Interactions API, store=false) arrives in Stage 3.
+  throw new ProfileError("LLM_PROVIDER=gemini is not implemented yet (Stage 3)");
+}
+
+/** Embeddings alone, for the worker and scripts that never call an LLM. */
+export function resolveEmbeddings(env: Env): EmbeddingProvider {
+  validateModels(env);
+  return buildEmbeddings(env, providerChoice(env).embedding);
+}
+
+function buildEmbeddings(env: Env, id: ProviderChoice["embedding"]): EmbeddingProvider {
+  if (id === "fake") return new FakeEmbeddingProvider(env.EMBEDDING_DIM);
+  if (!env.CLOUDFLARE_ACCOUNT_ID || !env.CLOUDFLARE_API_TOKEN) throw new ProfileError("Cloudflare credentials are missing");
+  return new CloudflareEmbeddingProvider({
+    accountId: env.CLOUDFLARE_ACCOUNT_ID,
+    apiToken: env.CLOUDFLARE_API_TOKEN,
+    model: env.EMBEDDING_MODEL,
+    dimensions: env.EMBEDDING_DIM,
+  });
 }
