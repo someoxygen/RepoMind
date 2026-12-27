@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-27",
+  "split": "holdout",
+  "note": "Stage 3B review held-out answer set: 3 TR, 3 EN; 1 has no answer in the repository (hono-orm-migrations-tr: Hono has no ORM; docs/MIGRATION.md is about upgrading Hono, a trap). Committed before any run; measured once per prompt and model, never used for tuning. hono-body-limit-en, scrapy-retry-en, hono-route-mount-tr and axios-validate-status-tr are code questions; scrapy-autothrottle-en is a docs question (the code-first rule must not apply). 'expected' guides the human reviewer, it is not a gate.",
+  "repos": { "axios/axios": "336118113ba9", "honojs/hono": "e5918fd32b51", "scrapy/scrapy": "7fe6b3c90a27" },
+  "questions": [
+    { "id": "hono-route-mount-tr", "lang": "tr", "repo": "honojs/hono", "answerable": true, "kind": "code", "expected": ["src/hono-base.ts"], "question": "Hono'da app.route() ile bir alt uygulama bağlandığında alt uygulamanın rotaları ana uygulamaya nasıl ekleniyor ve yol öneki nasıl birleştiriliyor?" },
+    { "id": "axios-validate-status-tr", "lang": "tr", "repo": "axios/axios", "answerable": true, "kind": "code", "expected": ["lib/core/settle.js"], "question": "axios'ta validateStatus seçeneği bir yanıtın başarılı mı yoksa hata mı sayılacağına nasıl karar veriyor? Hata durumunda çağırana ne dönüyor?" },
+    { "id": "hono-orm-migrations-tr", "lang": "tr", "repo": "honojs/hono", "answerable": false, "kind": "code", "expected": [], "question": "Hono'nun yerleşik ORM katmanı veritabanı şema geçişlerini (migration) nasıl çalıştırıyor?" },
+    { "id": "scrapy-retry-en", "lang": "en", "repo": "scrapy/scrapy", "answerable": true, "kind": "code", "expected": ["scrapy/downloadermiddlewares/retry.py"], "question": "How does Scrapy's RetryMiddleware decide whether to retry a failed request, and how does it keep track of how many times a request was retried?" },
+    { "id": "hono-body-limit-en", "lang": "en", "repo": "honojs/hono", "answerable": true, "kind": "code", "expected": ["src/middleware/body-limit/index.ts"], "question": "How does Hono's bodyLimit middleware stop a request whose body is larger than the limit, and what response does the client get by default?" },
+    { "id": "scrapy-autothrottle-en", "lang": "en", "repo": "scrapy/scrapy", "answerable": true, "kind": "docs", "expected": ["docs/topics/autothrottle.rst"], "question": "What does the AUTOTHROTTLE_TARGET_CONCURRENCY setting mean, and how should I choose a value for it?" }
+  ]
+}
