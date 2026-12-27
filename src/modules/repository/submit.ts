@@ -2,7 +2,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { type Database, repositories, snapshots } from "@/infrastructure/db";
 import type { EmbeddingProvider } from "@/infrastructure/embeddings";
 import { GitHubRateLimitError, RepositoryNotFoundError, type RepositorySource } from "@/infrastructure/github";
-import { enqueueSnapshot, indexVersion } from "@/modules/indexing";
+import { enqueueSnapshot, indexVersion, isResubmittable, requeueJob } from "@/modules/indexing";
 import { type RateWindow, hitRateLimit } from "@/modules/usage";
 import { parseGitHubUrl } from "@/contracts/github-url";
 import { DEMO_REPOSITORIES } from "./demo-repos";
@@ -57,17 +57,28 @@ export async function submitRepository(deps: SubmitDeps, url: string, ipHash: st
   const version = indexVersion(deps.embeddings);
 
   const [existing] = await deps.db
-    .select({ id: snapshots.id })
+    .select({ id: snapshots.id, status: snapshots.status, errorCode: snapshots.errorCode })
     .from(snapshots)
     .innerJoin(repositories, eq(repositories.id, snapshots.repositoryId))
     .where(and(sql`lower(${repositories.owner}) = lower(${meta.owner})`, sql`lower(${repositories.name}) = lower(${meta.name})`, eq(snapshots.commitSha, meta.commitSha), eq(snapshots.indexVersion, version)));
-  if (existing) {
+  // Plan §7.6: a failed snapshot of the same commit is requeued and resumes
+  // after last_completed_stage (vectors kept), unless its error is about the
+  // input itself. Requeuing is new indexing work, so the per-IP index limit applies.
+  const retry = existing?.status === "failed" && isResubmittable(existing.errorCode);
+  if (existing && !retry) {
     await deps.db.update(snapshots).set({ lastUsedAt: sql`now()` }).where(eq(snapshots.id, existing.id));
     return { ok: true, snapshotId: existing.id, reused: true };
   }
 
   const indexLimit = await hitRateLimit(deps.db, ipHash, "index", [{ window: "day", max: deps.limits.newIndexPerDay }]);
   if (!indexLimit.allowed) return { ok: false, code: "RATE_LIMITED", retryAfterSeconds: indexLimit.retryAfterSeconds };
+
+  if (existing) {
+    // Another request may have requeued it meanwhile; either way the snapshot is being worked on.
+    await requeueJob(deps.db, existing.id);
+    await deps.db.update(snapshots).set({ lastUsedAt: sql`now()` }).where(eq(snapshots.id, existing.id));
+    return { ok: true, snapshotId: existing.id, reused: false };
+  }
 
   const isDemo = DEMO_REPOSITORIES.some((d) => d.owner.toLowerCase() === meta.owner.toLowerCase() && d.name.toLowerCase() === meta.name.toLowerCase());
   const { snapshotId } = await enqueueSnapshot(deps.db, { owner: meta.owner, name: meta.name, description: meta.description, commitSha: meta.commitSha, indexVersion: version, isDemo });

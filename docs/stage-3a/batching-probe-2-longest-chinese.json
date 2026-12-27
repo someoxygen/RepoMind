@@ -1,0 +1,39 @@
+{
+  "summary": {
+    "snapshotId": "7519a2bd-49e5-46d6-9adb-e3395d6a0337",
+    "model": "@cf/baai/bge-m3",
+    "pool": {
+      "chunks": 576,
+      "chinese": 115,
+      "english": 461,
+      "packedRequests": 9,
+      "mixedRequests": 7
+    },
+    "sent": 1,
+    "accepted": 1,
+    "refused": 0,
+    "neuronsEstimated": 41,
+    "neuronsWorstCase": 65
+  },
+  "requests": [
+    {
+      "texts": 22,
+      "chineseTexts": 14,
+      "englishTexts": 8,
+      "longest": {
+        "chinese": true,
+        "chars": 2999,
+        "nonAscii": 1166,
+        "weight": 5331,
+        "estimatedTokens": 1733
+      },
+      "estimatedPaddedTokens": 38126,
+      "budget": 40000,
+      "providerLimit": 60000,
+      "status": "ok",
+      "refusal": null,
+      "ms": 1488,
+      "neuronsEstimated": 41
+    }
+  ]
+}

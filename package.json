@@ -36,6 +36,10 @@
     "embeddings:probe": "tsx --env-file-if-exists=.env scripts/embeddings-probe.ts",
     "fixture:digest": "tsx scripts/fixture-digest.ts",
     "verify:chunks": "tsx --env-file-if-exists=.env scripts/verify-chunks.ts",
+    "search": "tsx --env-file-if-exists=.env scripts/search.ts",
+    "search:classify": "tsx --env-file-if-exists=.env scripts/classify-files.ts",
+    "batching:probe": "tsx --env-file-if-exists=.env scripts/batching-probe.ts",
+    "eval:search": "tsx --env-file-if-exists=.env scripts/search-eval.ts",
     "eval:vector": "tsx --env-file-if-exists=.env scripts/vector-eval.ts",
     "interrupt:demo": "tsx --env-file-if-exists=.env scripts/interrupt-demo.ts"
   },

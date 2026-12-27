@@ -8,7 +8,7 @@ export function openTestDb(): DbHandle {
 }
 
 export async function resetDb(handle: DbHandle): Promise<void> {
-  await handle.db.execute(sql`TRUNCATE repositories, snapshots, index_jobs, quota_counters, quota_reservations, usage_events, model_cooldowns, rate_limits RESTART IDENTITY CASCADE`);
+  await handle.db.execute(sql`TRUNCATE repositories, snapshots, index_jobs, quota_counters, quota_reservations, usage_events, model_cooldowns, rate_limits, query_embeddings RESTART IDENTITY CASCADE`);
 }
 
 /** Instant stage runners that record which stages ran. */

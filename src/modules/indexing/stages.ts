@@ -16,6 +16,7 @@ import type { Logger } from "@/infrastructure/logger";
 import { groupByFolders } from "@/modules/architecture";
 import { type CounterKey, commitQuota, nextUtcMidnight, reserveQuota, utcDayStart } from "@/modules/usage";
 import { type ArchiveLimits, readArchive } from "./archive/read-archive";
+import { FILE_CLASS_VERSION, classifyFile } from "./classify";
 import { PermanentIndexError, QuotaDeferredError } from "./errors";
 import { isCodeLanguage } from "./filter";
 import { Chunker } from "./parsing/chunker";
@@ -124,6 +125,7 @@ async function download(deps: StageDeps, ctx: StageContext): Promise<void> {
           contentHash: sha256(f.content),
           lineCount: f.lineCount,
           sizeBytes: f.sizeBytes,
+          ...classifyFile(f.path),
         })),
       );
     }
@@ -139,6 +141,7 @@ async function download(deps: StageDeps, ctx: StageContext): Promise<void> {
           unpackedBytes: result.unpackedBytes,
           storedTextBytes: result.files.reduce((n, f) => n + Buffer.byteLength(f.content), 0),
         }),
+        fileClassVersion: FILE_CLASS_VERSION,
       })
       .where(eq(snapshots.id, ctx.lease.snapshotId));
   });

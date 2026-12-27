@@ -2,7 +2,7 @@ export { claimJob, enqueueSnapshot, heartbeat, withLease, LeaseLostError, MAX_AT
 export type { EnqueueInput, Lease, ProgressDetail } from "./queue";
 export { runJob, remainingStages, backoffSeconds } from "./pipeline";
 export type { JobOutcome, StageContext, StageRunner, StageRunners } from "./pipeline";
-export { PermanentIndexError, QuotaDeferredError, PERMANENT_ERROR_CODES } from "./errors";
+export { PermanentIndexError, QuotaDeferredError, PERMANENT_ERROR_CODES, isResubmittable } from "./errors";
 export { fakeStageRunners } from "./fake-stages";
 export { realStageRunners, ANALYSIS_VERSION, MAX_EMBEDDING_INPUT_CHARS, type StageDeps } from "./stages";
 export { readArchive, type ArchiveLimits, type ArchiveResult, type ExtractedFile } from "./archive/read-archive";
@@ -13,7 +13,8 @@ export { ImportResolver, joinPath, parseJsonc } from "./parsing/resolve-imports"
 export { packBatch, paddedTokens } from "./batching";
 export { fitEmbeddingInput, embeddingInputWeight, CHUNK_SKIP_REASONS, type ChunkSkipReason } from "./parsing/fit-input";
 export { buildSearchText, splitIdentifier, embeddingInput } from "./parsing/search-text";
-export { requeueAnalysis, requeueJob, cleanupSnapshots, type CleanupCandidate } from "./maintenance";
+export { requeueAnalysis, requeueJob, cleanupSnapshots, classifySnapshotFiles, type CleanupCandidate } from "./maintenance";
+export { classifyFile, FILE_KINDS, FILE_CLASS_VERSION, type FileKind, type FileClass } from "./classify";
 export { getSnapshotStatus } from "./status";
 export type { SnapshotStatusView } from "./status";
 export { indexVersion, CHUNKER_VERSION } from "./index-version";

@@ -22,6 +22,13 @@
       "when": 1798332346092,
       "tag": "0002_stage2_indexing",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798394128029,
+      "tag": "0003_stage3a_search",
+      "breakpoints": true
     }
   ]
 }

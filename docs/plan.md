@@ -4,6 +4,7 @@
 > rev. 2, kullanıcının 2026-12-26 tarihli düzeltme mesajını uygular. O mesaj, PROMPT.md ve rev. 1'deki model, bütçe, kota ve barındırma kararlarının yerine geçer.
 > rev. 3, 2026-12-27 onay mesajındaki kararları işler (aşağıda). Doğrulama durumu §13'te.
 > **Aşama 2 uygulandı (2026-12-27)**: uygulamada netleşen ayrıntılar ilgili bölümlere "Aşama 2:" notu olarak eklendi; ölçümler `docs/stage-2/README.md`'de.
+> **Aşama 3A (2026-12-27)**: Aşama 3 ikiye bölündü: 3A arama (LLM yok), 3B Gemini ile yanıt ve arayüz. 3A uygulandı; notlar "Aşama 3A:" ile işaretli, ölçümler `docs/stage-3a/README.md`'de.
 > **Aşama 2 kabul adımları (2026-12-27)**: gerçek bge-m3 ile probe, üç demo repo + fixture gerçek embedding ile indekslendi, axios'ta yalnızca vektörle arama denendi, fake embedding'li üç demo snapshot silindi. Yeni notlar "Aşama 2 kabul:" ile işaretli.
 
 **rev. 3 kararları (özet):**
@@ -239,11 +240,13 @@ rev. 1 şeması temel alındı; değişiklikler **kalın**.
 **repositories** — `id, owner, name, description, license_spdx, default_branch, is_demo, created_at` · unique `(lower(owner), lower(name))`
 
 **snapshots** — `id, repository_id, commit_sha, index_version, status, **last_completed_stage**, stats jsonb, summary jsonb {tr,en}, **summary_model**, error_code, last_used_at, created_at, ready_at` · unique `(repository_id, commit_sha, index_version)`
+- Aşama 3A: `file_class_version` (dosya sınıflandırma kurallarının sürümü; yerinde güncellenir, embedding'e dokunmaz).
 - `index_version` örneği: `v1|cf-bge-m3|1024|chunker-v1` (Aşama 2 kabul: gerçek değer `v1|cloudflare:@cf/baai/bge-m3|1024|chunker-v2`; uzun parçaların satırdan bölünmesiyle `chunker-v2`). Embedding modeli, boyut veya parçalayıcı sürümü değişirse yeni değer üretilir ve repo yeniden indekslenir. Eski snapshot'lar sorgulanmaz.
 
 **index_jobs** — `id, snapshot_id, status, stage, progress, attempts, **lease_version bigint**, locked_by, locked_at, heartbeat_at, run_after, error_code, created_at, updated_at`
 
 **files** — `id, snapshot_id, path, language, content, content_hash, line_count, size_bytes` · unique `(snapshot_id, path)`
+- Aşama 3A: `kind` (`source | test | docs | config`), `doc_group` (çevirileri aynı olan doküman sayfalarının ortak anahtarı), `doc_lang` (yoldaki dil işareti; temel sayfada `null`). Yalnızca yoldan hesaplanır.
 
 **chunks** — `id, snapshot_id, file_id, symbol_name, symbol_kind, parent_symbol, start_line, end_line, content, content_hash, embedding_input_hash, search_text, search_tsv (generated, 'simple'), embedding vector(1024)`
 
@@ -261,6 +264,8 @@ rev. 1 şeması temel alındı; değişiklikler **kalın**.
 **quota_counters**, **quota_reservations** — §5.2. (**`daily_budgets` kaldırıldı.**)
 
 **model_cooldowns** — `provider, model, until, reason, updated_at` · PK `(provider, model)`
+
+**query_embeddings** (Aşama 3A) — `key (sha256: sağlayıcı, model, boyut, metin), model, embedding vector(1024), hits, created_at, last_used_at`. Soru metni saklanmaz.
 
 ### 6.1 Depolama sınırı (Neon: 1 GB/proje; hedef ≤ 700 MB)
 
@@ -299,7 +304,7 @@ Durumlar: `queued → downloading → parsing → embedding → analyzing → re
    - Aynı `(repo, sha, index_version)` → aynı snapshot `queued` olur, `attempts = 0`, `last_completed_stage` korunur, kaldığı yerden devam eder.
    - `error_code` kalıcı bir hataysa (`ARCHIVE_TOO_LARGE`, `UNPACKED_TOO_LARGE`, `TOO_MANY_FILES`, `TEXT_TOO_LARGE`, `ARCHIVE_INVALID`, `REPO_NOT_FOUND`, `EMBEDDING_INPUT_TOO_LONG`, `EMBEDDING_DIMENSION_MISMATCH`) yeniden denenmez; arayüz nedeni TR/EN gösterir. Aşama 2: GitHub özel repolar için de 404 döndüğünden `REPO_PRIVATE` ayrı kod değildir, `REPO_NOT_FOUND` olarak gösterilir.
    - Varsayılan dal yeni bir SHA'ya geçtiyse yeni snapshot oluşur; eski failed snapshot temizlemeye kalır.
-   - Aşama 2 kabul: operatör için `pnpm job:retry <snapshotId> [--from <aşama>]` eklendi (denemeler sıfırlanır, `last_completed_stage`'den ya da verilen aşamadan devam eder, hiçbir şey silinmez). **Açık nokta**: web'den aynı repoyu yeniden göndermek failed snapshot'ı henüz yeniden kuyruğa almıyor (`enqueueSnapshot` mevcut işi döndürüyor); canlıda `INDEXING_ENABLED=false` olduğu için yayını etkilemez, onay sonrası düzeltilecek.
+   - Aşama 2 kabul: operatör için `pnpm job:retry <snapshotId> [--from <aşama>]` eklendi (denemeler sıfırlanır, `last_completed_stage`'den ya da verilen aşamadan devam eder, hiçbir şey silinmez). Aşama 3A: web'den yeniden gönderim artık yukarıdaki kuralı uygular: failed snapshot aynı işle yeniden kuyruğa alınır (`attempts = 0`, `last_completed_stage` ve embedding'ler korunur); hata girdinin kendisiyle ilgiliyse (yukarıdaki liste) alınmaz. IP sınırları geçerlidir: gönderim sınırı GitHub'dan önce, yeniden kuyruğa alma da günlük 3 yeni indekslemeden biri sayılır. `MAX_ATTEMPTS` ve geçici hatalar yeniden denenir.
 7. **İndirme ve arşiv güvenliği**: akış halinde `.tar.gz` çözümü. Sıkıştırılmış ≤ 50 MB, açılmış ≤ 200 MB, ≤ 1.500 dosya, dosya başına ≤ 300 KB. **Saklanan metin snapshot başına ≤ 40 MB.** Symlink, hardlink ve aygıt girdileri atlanır; `..` ya da mutlak yollar reddedilir; diske yazılmaz; kod çalıştırılmaz.
    Aşama 2: açılmış boyut hem tar başlıklarından hem de açılan baytlardan sayılır (başlıklarla aldatılamaz). Sınır aşımı kalıcı hatadır; akış hatası ("Premature close") onu ezemez. Yollar bayt olarak korunur (Unicode normalize edilmez, büyük/küçük harf katlanmaz); kontrol ve bidi karakterli yollar reddedilir.
 8. **Filtre, parçalama, import çıkarımı**:
@@ -369,6 +374,17 @@ POST /ask → Zod → bölge kontrolü → IP kotası (10/gün, Hydrogen ≤3)
 - `to_tsquery('simple', 'a | b | c:*')` biçiminde OR ile; sembol adlarına önek eşleşmesi. Terimler `websearch_to_tsquery` kullanılmadan, kaçışlı olarak kurulur (sözdizimi enjeksiyonu yok).
 - Sıralama `ts_rank_cd(search_tsv, q)`.
 - **Test**: uzun doğal dil sorusu (örn. 40+ kelimelik TR ve EN cümle) boş olmayan, ilgili sonuç döndürmeli. AND mantığı burada sıfır sonuç verirdi; test bunu yakalar.
+- Aşama 3A (sorgu genişletme yokken): terimler özgün sorudan çıkarılır (TR + EN stop-word, kesme işaretinden sonraki Türkçe ek atılır, hafif İngilizce kök, 4+ harfli terimlere önek). Snapshot parçalarının **%30'undan fazlasında** geçen terimler sorgudan çıkarılır (projenin kendi adı gibi; `ts_rank_cd` IDF kullanmaz). Hepsi yaygınsa en nadiri kalır.
+
+### 9.1.1 Aşama 3A: aday üretimi, birleştirme, bağlam
+
+- Dört aday listesi, hepsi `snapshot_id` ile süzülür: vektör (tam tarama, 100 parça), FTS (100 parça), sembol adı (sorgu kelimesi ya da iki kelimenin birleşimi, örn. `body limit` → `bodylimit`), dosya adı (`index.ts`/`__init__.py` için klasör adı).
+- RRF (k=60) dosya sıraları üzerinde; vektör listesi 2 kat sayılır (geliştirme setiyle ayarlandı).
+- Dosya türü önceliği: soru türü LLM'siz kestirilir (kullanıcı ağzından soru → doküman, diğerleri → kod; Türkçede birinci tekil kip). Kod sorusunda puan çarpanları source 1 / docs 0,7 / test 0,6 / config 0,5; doküman sorusunda docs 1 / source 0,9 / test 0,6 / config 0,5. Hiçbir dosya çıkarılmaz.
+- Çeviriler: aynı `doc_group`'tan en fazla bir sayfa gösterilir; sorunun dili, yoksa temel (İngilizce) sayfa.
+- Bağlam: ilk 8 dosya, dosya başına en fazla 3 parça, ilk 3 dosyanın en fazla 4 import komşusu (iki yön, önce source, birer parça), toplam ~10.000 token.
+- Sorgu embedding'leri `query_embeddings`'te önbelleğe alınır; gerçek çağrı öncesi Neuron rezervasyonu yapılır, `usage_events`'e metinsiz yazılır. CI sahte sağlayıcıyla aynı yolu kullanır.
+- 3B'de sorgu genişletme (3.1 FL) eklendiğinde genişletilmiş İngilizce terimler FTS'e ve ikinci vektör sorgusuna girer; bu kurallar genişletme başarısız olursa yedek olarak kalır.
 
 ### 9.2 Kanıt yeterliliği
 
@@ -455,6 +471,7 @@ Karar:
   - Eval sırasında `pinnedModel` ile zincir kapalıdır. Parçalara bölünür: her çalıştırma kotaya sığan N soru işler, sonuçlar `evals/runs/<id>/state.json`'a yazılır, `pnpm eval --resume <id>` kaldığı yerden devam eder.
   - Karşılaştırmalar: vektör (özgün TR soru) ↔ vektör (genişletilmiş) ↔ FTS ↔ hibrit için Recall@5 / MRR; Hydrogen ↔ 3.5 Flash-Lite küçük örnekte (Aşama 5).
   - **Hakem** ("kaynak iddiayı destekliyor mu"): geliştirmede `pinnedModel=gemini-3.5-flash-lite`. Aşama 5'in son raporunda `gemini-4-hydrogen`; Hydrogen kotasına göre günlere bölünür (`--resume`). Hakem prompt'unda yanıtı üreten model **bilgisi yoktur** (model etiketi ve `usage_events` alanları hakeme gitmez). Örneklerin **%30'u** rastgele (sabit tohum) seçilip kullanıcıya insan kontrolü için sunulur (`evals/runs/<id>/human-review.md`); rapor hakem–insan **uyuşma oranını** verir.
+- **Aşama 3A arama eval'i** (`evals/search/questions.json`, `pnpm eval:search`): üç demo repodan 20 soru (12 geliştirme, 8 test; 5 doküman sorusu), her biri TR ve EN. Beklenen dosyalar aramadan önce koddan belirlendi ve commit edildi. Ayarlar yalnızca geliştirme setiyle yapıldı, test seti en sonda bir kez çalıştırıldı. Test seti, hibrit + dosya önceliği: Recall@5 %87,5, MRR 0,762 (hedef ≥ %80). Ayrıntı: `docs/stage-3a/README.md`.
 - CI: `APP_PROFILE=fake`, ağ çağrısı yok.
 
 ---
@@ -465,7 +482,7 @@ Karar:
 |---|---|---|
 | 1 İskelet | pnpm, Compose, Drizzle şema, env Zod, **profil çözücü + sahte sağlayıcılar**, web + worker, sahte iş, i18n, tema, seçiciler, CI, `.env.example` | Temiz kurulum, iki süreç, sahte iş, 4 birleşim |
 | 2 İndeksleme | GitHub, tarball, filtre, tree-sitter, importlar, **Cloudflare bge-m3**, kuyruk + **lease_version**, **devam etme**, **`db:cleanup`**, **arşiv güvenliği testleri**, indeksleme ekranı | Fixture + küçük gerçek repo; satırlar doğru; kesilen iş güvenle tekrar |
-| 3 Arama ve yanıt | FTS (OR) + vektör (TR + EN) + RRF, kanıt yeterliliği, **ModelRouter, kota tabloları, bölge kontrolü, bildirim**, SSE, Sor sekmesi + kod paneli, **prompt injection testleri**, **10 soruluk eval** | TR/EN sorular, geçerli kaynaklı akan yanıt; ModelRouter testleri geçer |
+| 3 Arama ve yanıt (3A arama ✅ 2026-12-27; 3B yanıt + arayüz) | FTS (OR) + vektör (TR + EN) + RRF, kanıt yeterliliği, **ModelRouter, kota tabloları, bölge kontrolü, bildirim**, SSE, Sor sekmesi + kod paneli, **prompt injection testleri**, **10 soruluk eval** | TR/EN sorular, geçerli kaynaklı akan yanıt; ModelRouter testleri geçer |
 | 4 Mimari + özet | Gruplama, LLM adlandırma, Mimari sekmesi, **repo özeti ve Özet sekmesi** | Her kenar import satırına izlenebilir |
 | 5 Sağlamlık | **30 soruluk eval**, **Hydrogen ↔ Flash-Lite karşılaştırması**, a11y, kontrast, taşma, görsel testler | Tüm testler geçer, rapor |
 | 6 Yayın | **`demo:publish`**, Vercel + Neon, deploy rehberi, README | README ile başkası çalıştırabilir |
@@ -491,6 +508,7 @@ Karar:
 | @google/genai 3.12.0 | npm | ✅ |
 | bge-m3: ID, çok dillilik, 60K bağlam, 1.075 Neuron/M, ZDR | developers.cloudflare.com | ✅ |
 | bge-m3 çıktı boyutu (1024), batch sınırı, uzun girdi davranışı | `pnpm embeddings:probe` (2026-12-27) | ✅ 1024; uzun girdi 400/8007 ile reddedilir, kesilmez; istek başına dolgulu 60.000 token sınırı gerçek indekslemede bulundu |
+| Sıkılaştırılmış gruplama (40.000 bütçe, bayt sırası, ağırlıklı tahmin) Çince + İngilizce karışık isteklerde | `pnpm batching:probe` (Aşama 3A, 2026-12-27) | ✅ 4/4 istek kabul, 0 ret, ≈170 Neuron; biri en uzun girdisi Çince olan istek |
 | bge-m3 batch `text` dizisi en fazla 100; `truncate_inputs` varsayılanı false | developers.cloudflare.com + probe | ⚠️ 101 de kabul edildi; tavanımız 100 |
 | Cloudflare'in Neuron faturası (dolgu ve reddedilen istekler sayılıyor mu) | — | ❌ belgede yok; panel değeri kullanıcıdan bekleniyor |
 | Workers AI: 10.000 Neuron/gün, 00:00 UTC sıfırlama, embedding 3.000 istek/dk | developers.cloudflare.com | ✅ |

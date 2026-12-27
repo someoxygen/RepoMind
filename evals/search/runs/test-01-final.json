@@ -1,0 +1,1935 @@
+{
+  "split": "test",
+  "methods": [
+    "vector_raw",
+    "vector",
+    "text",
+    "hybrid",
+    "hybrid_priority"
+  ],
+  "tuning": {
+    "rrfK": 60,
+    "candidates": 100,
+    "listWeights": {
+      "vector": 2,
+      "fts": 1,
+      "symbol": 1,
+      "name": 1
+    },
+    "rankNormalization": 0,
+    "maxTermDf": 0.3,
+    "priority": {
+      "code": {
+        "source": 1,
+        "test": 0.6,
+        "docs": 0.7,
+        "config": 0.5
+      },
+      "docs": {
+        "docs": 1,
+        "source": 0.9,
+        "test": 0.6,
+        "config": 0.5
+      }
+    }
+  },
+  "snapshots": {
+    "axios/axios": "7519a2bd-49e5-46d6-9adb-e3395d6a0337",
+    "honojs/hono": "cb248ad0-b224-4055-9efb-d3de7b322854",
+    "scrapy/scrapy": "d53375c5-92a7-46a8-9cbf-5ff8a0bba2f0"
+  },
+  "queryEmbeddingsCalled": 16,
+  "table": {
+    "vector_raw": {
+      "all": {
+        "n": 16,
+        "recall5": 0.9375,
+        "mrr": 0.5364583333333334
+      },
+      "tr": {
+        "n": 8,
+        "recall5": 1,
+        "mrr": 0.5729166666666666
+      },
+      "en": {
+        "n": 8,
+        "recall5": 0.875,
+        "mrr": 0.5
+      },
+      "code": {
+        "n": 12,
+        "recall5": 0.9166666666666666,
+        "mrr": 0.4930555555555555
+      },
+      "docs": {
+        "n": 4,
+        "recall5": 1,
+        "mrr": 0.6666666666666667
+      },
+      "test": {
+        "n": 16,
+        "recall5": 0.9375,
+        "mrr": 0.5364583333333334
+      }
+    },
+    "vector": {
+      "all": {
+        "n": 16,
+        "recall5": 0.9375,
+        "mrr": 0.546875
+      },
+      "tr": {
+        "n": 8,
+        "recall5": 1,
+        "mrr": 0.59375
+      },
+      "en": {
+        "n": 8,
+        "recall5": 0.875,
+        "mrr": 0.5
+      },
+      "code": {
+        "n": 12,
+        "recall5": 0.9166666666666666,
+        "mrr": 0.5069444444444444
+      },
+      "docs": {
+        "n": 4,
+        "recall5": 1,
+        "mrr": 0.6666666666666667
+      },
+      "test": {
+        "n": 16,
+        "recall5": 0.9375,
+        "mrr": 0.546875
+      }
+    },
+    "text": {
+      "all": {
+        "n": 16,
+        "recall5": 0.75,
+        "mrr": 0.546875
+      },
+      "tr": {
+        "n": 8,
+        "recall5": 0.625,
+        "mrr": 0.5
+      },
+      "en": {
+        "n": 8,
+        "recall5": 0.875,
+        "mrr": 0.59375
+      },
+      "code": {
+        "n": 12,
+        "recall5": 0.75,
+        "mrr": 0.5625
+      },
+      "docs": {
+        "n": 4,
+        "recall5": 0.75,
+        "mrr": 0.5
+      },
+      "test": {
+        "n": 16,
+        "recall5": 0.75,
+        "mrr": 0.546875
+      }
+    },
+    "hybrid": {
+      "all": {
+        "n": 16,
+        "recall5": 0.875,
+        "mrr": 0.633405172413793
+      },
+      "tr": {
+        "n": 8,
+        "recall5": 0.875,
+        "mrr": 0.575
+      },
+      "en": {
+        "n": 8,
+        "recall5": 0.875,
+        "mrr": 0.6918103448275862
+      },
+      "code": {
+        "n": 12,
+        "recall5": 0.9166666666666666,
+        "mrr": 0.6695402298850576
+      },
+      "docs": {
+        "n": 4,
+        "recall5": 0.75,
+        "mrr": 0.525
+      },
+      "test": {
+        "n": 16,
+        "recall5": 0.875,
+        "mrr": 0.633405172413793
+      }
+    },
+    "hybrid_priority": {
+      "all": {
+        "n": 16,
+        "recall5": 0.875,
+        "mrr": 0.76171875
+      },
+      "tr": {
+        "n": 8,
+        "recall5": 0.875,
+        "mrr": 0.765625
+      },
+      "en": {
+        "n": 8,
+        "recall5": 0.875,
+        "mrr": 0.7578125
+      },
+      "code": {
+        "n": 12,
+        "recall5": 0.9166666666666666,
+        "mrr": 0.796875
+      },
+      "docs": {
+        "n": 4,
+        "recall5": 0.75,
+        "mrr": 0.65625
+      },
+      "test": {
+        "n": 16,
+        "recall5": 0.875,
+        "mrr": 0.76171875
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "axios-build-url",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector_raw",
+      "rank": 3,
+      "recall5": 1,
+      "top5": [
+        "docs/zh/pages/advanced/x-www-form-urlencoded-format.md",
+        "docs/pages/advanced/x-www-form-urlencoded-format.md",
+        "lib/helpers/buildURL.js",
+        "tests/unit/helpers/AxiosURLSearchParams.test.js",
+        "docs/es/pages/advanced/request-config.md"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 3
+      }
+    },
+    {
+      "id": "axios-build-url",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "docs/pages/advanced/x-www-form-urlencoded-format.md",
+        "lib/helpers/buildURL.js",
+        "tests/unit/helpers/AxiosURLSearchParams.test.js",
+        "docs/pages/advanced/request-config.md",
+        "lib/helpers/AxiosURLSearchParams.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 3
+      }
+    },
+    {
+      "id": "axios-build-url",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "text",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "lib/helpers/buildURL.js",
+        "docs/pages/advanced/request-config.md",
+        "README.md",
+        "tests/unit/helpers/buildURL.test.js",
+        "docs/pages/advanced/request-method-aliases.md"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 23,
+        "name": 1
+      }
+    },
+    {
+      "id": "axios-build-url",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "lib/helpers/buildURL.js",
+        "docs/pages/advanced/request-config.md",
+        "README.md",
+        "tests/unit/helpers/buildURL.test.js",
+        "docs/pages/advanced/request-method-aliases.md"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 3,
+        "fts": 23,
+        "name": 1
+      }
+    },
+    {
+      "id": "axios-build-url",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "lib/helpers/buildURL.js",
+        "lib/adapters/http.js",
+        "docs/pages/advanced/request-config.md",
+        "README.md",
+        "lib/helpers/estimateDataURLDecodedBytes.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 3,
+        "fts": 23,
+        "name": 1
+      }
+    },
+    {
+      "id": "axios-build-url",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector_raw",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "docs/pages/advanced/x-www-form-urlencoded-format.md",
+        "lib/helpers/buildURL.js",
+        "README.md",
+        "docs/zh/pages/advanced/x-www-form-urlencoded-format.md",
+        "tests/unit/adapters/http.test.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      }
+    },
+    {
+      "id": "axios-build-url",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "docs/pages/advanced/x-www-form-urlencoded-format.md",
+        "lib/helpers/buildURL.js",
+        "README.md",
+        "tests/unit/adapters/http.test.js",
+        "lib/helpers/AxiosURLSearchParams.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      }
+    },
+    {
+      "id": "axios-build-url",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "text",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "tests/unit/helpers/buildURL.test.js",
+        "lib/helpers/buildURL.js",
+        "tests/unit/query.test.js",
+        "tests/module/cjs/tests/helpers/cjs-added-types.ts",
+        "lib/helpers/toURLEncodedForm.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 18,
+        "name": 2
+      }
+    },
+    {
+      "id": "axios-build-url",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "lib/helpers/buildURL.js",
+        "tests/unit/helpers/buildURL.test.js",
+        "tests/unit/query.test.js",
+        "README.md",
+        "docs/pages/advanced/x-www-form-urlencoded-format.md"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 18,
+        "name": 2
+      }
+    },
+    {
+      "id": "axios-build-url",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "lib/helpers/buildURL.js",
+        "lib/helpers/AxiosURLSearchParams.js",
+        "lib/helpers/toURLEncodedForm.js",
+        "lib/adapters/http.js",
+        "lib/adapters/fetch.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 18,
+        "name": 2
+      }
+    },
+    {
+      "id": "axios-rate-limit-docs",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "vector_raw",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/es/pages/advanced/rate-limiting.md",
+        "docs/zh/pages/advanced/rate-limiting.md",
+        "docs/pages/advanced/rate-limiting.md",
+        "docs/fr/pages/advanced/rate-limiting.md",
+        "docs/zh/pages/advanced/progress-capturing.md"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1
+      }
+    },
+    {
+      "id": "axios-rate-limit-docs",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "vector",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/pages/advanced/rate-limiting.md",
+        "docs/pages/advanced/progress-capturing.md",
+        "docs/pages/misc/security.md",
+        "lib/adapters/http.js",
+        "docs/pages/advanced/request-config.md"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1
+      }
+    },
+    {
+      "id": "axios-rate-limit-docs",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "text",
+      "rank": null,
+      "recall5": 0,
+      "top5": [
+        "docs/pages/advanced/request-config.md",
+        "lib/platform/node/index.js",
+        ".github/workflows/run-ci.yml",
+        ".github/workflows/release-branch.yml",
+        "tests/module/esm/tests/ts.module.test.js"
+      ],
+      "intent": "docs",
+      "lists": {}
+    },
+    {
+      "id": "axios-rate-limit-docs",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "hybrid",
+      "rank": 10,
+      "recall5": 0,
+      "top5": [
+        "docs/pages/advanced/request-config.md",
+        "lib/adapters/http.js",
+        "docs/pages/advanced/progress-capturing.md",
+        "docs/pages/misc/security.md",
+        "README.md"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1
+      }
+    },
+    {
+      "id": "axios-rate-limit-docs",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 8,
+      "recall5": 0,
+      "top5": [
+        "docs/pages/advanced/request-config.md",
+        "docs/pages/advanced/progress-capturing.md",
+        "docs/pages/misc/security.md",
+        "README.md",
+        "lib/adapters/http.js"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1
+      }
+    },
+    {
+      "id": "axios-rate-limit-docs",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "en",
+      "method": "vector_raw",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/pages/advanced/rate-limiting.md",
+        "docs/fr/pages/advanced/rate-limiting.md",
+        "docs/es/pages/advanced/rate-limiting.md",
+        "docs/zh/pages/advanced/rate-limiting.md",
+        "docs/zh/pages/advanced/progress-capturing.md"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1
+      }
+    },
+    {
+      "id": "axios-rate-limit-docs",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "en",
+      "method": "vector",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/pages/advanced/rate-limiting.md",
+        "docs/pages/advanced/progress-capturing.md",
+        "docs/pages/advanced/request-config.md",
+        "lib/adapters/http.js",
+        "docs/pages/misc/security.md"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1
+      }
+    },
+    {
+      "id": "axios-rate-limit-docs",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "en",
+      "method": "text",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/pages/advanced/rate-limiting.md",
+        "examples/upload/index.html",
+        "lib/platform/node/index.js",
+        "tests/browser/progress.browser.test.js",
+        "docs/pages/advanced/progress-capturing.md"
+      ],
+      "intent": "docs",
+      "lists": {
+        "fts": 1,
+        "name": 3
+      }
+    },
+    {
+      "id": "axios-rate-limit-docs",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "en",
+      "method": "hybrid",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/pages/advanced/rate-limiting.md",
+        "docs/pages/advanced/request-config.md",
+        "docs/pages/advanced/progress-capturing.md",
+        "README.md",
+        "lib/adapters/http.js"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1,
+        "fts": 1,
+        "name": 3
+      }
+    },
+    {
+      "id": "axios-rate-limit-docs",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/pages/advanced/rate-limiting.md",
+        "docs/pages/advanced/request-config.md",
+        "docs/pages/advanced/progress-capturing.md",
+        "README.md",
+        "docs/pages/misc/security.md"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1,
+        "fts": 1,
+        "name": 3
+      }
+    },
+    {
+      "id": "hono-jwt",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector_raw",
+      "rank": 4,
+      "recall5": 1,
+      "top5": [
+        "src/utils/jwt/jwt.test.ts",
+        "src/utils/jwt/types.ts",
+        "src/middleware/jwt/jwt.ts",
+        "src/utils/jwt/jwt.ts",
+        "src/utils/jwt/index.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 4
+      }
+    },
+    {
+      "id": "hono-jwt",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector",
+      "rank": 4,
+      "recall5": 1,
+      "top5": [
+        "src/utils/jwt/jwt.test.ts",
+        "src/utils/jwt/types.ts",
+        "src/middleware/jwt/jwt.ts",
+        "src/utils/jwt/jwt.ts",
+        "src/utils/jwt/index.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 4
+      }
+    },
+    {
+      "id": "hono-jwt",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "text",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/jwt/jwt.ts",
+        "src/utils/jwt/jwt.ts",
+        "src/utils/jwt/jwt.test.ts",
+        "src/middleware/jwt/index.test.ts",
+        "src/utils/jwt/types.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 3,
+        "name": 1
+      }
+    },
+    {
+      "id": "hono-jwt",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid",
+      "rank": 3,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/jwt/jwt.ts",
+        "src/utils/jwt/jwt.test.ts",
+        "src/utils/jwt/jwt.ts",
+        "src/utils/jwt/types.ts",
+        "src/utils/jwt/index.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 4,
+        "fts": 3,
+        "name": 1
+      }
+    },
+    {
+      "id": "hono-jwt",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/jwt/jwt.ts",
+        "src/utils/jwt/jwt.ts",
+        "src/utils/jwt/types.ts",
+        "src/utils/jwt/index.ts",
+        "src/middleware/jwk/jwk.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 4,
+        "fts": 3,
+        "name": 1
+      }
+    },
+    {
+      "id": "hono-jwt",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector_raw",
+      "rank": 6,
+      "recall5": 0,
+      "top5": [
+        "src/utils/jwt/jwt.test.ts",
+        "src/utils/jwt/types.ts",
+        "src/middleware/jwt/jwt.ts",
+        "src/utils/jwt/index.ts",
+        "src/middleware/jwk/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 6
+      }
+    },
+    {
+      "id": "hono-jwt",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector",
+      "rank": 6,
+      "recall5": 0,
+      "top5": [
+        "src/utils/jwt/jwt.test.ts",
+        "src/utils/jwt/types.ts",
+        "src/middleware/jwt/jwt.ts",
+        "src/utils/jwt/index.ts",
+        "src/middleware/jwk/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 6
+      }
+    },
+    {
+      "id": "hono-jwt",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "text",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/utils/jwt/jwt.ts",
+        "src/middleware/jwt/jwt.ts",
+        "src/utils/jwt/jwt.test.ts",
+        "src/middleware/jwt/index.test.ts",
+        "src/utils/jwt/index.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 3,
+        "symbol": 2,
+        "name": 1
+      }
+    },
+    {
+      "id": "hono-jwt",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/jwt/jwt.ts",
+        "src/utils/jwt/jwt.ts",
+        "src/utils/jwt/jwt.test.ts",
+        "src/utils/jwt/index.ts",
+        "src/middleware/jwt/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 6,
+        "fts": 3,
+        "symbol": 2,
+        "name": 1
+      }
+    },
+    {
+      "id": "hono-jwt",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/jwt/jwt.ts",
+        "src/utils/jwt/jwt.ts",
+        "src/utils/jwt/index.ts",
+        "src/utils/jwt/types.ts",
+        "src/middleware/jwk/jwk.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 6,
+        "fts": 3,
+        "symbol": 2,
+        "name": 1
+      }
+    },
+    {
+      "id": "hono-body-limit",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector_raw",
+      "rank": 3,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/body-limit/index.test.ts",
+        "src/utils/body.test.ts",
+        "src/middleware/body-limit/index.ts",
+        "src/helper/proxy/index.test.ts",
+        "src/middleware/bearer-auth/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 3
+      }
+    },
+    {
+      "id": "hono-body-limit",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector",
+      "rank": 3,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/body-limit/index.test.ts",
+        "src/utils/body.test.ts",
+        "src/middleware/body-limit/index.ts",
+        "src/helper/proxy/index.test.ts",
+        "src/middleware/bearer-auth/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 3
+      }
+    },
+    {
+      "id": "hono-body-limit",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "text",
+      "rank": null,
+      "recall5": 0,
+      "top5": [],
+      "intent": "code",
+      "lists": {}
+    },
+    {
+      "id": "hono-body-limit",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid",
+      "rank": 3,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/body-limit/index.test.ts",
+        "src/utils/body.test.ts",
+        "src/middleware/body-limit/index.ts",
+        "src/helper/proxy/index.test.ts",
+        "src/middleware/bearer-auth/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 3
+      }
+    },
+    {
+      "id": "hono-body-limit",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/body-limit/index.ts",
+        "src/middleware/method-not-allowed/index.ts",
+        "src/helper/proxy/index.ts",
+        "src/middleware/cache/index.ts",
+        "src/jsx/utils.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 3
+      }
+    },
+    {
+      "id": "hono-body-limit",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector_raw",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/body-limit/index.test.ts",
+        "src/middleware/body-limit/index.ts",
+        "src/utils/body.test.ts",
+        "adapters/aws-lambda/src/handler.test.ts",
+        "src/middleware/cache/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      }
+    },
+    {
+      "id": "hono-body-limit",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/body-limit/index.test.ts",
+        "src/middleware/body-limit/index.ts",
+        "src/utils/body.test.ts",
+        "adapters/aws-lambda/src/handler.test.ts",
+        "src/middleware/cache/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      }
+    },
+    {
+      "id": "hono-body-limit",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "text",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/request.ts",
+        "src/middleware/body-limit/index.ts",
+        "src/utils/body.ts",
+        "src/middleware/request-id/index.test.ts",
+        "src/request.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 1,
+        "name": 6
+      }
+    },
+    {
+      "id": "hono-body-limit",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/request.ts",
+        "src/middleware/body-limit/index.ts",
+        "src/utils/body.ts",
+        "src/request.test.ts",
+        "src/middleware/body-limit/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 1,
+        "name": 6
+      }
+    },
+    {
+      "id": "hono-body-limit",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/request.ts",
+        "src/middleware/body-limit/index.ts",
+        "src/utils/body.ts",
+        "src/middleware/request-id/request-id.ts",
+        "src/context.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 1,
+        "name": 6
+      }
+    },
+    {
+      "id": "hono-cookie-serialize",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector_raw",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/utils/cookie.ts",
+        "src/helper/cookie/index.ts",
+        "src/helper/cookie/index.test.ts",
+        "src/context.test.ts",
+        "src/middleware/jwk/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 1
+      }
+    },
+    {
+      "id": "hono-cookie-serialize",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/utils/cookie.ts",
+        "src/helper/cookie/index.ts",
+        "src/helper/cookie/index.test.ts",
+        "src/context.test.ts",
+        "src/middleware/jwk/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 1
+      }
+    },
+    {
+      "id": "hono-cookie-serialize",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "text",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/utils/cookie.ts",
+        "src/helper/cookie/index.ts",
+        "src/utils/cookie.test.ts",
+        "src/helper/cookie/index.test.ts",
+        "src/context.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 4,
+        "symbol": 3,
+        "name": 1
+      }
+    },
+    {
+      "id": "hono-cookie-serialize",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/utils/cookie.ts",
+        "src/helper/cookie/index.ts",
+        "src/helper/cookie/index.test.ts",
+        "src/utils/cookie.test.ts",
+        "src/context.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 1,
+        "fts": 4,
+        "symbol": 3,
+        "name": 1
+      }
+    },
+    {
+      "id": "hono-cookie-serialize",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/utils/cookie.ts",
+        "src/helper/cookie/index.ts",
+        "src/context.ts",
+        "src/middleware/language/language.ts",
+        "src/middleware/csrf/index.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 1,
+        "fts": 4,
+        "symbol": 3,
+        "name": 1
+      }
+    },
+    {
+      "id": "hono-cookie-serialize",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector_raw",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/helper/cookie/index.test.ts",
+        "src/utils/cookie.ts",
+        "src/helper/cookie/index.ts",
+        "src/utils/cookie.test.ts",
+        "src/client/client.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      }
+    },
+    {
+      "id": "hono-cookie-serialize",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/helper/cookie/index.test.ts",
+        "src/utils/cookie.ts",
+        "src/helper/cookie/index.ts",
+        "src/utils/cookie.test.ts",
+        "src/client/client.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      }
+    },
+    {
+      "id": "hono-cookie-serialize",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "text",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/utils/cookie.ts",
+        "src/helper/cookie/index.ts",
+        "src/utils/cookie.test.ts",
+        "src/helper/cookie/index.test.ts",
+        "src/context.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 10,
+        "symbol": 3,
+        "name": 1
+      }
+    },
+    {
+      "id": "hono-cookie-serialize",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/utils/cookie.ts",
+        "src/helper/cookie/index.ts",
+        "src/helper/cookie/index.test.ts",
+        "src/utils/cookie.test.ts",
+        "src/context.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 10,
+        "symbol": 3,
+        "name": 1
+      }
+    },
+    {
+      "id": "hono-cookie-serialize",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/utils/cookie.ts",
+        "src/helper/cookie/index.ts",
+        "src/context.ts",
+        "src/middleware/jwk/jwk.ts",
+        "adapters/aws-lambda/src/handler.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 10,
+        "symbol": 3,
+        "name": 1
+      }
+    },
+    {
+      "id": "scrapy-dupefilter",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector_raw",
+      "rank": 3,
+      "recall5": 1,
+      "top5": [
+        "docs/topics/downloader-middleware.rst",
+        "docs/topics/settings.rst",
+        "scrapy/dupefilters.py",
+        "tests/test_pqueues.py",
+        "tests/test_core_downloader.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 3
+      }
+    },
+    {
+      "id": "scrapy-dupefilter",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector",
+      "rank": 3,
+      "recall5": 1,
+      "top5": [
+        "docs/topics/downloader-middleware.rst",
+        "docs/topics/settings.rst",
+        "scrapy/dupefilters.py",
+        "tests/test_pqueues.py",
+        "tests/test_core_downloader.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 3
+      }
+    },
+    {
+      "id": "scrapy-dupefilter",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "text",
+      "rank": null,
+      "recall5": 0,
+      "top5": [],
+      "intent": "code",
+      "lists": {}
+    },
+    {
+      "id": "scrapy-dupefilter",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid",
+      "rank": 3,
+      "recall5": 1,
+      "top5": [
+        "docs/topics/downloader-middleware.rst",
+        "docs/topics/settings.rst",
+        "scrapy/dupefilters.py",
+        "tests/test_pqueues.py",
+        "tests/test_core_downloader.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 3
+      }
+    },
+    {
+      "id": "scrapy-dupefilter",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "scrapy/dupefilters.py",
+        "scrapy/core/downloader/__init__.py",
+        "scrapy/http/request/__init__.py",
+        "scrapy/downloadermiddlewares/retry.py",
+        "scrapy/http/cookies.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 3
+      }
+    },
+    {
+      "id": "scrapy-dupefilter",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector_raw",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "docs/topics/settings.rst",
+        "scrapy/dupefilters.py",
+        "tests/test_core_downloader.py",
+        "scrapy/pipelines/media.py",
+        "scrapy/downloadermiddlewares/httpcache.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      }
+    },
+    {
+      "id": "scrapy-dupefilter",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "docs/topics/settings.rst",
+        "scrapy/dupefilters.py",
+        "tests/test_core_downloader.py",
+        "scrapy/pipelines/media.py",
+        "scrapy/downloadermiddlewares/httpcache.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      }
+    },
+    {
+      "id": "scrapy-dupefilter",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "text",
+      "rank": null,
+      "recall5": 0,
+      "top5": [
+        "scrapy/http/request/__init__.py",
+        "tests/test_downloader.py",
+        "docs/topics/download-handlers.rst",
+        "docs/topics/request-response.rst",
+        "scrapy/core/downloader/__init__.py"
+      ],
+      "intent": "code",
+      "lists": {}
+    },
+    {
+      "id": "scrapy-dupefilter",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid",
+      "rank": 29,
+      "recall5": 0,
+      "top5": [
+        "scrapy/http/request/__init__.py",
+        "docs/topics/request-response.rst",
+        "scrapy/core/downloader/__init__.py",
+        "docs/topics/downloader-middleware.rst",
+        "tests/test_downloader.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      }
+    },
+    {
+      "id": "scrapy-dupefilter",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 16,
+      "recall5": 0,
+      "top5": [
+        "scrapy/http/request/__init__.py",
+        "scrapy/core/downloader/__init__.py",
+        "scrapy/core/downloader/_middleware.py",
+        "scrapy/core/_http2/protocol.py",
+        "scrapy/core/engine.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      }
+    },
+    {
+      "id": "scrapy-robots",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector_raw",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "scrapy/downloadermiddlewares/robotstxt.py",
+        "tests/test_downloadermiddleware_robotstxt.py",
+        "docs/topics/stats.rst",
+        "docs/topics/downloader-middleware.rst",
+        "tests/test_spider_sitemap.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 1
+      }
+    },
+    {
+      "id": "scrapy-robots",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "scrapy/downloadermiddlewares/robotstxt.py",
+        "tests/test_downloadermiddleware_robotstxt.py",
+        "docs/topics/stats.rst",
+        "docs/topics/downloader-middleware.rst",
+        "tests/test_spider_sitemap.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 1
+      }
+    },
+    {
+      "id": "scrapy-robots",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "text",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "scrapy/downloadermiddlewares/robotstxt.py",
+        "scrapy/robotstxt.py",
+        "tests/test_robotstxt_interface.py",
+        "tests/utils/robotstxt.py",
+        "tests/test_spider_sitemap.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 2,
+        "name": 3
+      }
+    },
+    {
+      "id": "scrapy-robots",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "scrapy/downloadermiddlewares/robotstxt.py",
+        "scrapy/robotstxt.py",
+        "docs/topics/stats.rst",
+        "tests/test_downloadermiddleware_robotstxt.py",
+        "tests/test_spider_sitemap.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 1,
+        "fts": 2,
+        "name": 3
+      }
+    },
+    {
+      "id": "scrapy-robots",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "scrapy/downloadermiddlewares/robotstxt.py",
+        "scrapy/robotstxt.py",
+        "docs/topics/stats.rst",
+        "docs/topics/downloader-middleware.rst",
+        "docs/topics/settings.rst"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 1,
+        "fts": 2,
+        "name": 3
+      }
+    },
+    {
+      "id": "scrapy-robots",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector_raw",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "tests/test_downloadermiddleware_robotstxt.py",
+        "scrapy/downloadermiddlewares/robotstxt.py",
+        "docs/topics/downloader-middleware.rst",
+        "docs/topics/stats.rst",
+        "tests/test_robotstxt_interface.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      }
+    },
+    {
+      "id": "scrapy-robots",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "tests/test_downloadermiddleware_robotstxt.py",
+        "scrapy/downloadermiddlewares/robotstxt.py",
+        "docs/topics/downloader-middleware.rst",
+        "docs/topics/stats.rst",
+        "tests/test_robotstxt_interface.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      }
+    },
+    {
+      "id": "scrapy-robots",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "text",
+      "rank": 4,
+      "recall5": 1,
+      "top5": [
+        "scrapy/spiders/crawl.py",
+        "scrapy/http/request/__init__.py",
+        "tests/test_downloader.py",
+        "scrapy/downloadermiddlewares/robotstxt.py",
+        "docs/topics/download-handlers.rst"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 9,
+        "name": 7
+      }
+    },
+    {
+      "id": "scrapy-robots",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "scrapy/downloadermiddlewares/robotstxt.py",
+        "tests/test_downloadermiddleware_robotstxt.py",
+        "docs/topics/downloader-middleware.rst",
+        "docs/topics/download-handlers.rst",
+        "scrapy/robotstxt.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 9,
+        "name": 7
+      }
+    },
+    {
+      "id": "scrapy-robots",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "scrapy/downloadermiddlewares/robotstxt.py",
+        "scrapy/robotstxt.py",
+        "scrapy/core/downloader/__init__.py",
+        "docs/topics/downloader-middleware.rst",
+        "docs/topics/download-handlers.rst"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 9,
+        "name": 7
+      }
+    },
+    {
+      "id": "scrapy-item-pipeline-docs",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "vector_raw",
+      "rank": 3,
+      "recall5": 1,
+      "top5": [
+        "tests/test_pipeline_files.py",
+        "scrapy/templates/project/module/pipelines.py.tmpl",
+        "docs/topics/item-pipeline.rst",
+        "scrapy/pipelines/__init__.py",
+        "tests/test_pipelines.py"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 3
+      }
+    },
+    {
+      "id": "scrapy-item-pipeline-docs",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "vector",
+      "rank": 3,
+      "recall5": 1,
+      "top5": [
+        "tests/test_pipeline_files.py",
+        "scrapy/templates/project/module/pipelines.py.tmpl",
+        "docs/topics/item-pipeline.rst",
+        "scrapy/pipelines/__init__.py",
+        "tests/test_pipelines.py"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 3
+      }
+    },
+    {
+      "id": "scrapy-item-pipeline-docs",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "text",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "scrapy/item.py",
+        "docs/topics/item-pipeline.rst",
+        "docs/topics/items.rst",
+        "tests/test_pipelines.py",
+        "scrapy/pipelines/__init__.py"
+      ],
+      "intent": "docs",
+      "lists": {
+        "fts": 3,
+        "name": 5
+      }
+    },
+    {
+      "id": "scrapy-item-pipeline-docs",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "hybrid",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "scrapy/item.py",
+        "docs/topics/item-pipeline.rst",
+        "scrapy/pipelines/__init__.py",
+        "tests/test_pipelines.py",
+        "docs/topics/media-pipeline.rst"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 3,
+        "fts": 3,
+        "name": 5
+      }
+    },
+    {
+      "id": "scrapy-item-pipeline-docs",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "scrapy/item.py",
+        "docs/topics/item-pipeline.rst",
+        "docs/topics/media-pipeline.rst",
+        "scrapy/pipelines/__init__.py",
+        "docs/topics/items.rst"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 3,
+        "fts": 3,
+        "name": 5
+      }
+    },
+    {
+      "id": "scrapy-item-pipeline-docs",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "en",
+      "method": "vector_raw",
+      "rank": 3,
+      "recall5": 1,
+      "top5": [
+        "tests/test_logformatter.py",
+        "tests/test_pipeline_files.py",
+        "docs/topics/item-pipeline.rst",
+        "scrapy/exceptions.py",
+        "docs/topics/media-pipeline.rst"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 3
+      }
+    },
+    {
+      "id": "scrapy-item-pipeline-docs",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "en",
+      "method": "vector",
+      "rank": 3,
+      "recall5": 1,
+      "top5": [
+        "tests/test_logformatter.py",
+        "tests/test_pipeline_files.py",
+        "docs/topics/item-pipeline.rst",
+        "scrapy/exceptions.py",
+        "docs/topics/media-pipeline.rst"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 3
+      }
+    },
+    {
+      "id": "scrapy-item-pipeline-docs",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "en",
+      "method": "text",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "scrapy/item.py",
+        "docs/topics/item-pipeline.rst",
+        "scrapy/pipelines/__init__.py",
+        "docs/topics/items.rst",
+        "docs/topics/media-pipeline.rst"
+      ],
+      "intent": "docs",
+      "lists": {
+        "fts": 2,
+        "name": 5
+      }
+    },
+    {
+      "id": "scrapy-item-pipeline-docs",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "en",
+      "method": "hybrid",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "scrapy/item.py",
+        "docs/topics/item-pipeline.rst",
+        "scrapy/pipelines/__init__.py",
+        "docs/topics/media-pipeline.rst",
+        "tests/test_pipelines.py"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 3,
+        "fts": 2,
+        "name": 5
+      }
+    },
+    {
+      "id": "scrapy-item-pipeline-docs",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/topics/item-pipeline.rst",
+        "scrapy/item.py",
+        "docs/topics/media-pipeline.rst",
+        "scrapy/pipelines/__init__.py",
+        "docs/topics/items.rst"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 3,
+        "fts": 2,
+        "name": 5
+      }
+    }
+  ]
+}

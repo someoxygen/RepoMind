@@ -1,0 +1,77 @@
+{
+  "summary": {
+    "snapshotId": "7519a2bd-49e5-46d6-9adb-e3395d6a0337",
+    "model": "@cf/baai/bge-m3",
+    "pool": {
+      "chunks": 576,
+      "chinese": 115,
+      "english": 461,
+      "packedRequests": 9,
+      "mixedRequests": 7
+    },
+    "sent": 3,
+    "accepted": 3,
+    "refused": 0,
+    "neuronsEstimated": 129,
+    "neuronsWorstCase": 195
+  },
+  "requests": [
+    {
+      "texts": 91,
+      "chineseTexts": 19,
+      "englishTexts": 72,
+      "longest": {
+        "chinese": false,
+        "chars": 1349,
+        "nonAscii": 0,
+        "weight": 1349,
+        "estimatedTokens": 439
+      },
+      "estimatedPaddedTokens": 39949,
+      "budget": 40000,
+      "providerLimit": 60000,
+      "status": "ok",
+      "refusal": null,
+      "ms": 1609,
+      "neuronsEstimated": 43
+    },
+    {
+      "texts": 66,
+      "chineseTexts": 26,
+      "englishTexts": 40,
+      "longest": {
+        "chinese": false,
+        "chars": 1848,
+        "nonAscii": 0,
+        "weight": 1848,
+        "estimatedTokens": 601
+      },
+      "estimatedPaddedTokens": 39666,
+      "budget": 40000,
+      "providerLimit": 60000,
+      "status": "ok",
+      "refusal": null,
+      "ms": 1286,
+      "neuronsEstimated": 43
+    },
+    {
+      "texts": 53,
+      "chineseTexts": 25,
+      "englishTexts": 28,
+      "longest": {
+        "chinese": false,
+        "chars": 2279,
+        "nonAscii": 0,
+        "weight": 2279,
+        "estimatedTokens": 741
+      },
+      "estimatedPaddedTokens": 39273,
+      "budget": 40000,
+      "providerLimit": 60000,
+      "status": "ok",
+      "refusal": null,
+      "ms": 1148,
+      "neuronsEstimated": 43
+    }
+  ]
+}

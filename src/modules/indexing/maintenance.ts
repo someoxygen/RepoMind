@@ -1,5 +1,6 @@
 import { and, desc, eq, lt, sql } from "drizzle-orm";
-import { type Database, INDEX_STAGES, type IndexStage, indexJobs, repositories, snapshots } from "@/infrastructure/db";
+import { type Database, INDEX_STAGES, type IndexStage, files, indexJobs, repositories, snapshots } from "@/infrastructure/db";
+import { FILE_CLASS_VERSION, classifyFile } from "./classify";
 
 /**
  * Re-runs only the analyzing stage of a ready snapshot (e.g. in Stage 4 when
@@ -83,4 +84,41 @@ export async function cleanupSnapshots(db: Database, opts: { days: number; confi
     return rows.length;
   });
   return { candidates, deleted };
+}
+
+/**
+ * Brings files.kind/doc_group/doc_lang up to FILE_CLASS_VERSION for existing
+ * snapshots (all, or one). Path-only and in place: chunks, vectors and file
+ * ids are not touched, so nothing is re-embedded. Returns updated counts.
+ */
+export async function classifySnapshotFiles(db: Database, opts: { snapshotId?: string; force?: boolean } = {}): Promise<{ snapshotId: string; files: number; changed: number }[]> {
+  const targets = await db
+    .select({ id: snapshots.id })
+    .from(snapshots)
+    .where(
+      and(
+        opts.snapshotId ? eq(snapshots.id, opts.snapshotId) : undefined,
+        opts.force ? undefined : sql`${snapshots.fileClassVersion} IS DISTINCT FROM ${FILE_CLASS_VERSION}`,
+      ),
+    );
+  const out = [];
+  for (const { id } of targets) {
+    const result = await db.transaction(async (tx) => {
+      const rows = await tx.select({ id: files.id, path: files.path, kind: files.kind, docGroup: files.docGroup, docLang: files.docLang }).from(files).where(eq(files.snapshotId, id));
+      const changes = rows.map((r) => ({ r, c: classifyFile(r.path) })).filter(({ r, c }) => r.kind !== c.kind || r.docGroup !== c.docGroup || r.docLang !== c.docLang);
+      for (let i = 0; i < changes.length; i += 500) {
+        const part = changes.slice(i, i + 500);
+        // One UPDATE per slice: (id, kind, doc_group, doc_lang) rows joined by id.
+        await tx.execute(sql`
+          UPDATE files f SET kind = v.kind, doc_group = v.doc_group, doc_lang = v.doc_lang
+            FROM jsonb_to_recordset(${JSON.stringify(part.map(({ r, c }) => ({ id: r.id, kind: c.kind, doc_group: c.docGroup, doc_lang: c.docLang })))}::jsonb)
+                 AS v(id uuid, kind text, doc_group text, doc_lang text)
+           WHERE f.id = v.id AND f.snapshot_id = ${id}`);
+      }
+      await tx.update(snapshots).set({ fileClassVersion: FILE_CLASS_VERSION }).where(eq(snapshots.id, id));
+      return { snapshotId: id, files: rows.length, changed: changes.length };
+    });
+    out.push(result);
+  }
+  return out;
 }

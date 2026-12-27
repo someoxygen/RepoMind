@@ -68,6 +68,8 @@ export const snapshots = pgTable(
     summaryModel: text("summary_model"),
     /** Version of the analyzing step (grouping + summary). Analysis can be re-run alone when it changes; embeddings stay. */
     analysisVersion: text("analysis_version"),
+    /** Version of the path-only file classification (files.kind/doc_group/doc_lang). Updated in place; chunks and embeddings stay. */
+    fileClassVersion: text("file_class_version"),
     errorCode: text("error_code"),
     lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
     createdAt: createdAt(),
@@ -118,6 +120,12 @@ export const files = pgTable(
     contentHash: text("content_hash").notNull(),
     lineCount: integer("line_count").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
+    /** source | test | docs | config (Stage 3A search priority); null until classified. */
+    kind: text("kind", { enum: ["source", "test", "docs", "config"] }),
+    /** Docs only: translations of one page share this key; search shows one per group. */
+    docGroup: text("doc_group"),
+    /** Docs only: language marker found in the path (e.g. "zh"); null for the base page. */
+    docLang: text("doc_lang"),
   },
   (t) => [uniqueIndex("files_snapshot_path_uq").on(t.snapshotId, t.path)],
 );
@@ -217,6 +225,20 @@ export const demoQuestions = pgTable("demo_questions", {
   citations: jsonb("citations").$type<unknown[]>().notNull().default([]),
   answerModel: text("answer_model"),
   answeredAt: timestamp("answered_at", { withTimezone: true }),
+});
+
+/**
+ * Query embedding cache (Stage 3A): the same question text is embedded once
+ * per provider model. Keyed by a SHA-256 of model + text; the text itself is
+ * not stored (privacy rule: no question text at rest).
+ */
+export const queryEmbeddings = pgTable("query_embeddings", {
+  key: text("key").primaryKey(),
+  model: text("model").notNull(),
+  embedding: vector("embedding", { dimensions: EMBEDDING_DIMENSIONS }).notNull(),
+  hits: integer("hits").notNull().default(0),
+  createdAt: createdAt(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 /** No question text, code or IP here (privacy rule). */
