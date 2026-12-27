@@ -56,7 +56,8 @@ for (const screen of SCREENS) {
         else await expect(page.locator("html")).not.toHaveClass(/dark/);
         await expectNoHorizontalOverflow(page);
         await page.screenshot({
-          path: `docs/screenshots/stage-1/${info.project.name}/${screen.name}-${locale}-${theme}.png`,
+          // The approved Stage 1 record is only rewritten on request (UPDATE_STAGE1_SCREENSHOTS=1).
+          path: `${process.env.UPDATE_STAGE1_SCREENSHOTS ? "docs/screenshots/stage-1" : "test-results/screenshots/stage-1"}/${info.project.name}/${screen.name}-${locale}-${theme}.png`,
           fullPage: true,
           animations: "disabled",
         });
