@@ -66,6 +66,8 @@ export const snapshots = pgTable(
     stats: jsonb("stats").$type<Record<string, unknown>>().notNull().default({}),
     summary: jsonb("summary").$type<Localized>(),
     summaryModel: text("summary_model"),
+    /** Version of the analyzing step (grouping + summary). Analysis can be re-run alone when it changes; embeddings stay. */
+    analysisVersion: text("analysis_version"),
     errorCode: text("error_code"),
     lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
     createdAt: createdAt(),
@@ -85,6 +87,8 @@ export const indexJobs = pgTable(
     stage: indexStage("stage"),
     /** 0..100 within the current stage. */
     progress: integer("progress").notNull().default(0),
+    /** Real units behind the percentage, e.g. { done: 120, total: 450, unit: "files" }. */
+    progressDetail: jsonb("progress_detail").$type<{ done: number; total: number | null; unit: "bytes" | "files" | "chunks" | "modules" }>(),
     attempts: integer("attempts").notNull().default(0),
     leaseVersion: bigint("lease_version", { mode: "number" }).notNull().default(0),
     lockedBy: text("locked_by"),
@@ -145,6 +149,8 @@ export const chunks = pgTable(
     index("chunks_snapshot_idx").on(t.snapshotId),
     index("chunks_file_idx").on(t.fileId),
     index("chunks_search_tsv_idx").using("gin", t.searchTsv),
+    // Embedding cache: reuse vectors for the same input across snapshots (spec §5.8).
+    index("chunks_embedding_input_hash_idx").on(t.embeddingInputHash).where(sql`embedding IS NOT NULL`),
   ],
 );
 

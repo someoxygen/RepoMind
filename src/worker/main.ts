@@ -3,11 +3,11 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { env, resolveProviders } from "@/infrastructure/config";
 import { createDb } from "@/infrastructure/db";
 import { createLogger } from "@/infrastructure/logger";
-import { claimJob, fakeStageRunners, runJob } from "@/modules/indexing";
+import { claimJob, fakeStageRunners, isFakeSnapshot, realStageRunners, runJob, stageDepsFromEnv } from "@/modules/indexing";
 
 /**
  * Worker process: polls the Postgres queue and runs indexing jobs.
- * Stage 1: every stage is a timed placeholder (fake pipeline).
+ * Real pipeline (download, parse, embed, analyze); jobs labelled fake run timed placeholders.
  */
 async function main(): Promise<void> {
   const config = env();
@@ -15,7 +15,8 @@ async function main(): Promise<void> {
   const providers = resolveProviders(config); // fails fast on a bad profile or model allowlist
   const handle = createDb(config.DATABASE_URL, { max: 3 });
   const workerId = `${hostname()}:${process.pid}`;
-  const runners = fakeStageRunners(config.FAKE_STAGE_MS);
+  const fakeRunners = fakeStageRunners(config.FAKE_STAGE_MS);
+  const realRunners = realStageRunners(stageDepsFromEnv(config, handle.db, providers.embeddings, providers.repositories, log));
 
   const stop = new AbortController();
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
@@ -25,7 +26,13 @@ async function main(): Promise<void> {
     });
   }
 
-  log.info("worker started", { workerId, profile: providers.profile });
+  log.info("worker started", {
+    workerId,
+    profile: providers.profile,
+    llm: providers.choice.llm,
+    embeddings: providers.choice.embedding,
+    repositories: providers.choice.repository,
+  });
   while (!stop.signal.aborted) {
     try {
       const lease = await claimJob(handle.db, workerId);
@@ -33,6 +40,7 @@ async function main(): Promise<void> {
         await sleep(config.WORKER_POLL_MS, undefined, { signal: stop.signal }).catch(() => {});
         continue;
       }
+      const runners = (await isFakeSnapshot(handle.db, lease.snapshotId)) ? fakeRunners : realRunners;
       const outcome = await runJob(handle.db, lease, runners, log, stop.signal);
       log.info("job finished", { jobId: lease.jobId, outcome });
     } catch (error) {

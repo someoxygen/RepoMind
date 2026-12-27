@@ -65,11 +65,18 @@ export async function withLease<T>(db: Database, lease: Lease, fn: (tx: Tx) => P
   });
 }
 
-export async function heartbeat(db: Database, lease: Lease, progress?: number): Promise<void> {
+export type ProgressDetail = NonNullable<typeof indexJobs.$inferSelect.progressDetail>;
+
+export async function heartbeat(db: Database, lease: Lease, progress?: number, detail?: ProgressDetail): Promise<void> {
   await withLease(db, lease, async (tx) => {
     await tx
       .update(indexJobs)
-      .set({ heartbeatAt: sql`now()`, updatedAt: sql`now()`, ...(progress === undefined ? {} : { progress }) })
+      .set({
+        heartbeatAt: sql`now()`,
+        updatedAt: sql`now()`,
+        ...(progress === undefined ? {} : { progress }),
+        ...(detail === undefined ? {} : { progressDetail: detail }),
+      })
       .where(eq(indexJobs.id, lease.jobId));
   });
 }

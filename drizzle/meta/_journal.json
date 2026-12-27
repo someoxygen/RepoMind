@@ -15,6 +15,13 @@
       "when": 1798327763174,
       "tag": "0001_init",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798332346092,
+      "tag": "0002_stage2_indexing",
+      "breakpoints": true
     }
   ]
 }
