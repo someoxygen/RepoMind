@@ -2,13 +2,15 @@
 
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import type { Citation } from "@/contracts/ask";
+import { type ArchitectureState, ArchitecturePanel } from "./architecture-panel";
 import { AskPanel } from "./ask-panel";
 import { CodePanel } from "./code-panel";
 import { SnapshotStatusPanel, useSnapshotStatus } from "./snapshot-status";
+import { SummaryPanel } from "./summary-panel";
 
-const TABS = ["ask", "status"] as const;
+const TABS = ["ask", "summary", "architecture", "status"] as const;
 type Tab = (typeof TABS)[number];
 
 /** "10-20" or "10" -> range; anything else -> null. */
@@ -21,8 +23,10 @@ export function parseLines(value: string | null): { start: number; end: number }
 }
 
 /**
- * Snapshot page: Ask and Status tabs, plus the code panel. State lives in
- * the URL (?tab=ask&file=lib/x.js&L=10-20) so a citation can be shared.
+ * Snapshot page: Ask, Summary, Architecture and Status tabs, plus the code
+ * panel. State lives in the URL (?tab=architecture&module=lib-core&file=lib/x.js&L=10-20)
+ * so a citation or a module can be shared and survives a language change;
+ * the diagram's pan and zoom are kept in sessionStorage.
  */
 export function SnapshotWorkspace({ id }: { id: string }) {
   const t = useTranslations("workspace");
@@ -33,6 +37,16 @@ export function SnapshotWorkspace({ id }: { id: string }) {
   const tab: Tab = ready ? ((TABS as readonly string[]).includes(params.get("tab") ?? "") ? (params.get("tab") as Tab) : "ask") : "status";
   const file = params.get("file");
   const lines = parseLines(params.get("L"));
+  const min = Number(params.get("min"));
+  const arch: ArchitectureState = {
+    module: params.get("module"),
+    edge: params.get("edge"),
+    view: params.get("view") === "list" ? "list" : params.get("view") === "graph" ? "graph" : null,
+    tests: params.get("tests") === "1",
+    min: Number.isInteger(min) && min > 0 ? min : null,
+  };
+  // "Explain this module": a prepared question the Ask tab sends once.
+  const [pending, setPending] = useState<{ id: string; question: string } | null>(null);
 
   const setParams = useCallback((next: Record<string, string | null>) => {
     const p = new URLSearchParams(window.location.search);
@@ -45,6 +59,14 @@ export function SnapshotWorkspace({ id }: { id: string }) {
   }, []);
   const openCitation = useCallback((c: Citation) => setParams({ file: c.path, L: c.startLine === c.endLine ? String(c.startLine) : `${c.startLine}-${c.endLine}` }), [setParams]);
   const closePanel = useCallback(() => setParams({ file: null, L: null }), [setParams]);
+  const openFile = useCallback((path: string, line?: number, end?: number) => setParams({ file: path, L: line ? (end && end > line ? `${line}-${end}` : String(line)) : null }), [setParams]);
+  const explain = useCallback(
+    (question: string) => {
+      setPending({ id: crypto.randomUUID(), question });
+      setParams({ tab: "ask" });
+    },
+    [setParams],
+  );
 
   if (!ready) return <SnapshotStatusPanel load={load} />;
   const repo = `${load.data.repository.owner}/${load.data.repository.name}`;
@@ -76,7 +98,15 @@ export function SnapshotWorkspace({ id }: { id: string }) {
       </div>
       <div className={file ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : ""}>
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="min-w-0">
-          {tab === "ask" ? <AskPanel snapshotId={id} onOpenCitation={openCitation} /> : <SnapshotStatusPanel load={load} />}
+          {tab === "ask" ? (
+            <AskPanel snapshotId={id} onOpenCitation={openCitation} pending={pending} onPendingSent={() => setPending(null)} />
+          ) : tab === "summary" ? (
+            <SummaryPanel snapshotId={id} onOpenFile={openFile} onShowArchitecture={() => setParams({ tab: "architecture" })} />
+          ) : tab === "architecture" ? (
+            <ArchitecturePanel snapshotId={id} state={arch} onState={setParams} onOpenFile={openFile} onExplain={explain} />
+          ) : (
+            <SnapshotStatusPanel load={load} />
+          )}
         </div>
         {file && <CodePanel snapshotId={id} path={file} lines={lines} onClose={closePanel} />}
       </div>

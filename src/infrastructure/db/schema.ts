@@ -66,6 +66,12 @@ export const snapshots = pgTable(
     stats: jsonb("stats").$type<Record<string, unknown>>().notNull().default({}),
     summary: jsonb("summary").$type<Localized>(),
     summaryModel: text("summary_model"),
+    /**
+     * Stage 4 repo analysis (contracts/architecture.ts RepoAnalysis): deterministic
+     * facts (technologies, entry points, languages) plus the validated LLM part
+     * (purpose, highlights, reading order) and its run record. Null before Stage 4.
+     */
+    analysis: jsonb("analysis").$type<Record<string, unknown>>(),
     /** Version of the analyzing step (grouping + summary). Analysis can be re-run alone when it changes; embeddings stay. */
     analysisVersion: text("analysis_version"),
     /** Version of the path-only file classification (files.kind/doc_group/doc_lang). Updated in place; chunks and embeddings stay. */
@@ -178,6 +184,12 @@ export const fileDependencies = pgTable(
     importLine: integer("import_line").notNull(),
     specifier: text("specifier").notNull(),
     kind: text("kind").notNull(),
+    /**
+     * Stage 4: the import exists only for types (TS `import type` / `export type`,
+     * Python imports under `if TYPE_CHECKING:`). Set by the analyzing step from
+     * the stored file text; no re-parse, no re-embedding.
+     */
+    typeOnly: boolean("type_only").notNull().default(false),
   },
   (t) => [uniqueIndex("file_deps_uq").on(t.snapshotId, t.sourceFileId, t.targetFileId, t.importLine)],
 );
@@ -194,6 +206,8 @@ export const modules = pgTable(
     description: jsonb("description").$type<Localized>(),
     pathPatterns: text("path_patterns").array().notNull().default(sql`'{}'::text[]`),
     origin: text("origin", { enum: ["folder", "llm_adjusted"] }).notNull(),
+    /** "tests" for the test-files module (hidden by default in the diagram), "other" for the merge bucket, else "code". */
+    kind: text("kind", { enum: ["code", "tests", "other"] }).notNull().default("code"),
   },
   (t) => [uniqueIndex("modules_snapshot_slug_uq").on(t.snapshotId, t.slug)],
 );

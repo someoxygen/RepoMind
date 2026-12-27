@@ -4,21 +4,18 @@ import {
   chunks,
   fileDependencies,
   files,
-  moduleFiles,
-  modules,
   repositories,
   snapshots,
   usageEvents,
 } from "@/infrastructure/db";
 import { EmbeddingApiError, type EmbeddingProvider, estimateNeurons, estimateTokens } from "@/infrastructure/embeddings";
 import { RepositoryNotFoundError, type RepositorySource } from "@/infrastructure/github";
+import type { ModelRouter } from "@/infrastructure/llm";
 import type { Logger } from "@/infrastructure/logger";
-import { groupByFolders } from "@/modules/architecture";
 import { type CounterKey, commitQuota, nextUtcMidnight, reserveQuota, utcDayStart } from "@/modules/usage";
 import { type ArchiveLimits, readArchive } from "./archive/read-archive";
 import { FILE_CLASS_VERSION, classifyFile } from "./classify";
 import { PermanentIndexError, QuotaDeferredError } from "./errors";
-import { isCodeLanguage } from "./filter";
 import { Chunker } from "./parsing/chunker";
 import { ImportResolver } from "./parsing/resolve-imports";
 import { packBatch, paddedTokens } from "./batching";
@@ -26,9 +23,9 @@ import { type ChunkSkipReason, MAX_EMBEDDING_INPUT_CHARS, fitEmbeddingInput } fr
 import { buildSearchText, embeddingInput, sha256 } from "./parsing/search-text";
 import type { StageContext, StageRunners } from "./pipeline";
 import { withLease } from "./queue";
+import { analyzeSnapshot } from "./analyze-stage";
 
-/** Folder grouping, no LLM (Stage 2). Bump to re-run analysis alone; embeddings are untouched. */
-export const ANALYSIS_VERSION = "analysis-v1|folders|no-llm";
+export { ANALYSIS_VERSION } from "./analyze-stage";
 export { MAX_EMBEDDING_INPUT_CHARS };
 /** Examples kept per chunk skip reason (path:line only, no content). */
 const SKIP_EXAMPLES = 5;
@@ -51,6 +48,13 @@ export interface StageDeps {
   /** Daily neuron limit for the embedding provider; null = no quota (fake provider). */
   neuronsPerDay: number | null;
   log: Logger;
+  /**
+   * Analyze chain for module names and the repo summary (Stage 4). Built by the
+   * worker entry (buildRouter lives in modules/answer, which imports indexing).
+   * Absent = folder names only.
+   */
+  analysisRouter?: ModelRouter | null;
+  analysisHeartbeatMs?: number;
 }
 
 type Stats = Record<string, unknown>;
@@ -74,7 +78,7 @@ export function realStageRunners(deps: StageDeps): StageRunners {
     downloading: (ctx) => download(deps, ctx),
     parsing: (ctx) => parse(deps, ctx),
     embedding: (ctx) => embed(deps, ctx),
-    analyzing: (ctx) => analyze(deps, ctx),
+    analyzing: (ctx) => analyzeSnapshot({ db: deps.db, log: deps.log, analysisRouter: deps.analysisRouter ?? null, heartbeatMs: deps.analysisHeartbeatMs }, ctx),
   };
 }
 
@@ -453,47 +457,4 @@ async function recordUsage(db: Database, deps: StageDeps, ctx: StageContext, u: 
 }
 
 // ---------------------------------------------------------------- analyzing
-
-/** Stage 2: deterministic folder modules, summary null, no LLM call. */
-async function analyze(deps: StageDeps, ctx: StageContext): Promise<void> {
-  const { db } = deps;
-  const snapshotId = ctx.lease.snapshotId;
-  const fileRows = await db.select({ id: files.id, path: files.path, language: files.language }).from(files).where(eq(files.snapshotId, snapshotId));
-  const code = fileRows.filter((f) => isCodeLanguage(f.language));
-  const idToPath = new Map(fileRows.map((f) => [f.id, f.path]));
-  const pathToId = new Map(fileRows.map((f) => [f.path, f.id]));
-  const deps2 = await db
-    .select({ s: fileDependencies.sourceFileId, t: fileDependencies.targetFileId })
-    .from(fileDependencies)
-    .where(eq(fileDependencies.snapshotId, snapshotId));
-  const edges = deps2.flatMap((d): [string, string][] => {
-    const s = idToPath.get(d.s);
-    const t = idToPath.get(d.t);
-    return s && t ? [[s, t]] : [];
-  });
-  const drafts = groupByFolders(code.map((f) => f.path), edges);
-
-  await withLease(db, ctx.lease, async (tx) => {
-    await tx.delete(modules).where(eq(modules.snapshotId, snapshotId));
-    for (const m of drafts) {
-      const [row] = await tx
-        .insert(modules)
-        .values({ snapshotId, slug: m.slug, name: m.name, description: null, pathPatterns: m.pathPatterns, origin: "folder" })
-        .returning({ id: modules.id });
-      const ids = m.files.map((p) => pathToId.get(p)).filter((x): x is string => !!x);
-      for (let i = 0; i < ids.length; i += 1_000) {
-        await tx.insert(moduleFiles).values(ids.slice(i, i + 1_000).map((fileId) => ({ moduleId: row!.id, fileId })));
-      }
-    }
-    await tx
-      .update(snapshots)
-      .set({
-        summary: null,
-        summaryModel: null,
-        analysisVersion: ANALYSIS_VERSION,
-        stats: mergeStats({ modules: drafts.length, moduleSizes: Object.fromEntries(drafts.map((m) => [m.slug, m.files.length])) }),
-      })
-      .where(eq(snapshots.id, snapshotId));
-  });
-  await ctx.progress(100, { done: drafts.length, total: drafts.length, unit: "modules" });
-}
+// Stage 4: see analyze-stage.ts.

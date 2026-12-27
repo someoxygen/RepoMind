@@ -1,0 +1,193 @@
+{
+  "_comment": "Real gemini-4-hydrogen analysis of the sample fixture (Stage 4, 2026-12-27), replayed by the fake LLM in E2E so screenshots show realistic text.",
+  "moves": [],
+  "modules": [
+    {
+      "name": {
+        "en": "Core Configuration and Logging",
+        "tr": "Çekirdek Yapılandırma ve Günlükleme"
+      },
+      "slug": "src-core",
+      "description": {
+        "en": "Includes `src/core/config.ts`, `src/core/env.ts`, `src/core/logger.ts`, and `src/core/long.ts`. Provides foundational infrastructure via `parseConfig`, `readEnv`, `Logger`, and `longCalculation`.",
+        "tr": "`src/core/config.ts`, `src/core/env.ts`, `src/core/logger.ts` ve `src/core/long.ts` dosyalarını içerir. `parseConfig`, `readEnv`, `Logger` ve `longCalculation` sembolleri ile temel altyapı işlevlerini sağlar."
+      }
+    },
+    {
+      "name": {
+        "en": "Legacy JavaScript Files",
+        "tr": "Eski JavaScript Dosyaları"
+      },
+      "slug": "src-legacy",
+      "description": {
+        "en": "Consists of `src/legacy/lazy.js`, `src/legacy/mac.js`, and `src/legacy/old.js`. Contains the `legacy` symbol and depends on the core module.",
+        "tr": "`src/legacy/lazy.js`, `src/legacy/mac.js` ve `src/legacy/old.js` dosyalarından oluşur. `legacy` sembolünü barındırır ve çekirdek modüle bağımlıdır."
+      }
+    },
+    {
+      "name": {
+        "en": "Application Entry Point",
+        "tr": "Uygulama Giriş Noktası"
+      },
+      "slug": "src-root",
+      "description": {
+        "en": "Contains `src/index.ts` as the main entry point and `src/types.ts` for the shared `Options` type. Connects core, server, and utility modules through `main`.",
+        "tr": "Uygulamanın ana giriş noktası olan `src/index.ts` ve paylaşılan `Options` tipini içeren `src/types.ts` dosyalarını barındırır. `main` fonksiyonu üzerinden çekirdek, sunucu ve yardımcı modülleri birleştirir."
+      }
+    },
+    {
+      "name": {
+        "en": "Request Routing Module",
+        "tr": "İstek Yönlendirme Modülü"
+      },
+      "slug": "src-router",
+      "description": {
+        "en": "Located in `src/router/index.ts`. Manages routing of server requests through `route` and `router`.",
+        "tr": "`src/router/index.ts` dosyasında yer alır. `route` ve `router` sembolleri aracılığıyla sunucu isteklerinin yönlendirilmesini yönetir."
+      }
+    },
+    {
+      "name": {
+        "en": "HTTP Server Module",
+        "tr": "HTTP Sunucu Modülü"
+      },
+      "slug": "src-server",
+      "description": {
+        "en": "Contains `src/server/http.ts`. Sets up the HTTP server with `createServer` and `Server`, using the core and router modules.",
+        "tr": "`src/server/http.ts` dosyasını içerir. `createServer` ve `Server` sembolleri ile HTTP sunucusunu kurar ve çekirdek ile yönlendirici modüllerini kullanır."
+      }
+    },
+    {
+      "name": {
+        "en": "User Interface Components",
+        "tr": "Kullanıcı Arayüzü Bileşenleri"
+      },
+      "slug": "src-ui",
+      "description": {
+        "en": "Houses `src/ui/Button.tsx`. Defines the `Button` component for the user interface.",
+        "tr": "`src/ui/Button.tsx` dosyasını barındırır. Arayüz için `Button` bileşenini tanımlar."
+      }
+    },
+    {
+      "name": {
+        "en": "String and Utility Helpers",
+        "tr": "Metin ve Yardımcı Araçlar"
+      },
+      "slug": "src-utils",
+      "description": {
+        "en": "Includes `src/utils/index.ts`, `src/utils/strings.ts`, and other helper files. Provides text processing functions such as `shout` and `slugify`.",
+        "tr": "`src/utils/index.ts`, `src/utils/strings.ts` ve diğer yardımcı dosyaları içerir. `shout` ve `slugify` gibi metin işleme fonksiyonlarını sağlar."
+      }
+    },
+    {
+      "name": {
+        "en": "Unit Test Suite",
+        "tr": "Birim Test Paketi"
+      },
+      "slug": "tests",
+      "description": {
+        "en": "Contains `tests/index.test.ts`. Tests the `src-root` application entry module.",
+        "tr": "`tests/index.test.ts` dosyasını içerir. Uygulamanın giriş noktası olan `src-root` modülünü test eder."
+      }
+    },
+    {
+      "name": {
+        "en": "Python Helper Packages",
+        "tr": "Python Yardımcı Paketleri"
+      },
+      "slug": "tools",
+      "description": {
+        "en": "Contains `tools/py/pkg/__init__.py`, `tools/py/pkg/core.py`, and `tools/py/pkg/helpers.py`. Provides Python-based tools with `run`, `Runner`, and `slug`.",
+        "tr": "`tools/py/pkg/__init__.py`, `tools/py/pkg/core.py` ve `tools/py/pkg/helpers.py` dosyalarını içerir. `run`, `Runner` ve `slug` sembolleri ile Python tabanlı araçları sunar."
+      }
+    }
+  ],
+  "purpose": {
+    "en": "This repository is a sample project created as a fixture for RepoMind tests. It is primarily written in TypeScript using `zod`, and includes modules for an HTTP server, router, core configuration, and utility tools.",
+    "tr": "Bu depo, RepoMind testleri için oluşturulmuş örnek bir projedir. Ağırlıklı olarak TypeScript ile yazılmış olup `zod` kütüphanesini kullanır ve HTTP sunucusu, yönlendirici, çekirdek yapılandırma ve yardımcı araçlar gibi modüller içerir.",
+    "sources": [
+      "README.md",
+      "package.json",
+      "src/index.ts"
+    ]
+  },
+  "highlights": [
+    {
+      "en": "The application entry point `src/index.ts` brings together the core, server, and utility modules.",
+      "tr": "Uygulama giriş noktası olan `src/index.ts`, çekirdek, sunucu ve yardımcı modülleri bir araya getirir.",
+      "sources": [
+        "src/index.ts",
+        "src/types.ts"
+      ]
+    },
+    {
+      "en": "HTTP requests are handled via `src/server/http.ts` and routed by `src/router/index.ts`.",
+      "tr": "HTTP istekleri `src/server/http.ts` üzerinden karşılanır ve `src/router/index.ts` tarafından yönlendirilir.",
+      "sources": [
+        "src/server/http.ts",
+        "src/router/index.ts"
+      ]
+    },
+    {
+      "en": "Configuration, environment variables, and logging are centralized in `src/core/config.ts`, `src/core/env.ts`, and `src/core/logger.ts`.",
+      "tr": "Yapılandırma, ortam değişkenleri ve günlükleme işlemleri `src/core/config.ts`, `src/core/env.ts` ve `src/core/logger.ts` dosyalarında toplanmıştır.",
+      "sources": [
+        "src/core/config.ts",
+        "src/core/env.ts",
+        "src/core/logger.ts"
+      ]
+    },
+    {
+      "en": "Alongside the main TypeScript codebase, there are Python tools in `tools/py/pkg/core.py` and legacy JavaScript files in `src/legacy/old.js`.",
+      "tr": "Ana TypeScript kod tabanının yanında `tools/py/pkg/core.py` içinde Python araçları ve `src/legacy/old.js` içinde eski JavaScript dosyaları bulunur.",
+      "sources": [
+        "tools/py/pkg/core.py",
+        "src/legacy/old.js"
+      ]
+    }
+  ],
+  "readingOrder": [
+    {
+      "path": "README.md",
+      "reason": {
+        "en": "Read this first to understand the project's purpose and basic context.",
+        "tr": "Projenin amacını ve temel bağlamını görmek için ilk okunması gereken dosyadır."
+      }
+    },
+    {
+      "path": "src/index.ts",
+      "reason": {
+        "en": "Shows the main application entry point and how `main` connects other modules.",
+        "tr": "Uygulamanın ana giriş noktasını ve `main` fonksiyonunun diğer modülleri nasıl bağladığını gösterir."
+      }
+    },
+    {
+      "path": "src/core/config.ts",
+      "reason": {
+        "en": "Explains how application configuration is parsed with `parseConfig`.",
+        "tr": "Uygulama yapılandırmasının `parseConfig` ile nasıl ayrıştırıldığını açıklar."
+      }
+    },
+    {
+      "path": "src/server/http.ts",
+      "reason": {
+        "en": "Shows how the HTTP server is created with `createServer` and how it uses the router.",
+        "tr": "HTTP sunucusunun `createServer` ile nasıl oluşturulduğunu ve yönlendiriciyi nasıl kullandığını gösterir."
+      }
+    },
+    {
+      "path": "src/router/index.ts",
+      "reason": {
+        "en": "Defines how incoming requests are routed via `route` and `router`.",
+        "tr": "Gelen isteklerin `route` ve `router` sembolleri üzerinden nasıl yönlendirildiğini tanımlar."
+      }
+    },
+    {
+      "path": "tests/index.test.ts",
+      "reason": {
+        "en": "Can be inspected to see how the root module is tested.",
+        "tr": "Ana modülün nasıl test edildiğini görmek için incelenebilir."
+      }
+    }
+  ]
+}

@@ -12,6 +12,8 @@ export interface ModuleDraft {
   name: { tr: string; en: string };
   pathPatterns: string[];
   files: string[];
+  /** "tests": the test-files module; "other": the merge bucket for unconnected small folders. */
+  kind: "code" | "tests" | "other";
 }
 
 const TEST_DIRS = new Set(["test", "tests", "__tests__", "spec", "specs", "e2e", "testing"]);
@@ -111,7 +113,8 @@ export function groupByFolders(codeFiles: string[], edges: [from: string, to: st
       let slug = slugify(c.key);
       for (let n = 2; used.has(slug); n++) slug = `${slugify(c.key)}-${n}`;
       used.add(slug);
-      return { slug, name: c.label, pathPatterns: [...new Set(c.patterns)].sort(cmp), files: [...c.files].sort(cmp) };
+      const kind = c.key === "~tests" ? "tests" : c.key === "~other" ? "other" : "code";
+      return { slug, name: c.label, pathPatterns: [...new Set(c.patterns)].sort(cmp), files: [...c.files].sort(cmp), kind };
     });
 }
 

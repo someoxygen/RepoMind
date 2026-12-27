@@ -35,6 +35,17 @@ pnpm job:retry <snapshotId> [--from downloading]      # requeue a failed job; ke
 
 Resubmitting a repository whose snapshot failed requeues it (it resumes where it stopped and keeps its embeddings), unless the failure was about the repository itself (too large, too many files, not found).
 
+### Summary and architecture
+
+The analyzing step reads the technologies, entry points, languages and license from the manifests (`package.json`, `pyproject.toml`, `setup.cfg`, `requirements*.txt`, LICENSE), groups code files into 5-15 folder modules and builds the module graph from the resolved imports (type-only imports are marked). With `LLM_PROVIDER=gemini` the analyze chain (`gemini-4-hydrogen`, then `gemini-3.5-flash-lite`) names and describes the modules in Turkish and English and writes the summary and a reading order; every file path in its output is checked against the snapshot. The Summary tab shows the result with links to the source lines; the Architecture tab shows the diagram (React Flow + dagre) or an accessible list view (default on mobile).
+
+```bash
+pnpm analysis:rerun <snapshotId>                    # queue only the analyzing step (no embeddings)
+LLM_PROVIDER=gemini pnpm worker --until-idle        # run it; at most 2 LLM calls, a failed run keeps the previous analysis
+pnpm analysis:facts <snapshotId>                    # recompute only the deterministic facts (no LLM)
+pnpm verify:architecture                            # every module edge traced to import lines; 20 imports compared with GitHub
+```
+
 ### Ask questions
 
 Open a ready snapshot (`/en/snapshots/<id>`) and use the Ask tab. With the fake profile the answer is a labelled placeholder that cites real chunks, so the whole flow works offline. For real answers set `LLM_PROVIDER=gemini` with `GEMINI_API_KEY` and `LIVE_ASK_ENABLED=true` in `.env` (live it stays `false` until the Vercel country header is verified). Questions go to Google's free Gemini API, which may use them to improve its products; the app shows this notice on every page. Locally `REGION_CHECK=off`; in production the EEA, Switzerland, the UK and unknown countries only get saved answers.
@@ -83,7 +94,7 @@ pnpm test:integration  # needs the database (uses repomind_test)
 pnpm build
 pnpm build:trace     # after build: files deployed with the server functions; fails on .env, tests, docs, screenshots
 pnpm test:e2e        # after build; screenshots go to test-results/screenshots
-pnpm test:e2e:screenshots stage-3b   # rewrite the approved screenshots of one stage (stage-1|stage-2|stage-3b|all)
+pnpm test:e2e:screenshots stage-3b   # rewrite the approved screenshots of one stage (stage-1|stage-2|stage-3b|stage-4|all)
 ```
 
 ## Profiles

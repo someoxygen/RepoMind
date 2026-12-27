@@ -9,6 +9,7 @@ import type { Logger } from "@/infrastructure/logger";
 import { type ContextChunk, type ContextOptions, DEFAULT_CONTEXT, QueryQuotaError, detectQueryLang, embedQuery, searchSnapshot } from "@/modules/search";
 import { CitationParser, stripMarkers } from "./citations";
 import { expandQuery } from "./expand";
+import { getRepoSummaryForPrompt } from "@/modules/architecture";
 import { classifyFile } from "@/modules/indexing";
 import { ANSWER_PROMPT_VERSION, type PromptSource, answerSystem, answerUserMessage } from "./prompts/answer.v1";
 import { ANSWER_V2_VERSION, type SourceKind, answerSystemV2, answerUserMessageV2 } from "./prompts/answer.v2";
@@ -21,7 +22,7 @@ export const CURRENT_ANSWER_PROMPT: AnswerPromptVersion = ANSWER_V2_VERSION;
 /** Plan §9.3: at most 6 turns and 4K tokens of history reach the prompt. */
 export const HISTORY_MAX_TURNS = 6;
 export const HISTORY_MAX_TOKENS = 4_000;
-/** Overview questions: README share of the context budget (repo summary arrives in Stage 4). */
+/** Overview questions: README share of the context budget (the repo summary goes into the layout block). */
 const README_BUDGET = 3_000;
 
 export interface AnswerDeps {
@@ -121,7 +122,18 @@ async function readmeChunks(db: Database, snapshotId: string): Promise<ContextCh
   return out;
 }
 
-/** Top-level module list from paths (the Stage 4 summary will replace it). */
+/**
+ * Overview context (not citable): the Stage 4 repo analysis summary when there
+ * is one, then the top-level folder layout. The README stays a citable source.
+ */
+async function overviewLayout(db: Database, snapshotId: string, lang: "tr" | "en"): Promise<string> {
+  const summary = await getRepoSummaryForPrompt(db, snapshotId, lang);
+  const layout = await repoLayout(db, snapshotId);
+  if (!summary) return layout;
+  return ["Automated repository analysis (generated earlier from this snapshot; not a source, cite the <source> blocks):", summary.text, "", "Folders:", layout].join("\n");
+}
+
+/** Top-level folder list from paths. */
 async function repoLayout(db: Database, snapshotId: string): Promise<string> {
   const rows = await db.execute<{ dir: string; kind: string | null; n: number }>(sql`
     SELECT CASE WHEN array_length(string_to_array(path, '/'), 1) <= 1 THEN '(root)'
@@ -189,7 +201,7 @@ export async function* answerQuestion(deps: AnswerDeps, input: AnswerInput, trac
   }
 
   const readme = overview ? await readmeChunks(db, input.snapshot.id) : [];
-  const layout = overview ? await repoLayout(db, input.snapshot.id) : undefined;
+  const layout = overview ? await overviewLayout(db, input.snapshot.id, lang) : undefined;
   const ctxOpts: ContextOptions = { ...DEFAULT_CONTEXT, ...deps.context };
   const readmeTokens = readme.reduce((n, c) => n + c.tokens, 0);
   const result = await searchSnapshot(db, input.snapshot.id, { text: searchText, vector, extraTerms }, { mode: "hybrid_priority", context: { ...ctxOpts, budgetTokens: ctxOpts.budgetTokens - readmeTokens } });

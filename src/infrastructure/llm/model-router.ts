@@ -60,6 +60,11 @@ export interface RouterConfig {
   firstTextTimeoutMs: Record<string, number>;
   /** Hard cap on the whole stream after the first chunk. */
   streamTimeoutMs: number;
+  /**
+   * Per-task overrides (Stage 4): repo analysis runs in the worker, may wait
+   * ~2 min for Hydrogen's first text and writes a long JSON answer.
+   */
+  taskOverrides?: Partial<Record<LlmTask, { firstTextTimeoutMs?: Record<string, number>; streamTimeoutMs?: number; maxOutputTokens?: Record<string, number> }>>;
   thinking: Partial<Record<LlmTask, Record<string, ThinkingLevel>>>;
   defaultMaxOutputTokens: number;
   /** Overrides per model (Gemini counts thinking tokens against this limit). */
@@ -164,7 +169,8 @@ export class ModelRouter {
       const now = this.now();
       const left = ctx.deadlineAt ? ctx.deadlineAt.getTime() - now.getTime() : Infinity;
       if (left < MIN_ATTEMPT_MS) throw new RouterError("DEADLINE", { skipped });
-      const maxOutputTokens = req.maxOutputTokens ?? this.config.maxOutputTokensByModel?.[model] ?? this.config.defaultMaxOutputTokens;
+      const over = this.config.taskOverrides?.[task];
+      const maxOutputTokens = req.maxOutputTokens ?? over?.maxOutputTokens?.[model] ?? this.config.maxOutputTokensByModel?.[model] ?? this.config.defaultMaxOutputTokens;
       const estimate = inputEstimate + maxOutputTokens;
       const avail = await checkModel(db, provider.id, model, now);
       if (!avail.ok) {
@@ -190,7 +196,8 @@ export class ModelRouter {
       ctx.signal?.addEventListener("abort", onAbort, { once: true });
       let timedOut = false;
       let cutByDeadline = false;
-      const modelFirst = this.config.firstTextTimeoutMs[model] ?? 60_000;
+      const modelFirst = over?.firstTextTimeoutMs?.[model] ?? this.config.firstTextTimeoutMs[model] ?? 60_000;
+      const streamCap = over?.streamTimeoutMs ?? this.config.streamTimeoutMs;
       const firstTimer = setTimeout(() => {
         timedOut = true;
         cutByDeadline = left < modelFirst;
@@ -211,7 +218,7 @@ export class ModelRouter {
               streamTimer = setTimeout(() => {
                 timedOut = true;
                 controller.abort();
-              }, Math.max(0, Math.min(this.config.streamTimeoutMs, leftNow)));
+              }, Math.max(0, Math.min(streamCap, leftNow)));
             }
             yield { type: "text", text: ev.text };
           } else {

@@ -24,6 +24,9 @@ export function buildRouter(config: Env, db: Database, provider: LlmProvider, ov
     taskShares: { analyze: { [H]: config.QUOTA_GEMINI_4_HYDROGEN_SHARE_ANALYZE } },
     firstTextTimeoutMs: config.LLM_FIRST_TEXT_TIMEOUT_MS,
     streamTimeoutMs: config.LLM_STREAM_TIMEOUT_MS,
+    taskOverrides: {
+      analyze: { firstTextTimeoutMs: config.LLM_FIRST_TEXT_TIMEOUT_ANALYZE_MS, streamTimeoutMs: config.LLM_STREAM_TIMEOUT_ANALYZE_MS, maxOutputTokens: config.LLM_MAX_OUTPUT_TOKENS_ANALYZE },
+    },
     thinking: { answer: config.LLM_THINKING_ANSWER, analyze: config.LLM_THINKING_ANALYZE },
     defaultMaxOutputTokens: config.LLM_MAX_OUTPUT_TOKENS,
     maxOutputTokensByModel: config.LLM_MAX_OUTPUT_TOKENS_BY_MODEL,

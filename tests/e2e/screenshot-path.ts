@@ -9,7 +9,7 @@
  *
  * UPDATE_STAGE1_SCREENSHOTS=1 is still accepted for stage-1.
  */
-export type ScreenshotStage = "stage-1" | "stage-2" | "stage-3b";
+export type ScreenshotStage = "stage-1" | "stage-2" | "stage-3b" | "stage-4";
 
 export function shouldUpdate(stage: ScreenshotStage, env: NodeJS.ProcessEnv = process.env): boolean {
   if (stage === "stage-1" && env.UPDATE_STAGE1_SCREENSHOTS) return true;

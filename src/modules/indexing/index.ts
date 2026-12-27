@@ -5,6 +5,7 @@ export type { JobOutcome, StageContext, StageRunner, StageRunners } from "./pipe
 export { PermanentIndexError, QuotaDeferredError, PERMANENT_ERROR_CODES, isResubmittable } from "./errors";
 export { fakeStageRunners } from "./fake-stages";
 export { realStageRunners, ANALYSIS_VERSION, MAX_EMBEDDING_INPUT_CHARS, type StageDeps } from "./stages";
+export { prepareAnalysis, analyzeSnapshot, refreshFacts, ANALYSIS_HEARTBEAT_MS } from "./analyze-stage";
 export { readArchive, type ArchiveLimits, type ArchiveResult, type ExtractedFile } from "./archive/read-archive";
 export { classifyPath, classifyContent, safeRelativePath, detectLanguage, isCodeLanguage, SKIP_REASONS, type SkipReason } from "./filter";
 export { decodeText, countLines, sliceLines } from "./text";

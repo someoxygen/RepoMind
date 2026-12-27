@@ -109,6 +109,11 @@ const baseSchema = z.object({
   LLM_STREAM_TIMEOUT_MS: int(45_000),
   LLM_THINKING_ANSWER: csvMap("", z.enum(["minimal", "low", "medium", "high", "xhigh"])),
   LLM_THINKING_ANALYZE: csvMap("gemini-4-hydrogen=low", z.enum(["minimal", "low", "medium", "high", "xhigh"])),
+  /** Repo analysis (worker only): Hydrogen needed ~107-135 s to first text on the free tier. */
+  LLM_FIRST_TEXT_TIMEOUT_ANALYZE_MS: csvMap("gemini-4-hydrogen=240000,gemini-3.5-flash-lite=90000", z.coerce.number().int().positive()),
+  LLM_STREAM_TIMEOUT_ANALYZE_MS: int(240_000),
+  /** Includes thinking tokens on Gemini. */
+  LLM_MAX_OUTPUT_TOKENS_ANALYZE: csvMap("gemini-4-hydrogen=16000,gemini-3.5-flash-lite=12000", z.coerce.number().int().positive()),
   /** Whole ask request (search + every model attempt + stream) must end inside the route's 60 s maxDuration. */
   ASK_DEADLINE_MS: int(55_000),
   /** Query expansion with LLM_CHAIN_EXPAND before search: off | tr (non-English questions only) | all. */

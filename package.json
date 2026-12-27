@@ -45,7 +45,12 @@
     "eval:vector": "tsx --env-file-if-exists=.env scripts/vector-eval.ts",
     "interrupt:demo": "tsx --env-file-if-exists=.env scripts/interrupt-demo.ts",
     "eval:answers": "tsx --env-file-if-exists=.env scripts/answer-eval.ts",
-    "build:trace": "tsx scripts/trace-report.ts"
+    "build:trace": "tsx scripts/trace-report.ts",
+    "analysis:preview": "tsx --env-file-if-exists=.env scripts/analysis-preview.ts",
+    "analysis:facts": "tsx --env-file-if-exists=.env scripts/refresh-facts.ts",
+    "verify:architecture": "tsx --env-file-if-exists=.env scripts/verify-architecture.ts",
+    "analysis:report": "tsx --env-file-if-exists=.env scripts/analysis-report.ts",
+    "screenshots:demo": "tsx scripts/demo-screenshots.ts"
   },
   "dependencies": {
     "@dagrejs/dagre": "3.1.5",

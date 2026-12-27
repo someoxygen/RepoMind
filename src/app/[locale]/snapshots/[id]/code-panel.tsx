@@ -68,7 +68,7 @@ export function CodePanel({ snapshotId, path, lines, onClose }: { snapshotId: st
             {t("openOnGithub")}
           </a>
         )}
-        <button ref={closeButton} type="button" onClick={onClose} className="shrink-0 rounded p-1.5 hover:bg-surface-raised" aria-label={t("close")}>
+        <button ref={closeButton} type="button" onClick={onClose} className="shrink-0 rounded p-1.5 hover:bg-surface-raised" aria-label={t("close")} data-testid="code-panel-close">
           <CloseIcon />
         </button>
       </header>

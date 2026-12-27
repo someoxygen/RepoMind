@@ -89,6 +89,7 @@ function directiveStep(request: LlmRequest): FakeStep {
 }
 
 function defaultReply(request: LlmRequest): string {
+  if (request.responseSchema && "readingOrder" in ((request.responseSchema.properties as object | undefined) ?? {})) return fakeAnalysis(request);
   if (request.responseSchema) return JSON.stringify({ terms: [] });
   const prompt = `${request.system}\n${request.messages.map((m) => m.content).join("\n")}`;
   const ids = [...new Set([...prompt.matchAll(/<source id="(c\d+)"/g)].map((m) => m[1]!))].slice(0, 2);
@@ -107,5 +108,26 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
       },
       { once: true },
     );
+  });
+}
+
+/**
+ * Repo analysis placeholder (Stage 4): valid JSON built from the prompt's
+ * <module slug> blocks and listed files, labelled [fake], so the analysis
+ * flow and the Summary/Architecture tabs work offline.
+ */
+function fakeAnalysis(request: LlmRequest): string {
+  const user = request.messages.filter((m) => m.role === "user")[0]?.content ?? "";
+  const slugs = [...user.matchAll(/<module slug="([^"]+)"/g)].map((m) => m[1]!);
+  const files = [...user.matchAll(/^ {2}- (\S+)$/gm)].map((m) => m[1]!);
+  const readme = /<readme path="([^"]+)"/.exec(user)?.[1];
+  const first = readme ?? files[0] ?? "README.md";
+  const src = (p: string) => [p];
+  return JSON.stringify({
+    purpose: { tr: "[fake] Bu özet sahte LLM sağlayıcısından gelir.", en: "[fake] This summary comes from the fake LLM provider.", sources: src(first) },
+    highlights: files.slice(0, 2).map((p) => ({ tr: `[fake] \`${p}\` dosyası listelendi.`, en: `[fake] \`${p}\` is listed.`, sources: src(p) })),
+    readingOrder: files.slice(0, 4).map((p) => ({ path: p, reason: { tr: "[fake] Listede ilk dosyalardan.", en: "[fake] One of the first listed files." } })),
+    modules: slugs.map((slug) => ({ slug, name: { tr: `[fake] ${slug}`, en: `[fake] ${slug}` }, description: { tr: "[fake] Sahte açıklama.", en: "[fake] Placeholder description." } })),
+    moves: [],
   });
 }

@@ -8,7 +8,7 @@ import { FakeRepositorySource } from "@/infrastructure/github";
 import { FakeLlmProvider, LlmError } from "@/infrastructure/llm";
 import { silentLogger } from "@/infrastructure/logger";
 import { type AnswerPromptVersion, type AnswerTrace, answerQuestion, buildRouter, getAnswerSnapshot } from "@/modules/answer";
-import { type StageDeps, claimJob, enqueueSnapshot, indexVersion, realStageRunners, runJob } from "@/modules/indexing";
+import { type StageDeps, claimJob, enqueueSnapshot, indexVersion, realStageRunners, requeueAnalysis, runJob } from "@/modules/indexing";
 import { INJECTION_MARKERS, INJECTION_NAME, INJECTION_OWNER, INJECTION_SHA, injectionArchive } from "../../scripts/lib/injection-repo";
 import { openTestDb, resetDb } from "./helpers";
 import { TEST_DATABASE_URL } from "./test-db";
@@ -170,6 +170,22 @@ describe("answer pipeline (fake LLM)", () => {
     expect(r.trace!.sources[0]!.path).toBe("README.md");
     expect(r.trace!.user).toContain("<repo_layout>");
     expect(r.trace!.user).toMatch(/src: 2 files/);
+  });
+
+  it("overview questions get the Stage 4 summary (not citable) and keep the README as a source; code questions do not", async () => {
+    const lease = async () => {
+      await db.execute(sql`UPDATE index_jobs SET run_after = now()`);
+      return (await claimJob(db, "answer-test"))!;
+    };
+    const d: StageDeps = { db, repositories: new FakeRepositorySource(), embeddings, log: silentLogger, indexVersion: indexVersion(embeddings), embeddingBatchSize: 16, neuronsPerDay: null, limits: { maxArchiveBytes: 1, maxUnpackedBytes: 1, maxFiles: 1, maxFileBytes: 1, maxStoredTextBytes: 1 }, analysisRouter: buildRouter(config, db, new FakeLlmProvider()) };
+    expect(await requeueAnalysis(db, snapshotId)).not.toBeNull();
+    expect(await runJob(db, await lease(), realStageRunners(d), silentLogger)).toBe("ready");
+
+    const r = await ask(new FakeLlmProvider(), "What does this project do? Give an overview.");
+    expect(r.trace!.sources[0]!.path).toBe("README.md");
+    expect(r.trace!.user).toMatch(/<repo_layout>\nAutomated repository analysis[\s\S]*Purpose: \[fake\] This summary comes from the fake LLM provider\.[\s\S]*Folders:/);
+    const code = await ask(new FakeLlmProvider(), "How is the retry delay computed?");
+    expect(code.trace!.user).not.toContain("Automated repository analysis");
   });
 
   it("follow-up questions are searched with the previous question; history is untrusted", async () => {

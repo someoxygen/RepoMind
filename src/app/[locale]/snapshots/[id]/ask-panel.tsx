@@ -69,7 +69,18 @@ function historyFor(turns: readonly Turn[]): AskHistoryItem[] {
     ]);
 }
 
-export function AskPanel({ snapshotId, onOpenCitation }: { snapshotId: string; onOpenCitation: (c: Citation) => void }) {
+export function AskPanel({
+  snapshotId,
+  onOpenCitation,
+  pending,
+  onPendingSent,
+}: {
+  snapshotId: string;
+  onOpenCitation: (c: Citation) => void;
+  /** A prepared question (Architecture tab, "Explain this module"), sent once. */
+  pending?: { id: string; question: string } | null;
+  onPendingSent?: () => void;
+}) {
   const t = useTranslations("ask");
   const locale = useLocale();
   // History lives in this tab only (plan §9.3). The panel renders only on the client (after the status fetch).
@@ -135,6 +146,14 @@ export function AskPanel({ snapshotId, onOpenCitation }: { snapshotId: string; o
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "nearest" });
   }, [turns.length]);
+
+  const sentPending = useRef<string | null>(null);
+  useEffect(() => {
+    if (!pending || busy || sentPending.current === pending.id) return;
+    sentPending.current = pending.id;
+    onPendingSent?.();
+    void run(pending.question);
+  }, [pending, busy, run, onPendingSent]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
