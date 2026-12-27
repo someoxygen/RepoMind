@@ -1,0 +1,80 @@
+import { and, desc, eq, sql } from "drizzle-orm";
+import { type Database, repositories, snapshots } from "@/infrastructure/db";
+import type { EmbeddingProvider } from "@/infrastructure/embeddings";
+import { GitHubRateLimitError, RepositoryNotFoundError, type RepositorySource } from "@/infrastructure/github";
+import { enqueueSnapshot, indexVersion } from "@/modules/indexing";
+import { NEW_INDEX_LIMITS, REPO_SUBMIT_LIMITS, hitRateLimit } from "@/modules/usage";
+import { parseGitHubUrl } from "@/contracts/github-url";
+import { DEMO_REPOSITORIES } from "./demo-repos";
+
+export type SubmitResult =
+  | { ok: true; snapshotId: string; reused: boolean }
+  | { ok: false; code: "INVALID_URL" | "INDEXING_DISABLED" | "RATE_LIMITED" | "REPO_NOT_FOUND" | "UPSTREAM_UNAVAILABLE"; retryAfterSeconds?: number };
+
+export interface SubmitDeps {
+  db: Database;
+  repositories: RepositorySource;
+  embeddings: EmbeddingProvider;
+  indexingEnabled: boolean;
+}
+
+/**
+ * Plan §7 steps 1-3: validate the URL, rate-limit before any GitHub request,
+ * pin the default branch to a commit, then reuse or enqueue the snapshot.
+ * With indexing disabled (live site) GitHub is never contacted: only
+ * published demo repositories are matched by owner/name.
+ */
+export async function submitRepository(deps: SubmitDeps, url: string, ipHash: string): Promise<SubmitResult> {
+  const ref = parseGitHubUrl(url);
+  if (!ref) return { ok: false, code: "INVALID_URL" };
+
+  const limit = await hitRateLimit(deps.db, ipHash, "repo_submit", REPO_SUBMIT_LIMITS);
+  if (!limit.allowed) return { ok: false, code: "RATE_LIMITED", retryAfterSeconds: limit.retryAfterSeconds };
+
+  if (!deps.indexingEnabled) {
+    const isDemo = DEMO_REPOSITORIES.some((d) => d.owner.toLowerCase() === ref.owner.toLowerCase() && d.name.toLowerCase() === ref.name.toLowerCase());
+    const ready = isDemo ? await latestReady(deps.db, ref.owner, ref.name) : null;
+    return ready ? { ok: true, snapshotId: ready, reused: true } : { ok: false, code: "INDEXING_DISABLED" };
+  }
+
+  let meta;
+  try {
+    meta = await deps.repositories.getMetadata(ref.owner, ref.name);
+  } catch (error) {
+    if (error instanceof RepositoryNotFoundError) return { ok: false, code: "REPO_NOT_FOUND" };
+    if (error instanceof GitHubRateLimitError) {
+      const retry = error.resetAt ? Math.max(1, Math.ceil((error.resetAt.getTime() - Date.now()) / 1000)) : 60;
+      return { ok: false, code: "UPSTREAM_UNAVAILABLE", retryAfterSeconds: retry };
+    }
+    throw error;
+  }
+  const version = indexVersion(deps.embeddings);
+
+  const [existing] = await deps.db
+    .select({ id: snapshots.id })
+    .from(snapshots)
+    .innerJoin(repositories, eq(repositories.id, snapshots.repositoryId))
+    .where(and(sql`lower(${repositories.owner}) = lower(${meta.owner})`, sql`lower(${repositories.name}) = lower(${meta.name})`, eq(snapshots.commitSha, meta.commitSha), eq(snapshots.indexVersion, version)));
+  if (existing) {
+    await deps.db.update(snapshots).set({ lastUsedAt: sql`now()` }).where(eq(snapshots.id, existing.id));
+    return { ok: true, snapshotId: existing.id, reused: true };
+  }
+
+  const indexLimit = await hitRateLimit(deps.db, ipHash, "index", NEW_INDEX_LIMITS);
+  if (!indexLimit.allowed) return { ok: false, code: "RATE_LIMITED", retryAfterSeconds: indexLimit.retryAfterSeconds };
+
+  const isDemo = DEMO_REPOSITORIES.some((d) => d.owner.toLowerCase() === meta.owner.toLowerCase() && d.name.toLowerCase() === meta.name.toLowerCase());
+  const { snapshotId } = await enqueueSnapshot(deps.db, { owner: meta.owner, name: meta.name, description: meta.description, commitSha: meta.commitSha, indexVersion: version, isDemo });
+  return { ok: true, snapshotId, reused: false };
+}
+
+async function latestReady(db: Database, owner: string, name: string): Promise<string | null> {
+  const [row] = await db
+    .select({ id: snapshots.id })
+    .from(snapshots)
+    .innerJoin(repositories, eq(repositories.id, snapshots.repositoryId))
+    .where(and(sql`lower(${repositories.owner}) = lower(${owner})`, sql`lower(${repositories.name}) = lower(${name})`, eq(snapshots.status, "ready")))
+    .orderBy(desc(snapshots.readyAt))
+    .limit(1);
+  return row?.id ?? null;
+}

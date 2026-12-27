@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseGitHubUrl } from "@/modules/repository";
+import { parseGitHubUrl } from "@/contracts/github-url";
 
 describe("parseGitHubUrl", () => {
   it.each([

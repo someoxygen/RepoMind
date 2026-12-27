@@ -146,8 +146,9 @@ export function classifyContent(text: string, sizeBytes: number): SkipReason | n
  */
 export function safeRelativePath(raw: string): string | null {
   if (raw.length === 0 || raw.length > 1_000 || raw.includes("\\")) return null;
-  // Control characters (incl. NUL) and U+FFFD (undecodable UTF-8 bytes in the header).
-  if (/[\u0000-\u001f\u007f\ufffd]/.test(raw)) return null;
+  // Control characters (incl. NUL), U+FFFD (undecodable UTF-8 bytes in the header)
+  // and bidi controls, which could make a path shown in the UI read differently.
+  if (/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069\ufffd]/.test(raw)) return null;
   if (raw.startsWith("/") || /^[A-Za-z]:/.test(raw)) return null;
   const segments = raw.split("/");
   if (segments.some((s) => s === "" || s === "." || s === "..")) return null;

@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import type { Database, IndexStage, JobStatus, SnapshotStatus } from "@/infrastructure/db";
 import { indexJobs, repositories, snapshots } from "@/infrastructure/db";
+import { type SnapshotStatsView, snapshotStatsView } from "@/contracts/snapshots";
 
 export interface SnapshotStatusView {
   id: string;
@@ -12,7 +13,26 @@ export interface SnapshotStatusView {
   isFake: boolean;
   createdAt: string;
   readyAt: string | null;
-  job: { status: JobStatus; stage: IndexStage | null; progress: number; attempts: number; errorCode: string | null } | null;
+  job: {
+    status: JobStatus;
+    stage: IndexStage | null;
+    progress: number;
+    progressDetail: { done: number; total: number | null; unit: "bytes" | "files" | "chunks" | "modules" } | null;
+    attempts: number;
+    errorCode: string | null;
+    runAfter: string;
+  } | null;
+  stats: SnapshotStatsView;
+}
+
+/** Only whitelisted, content-free stats leave the server; malformed parts are dropped. */
+function publicStats(raw: Record<string, unknown>): SnapshotStatsView {
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(snapshotStatsView.shape) as (keyof SnapshotStatsView)[]) {
+    const field = snapshotStatsView.shape[key].safeParse(raw[key]);
+    if (field.success && field.data !== undefined) out[key] = field.data;
+  }
+  return out as SnapshotStatsView;
 }
 
 export async function getSnapshotStatus(db: Database, snapshotId: string): Promise<SnapshotStatusView | null> {
@@ -40,8 +60,10 @@ export async function getSnapshotStatus(db: Database, snapshotId: string): Promi
       status: indexJobs.status,
       stage: indexJobs.stage,
       progress: indexJobs.progress,
+      progressDetail: indexJobs.progressDetail,
       attempts: indexJobs.attempts,
       errorCode: indexJobs.errorCode,
+      runAfter: indexJobs.runAfter,
     })
     .from(indexJobs)
     .where(eq(indexJobs.snapshotId, snapshotId))
@@ -58,6 +80,7 @@ export async function getSnapshotStatus(db: Database, snapshotId: string): Promi
     isFake: row.stats["fake"] === true,
     createdAt: row.createdAt.toISOString(),
     readyAt: row.readyAt?.toISOString() ?? null,
-    job: job ?? null,
+    job: job ? { ...job, progressDetail: job.progressDetail ?? null, runAfter: job.runAfter.toISOString() } : null,
+    stats: publicStats(row.stats),
   };
 }

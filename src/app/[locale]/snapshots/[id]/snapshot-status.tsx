@@ -2,7 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { INDEX_STAGES, type SnapshotStatusResponse, snapshotStatusResponse } from "@/contracts/snapshots";
+import { INDEX_ERROR_CODES, INDEX_STAGES, SKIP_REASON_KEYS, type SnapshotStatusResponse, snapshotStatusResponse } from "@/contracts/snapshots";
 import { AlertIcon, CheckIcon, CircleIcon, SpinnerIcon } from "@/components/icons";
 
 const POLL_MS = 2_000; // spec §5: poll every 2 seconds, no WebSocket
@@ -125,8 +125,19 @@ function StatusView({ data, pollError }: { data: SnapshotStatusResponse; pollErr
           >
             <div className="h-full bg-accent transition-[width]" style={{ width: `${data.job.progress}%` }} />
           </div>
-          <p className="text-sm text-muted">{t(`stages.${data.job.stage ?? "queued"}`)} · {format.number(data.job.progress / 100, { style: "percent" })}</p>
+          <p className="text-sm text-muted" data-testid="progress-text">
+            {t(`stages.${data.job.stage ?? "queued"}`)} · {format.number(data.job.progress / 100, { style: "percent" })}
+            {data.job.progressDetail && <> · <ProgressDetail detail={data.job.progressDetail} /></>}
+          </p>
         </div>
+      )}
+
+      {!ready && !failed && data.job?.status === "queued" && data.job.errorCode && (
+        <p className="rounded-md border border-warning px-3 py-2 text-sm" data-testid="job-waiting">
+          {data.job.errorCode === "EMBEDDING_QUOTA"
+            ? t("deferred", { time: formatTime(data.job.runAfter) })
+            : t("retrying", { code: data.job.errorCode, time: formatTime(data.job.runAfter) })}
+        </p>
       )}
 
       <div role="status" aria-live="polite">
@@ -139,13 +150,102 @@ function StatusView({ data, pollError }: { data: SnapshotStatusResponse; pollErr
         {failed && (
           <p className="inline-flex items-center gap-2 font-medium text-danger">
             <AlertIcon />
-            {t("failedMessage", { code: data.errorCode ?? "UNKNOWN" })}
+            {t("failedMessage", { reason: t(`errors.${knownError(data.errorCode)}`) })}
           </p>
         )}
         {pollError && <p className="text-sm text-warning">{t("pollError")}</p>}
       </div>
+
+      {!data.isFake && <StatsView data={data} />}
     </section>
   );
+
+  function formatTime(iso: string) {
+    return format.dateTime(new Date(iso), { dateStyle: "medium", timeStyle: "short", timeZone: browserTimeZone() });
+  }
+}
+
+function knownError(code: string | null): (typeof INDEX_ERROR_CODES)[number] {
+  return (INDEX_ERROR_CODES as readonly string[]).includes(code ?? "") ? (code as (typeof INDEX_ERROR_CODES)[number]) : "UNKNOWN";
+}
+
+function ProgressDetail({ detail }: { detail: NonNullable<NonNullable<SnapshotStatusResponse["job"]>["progressDetail"]> }) {
+  const t = useTranslations("snapshot");
+  const format = useFormatter();
+  if (detail.unit === "bytes") return <>{t("progressDetail.bytes", { done: formatBytes(detail.done, format.number) })}</>;
+  return <>{t(`progressDetail.${detail.unit}`, { done: format.number(detail.done), total: format.number(detail.total ?? detail.done) })}</>;
+}
+
+function StatsView({ data }: { data: SnapshotStatusResponse }) {
+  const t = useTranslations("snapshot");
+  const format = useFormatter();
+  const s = data.stats;
+  const skipped = SKIP_REASON_KEYS.flatMap((reason) => {
+    const n = s.skipped?.[reason] ?? 0;
+    return n > 0 ? [{ reason, n, examples: s.skippedExamples?.[reason] ?? [] }] : [];
+  });
+  const skippedTotal = skipped.reduce((sum, x) => sum + x.n, 0);
+  const totalMs = Object.values(s.durationsMs ?? {}).reduce((a, b) => a + (b ?? 0), 0);
+  const rows: [string, string][] = [];
+  if (s.files !== undefined) rows.push([t("statFiles"), format.number(s.files)]);
+  if (s.chunks !== undefined) rows.push([t("statChunks"), format.number(s.chunks)]);
+  if (s.modules !== undefined) rows.push([t("statModules"), format.number(s.modules)]);
+  if (s.embedding) rows.push([t("statEmbeddings"), t("statEmbeddingsValue", { embedded: format.number(s.embedding.embedded), cached: format.number(s.embedding.cached) })]);
+  if (s.imports) rows.push([t("statImports"), t("statImportsValue", { unresolved: format.number(s.imports.unresolved), local: format.number(s.imports.local), rate: format.number(s.imports.unresolvedLocalRate, { style: "percent", maximumFractionDigits: 1 }) })]);
+  if (data.status === "ready" && totalMs > 0) rows.push([t("statDuration"), format.number(totalMs / 1000, { style: "unit", unit: "second", maximumFractionDigits: 1 })]);
+  if (rows.length === 0 && s.skipped === undefined) return null;
+
+  return (
+    <section className="flex flex-col gap-4" data-testid="snapshot-stats">
+      {rows.length > 0 && (
+        <div>
+          <h2 className="mb-2 text-lg font-semibold">{t("resultTitle")}</h2>
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+            {rows.map(([k, v]) => (
+              <div key={k} className="contents">
+                <dt className="text-muted">{k}</dt>
+                <dd className="mb-1 font-medium sm:mb-0">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+      {s.skipped !== undefined && (
+        <div data-testid="skipped-files">
+          <h2 className="mb-2 text-lg font-semibold">{t("skippedTitle", { count: format.number(skippedTotal) })}</h2>
+          {skipped.length === 0 ? (
+            <p className="text-sm text-muted">{t("skippedNone")}</p>
+          ) : (
+            <ul className="flex flex-col gap-1.5 text-sm">
+              {skipped.map(({ reason, n, examples }) => (
+                <li key={reason} data-reason={reason}>
+                  <details>
+                    <summary className="cursor-pointer">
+                      <span className="font-medium">{t(`skipReasons.${reason}`)}</span> <span className="text-muted">· {format.number(n)}</span>
+                    </summary>
+                    {examples.length > 0 && (
+                      <ul aria-label={t("skippedExamples")} className="mt-1 ml-4 list-disc text-muted">
+                        {examples.map((p) => (
+                          <li key={p} className="font-mono text-xs wrap-anywhere" dir="ltr">
+                            {p}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </details>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function formatBytes(bytes: number, number: ReturnType<typeof useFormatter>["number"]): string {
+  if (bytes < 1024 * 1024) return number(bytes / 1024, { style: "unit", unit: "kilobyte", maximumFractionDigits: 0 });
+  return number(bytes / (1024 * 1024), { style: "unit", unit: "megabyte", maximumFractionDigits: 1 });
 }
 
 function StatusSkeleton({ label }: { label: string }) {

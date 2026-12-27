@@ -126,6 +126,16 @@ describe("fixture repository", () => {
 });
 
 describe("helpers", () => {
+  it("UI skip-reason keys match the indexer's", async () => {
+    const { SKIP_REASONS } = await import("@/modules/indexing");
+    const { SKIP_REASON_KEYS } = await import("@/contracts/snapshots");
+    expect([...SKIP_REASON_KEYS].sort()).toEqual([...SKIP_REASONS].sort());
+  });
+  it("UI error codes cover every permanent indexing error", async () => {
+    const { PERMANENT_ERROR_CODES } = await import("@/modules/indexing");
+    const { INDEX_ERROR_CODES } = await import("@/contracts/snapshots");
+    for (const c of PERMANENT_ERROR_CODES) expect(INDEX_ERROR_CODES).toContain(c);
+  });
   it("splitIdentifier handles camelCase, acronyms and snake_case", () => {
     expect(splitIdentifier("parseHTTPResponse_v2")).toEqual(["parse", "http", "response", "v2"]);
     expect(splitIdentifier("get_user_name")).toEqual(["get", "user", "name"]);
@@ -134,5 +144,7 @@ describe("helpers", () => {
     expect(safeRelativePath("a\u0000b.ts")).toBeNull();
     expect(safeRelativePath("C:/x.ts")).toBeNull();
     expect(safeRelativePath("ok/x.ts")).toBe("ok/x.ts");
+    expect(safeRelativePath("src/evil\u202egnp.ts")).toBeNull();
+    expect(safeRelativePath("src/caf\u00e9.ts")).toBe("src/caf\u00e9.ts");
   });
 });

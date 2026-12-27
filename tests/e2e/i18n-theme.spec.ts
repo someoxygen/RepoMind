@@ -107,14 +107,21 @@ test.describe("mobile menu", () => {
   });
 });
 
-test("URL form validates input and explains that indexing is not available yet", async ({ page }) => {
+test("URL form validates input and reports API errors in the page language", async ({ page, consoleErrors }, info) => {
+  // A distinct client IP per test run so the per-IP submit limit does not leak between projects.
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `198.51.100.${(info.workerIndex * 7 + info.repeatEachIndex + info.retry * 3) % 250 + 1}` });
   await page.goto("/en");
   const input = page.getByLabel("GitHub repository URL");
   await input.fill("https://gitlab.com/a/b");
   await page.getByRole("button", { name: "Index repository" }).click();
   await expect(input).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByRole("status").first()).toContainText("https://github.com/owner/repo");
+  // The fake repository source (APP_PROFILE=fake) knows no repositories.
   await input.fill("https://github.com/honojs/hono");
   await page.getByRole("button", { name: "Index repository" }).click();
-  await expect(page.getByRole("status").first()).toContainText("not available yet");
+  await expect(page.getByTestId("submit-status")).toContainText("Repository not found");
+  await expect(page.getByTestId("submit-status").locator("[data-error]")).toHaveAttribute("data-error", "REPO_NOT_FOUND");
+  // Chromium logs the intended 404 response of POST /api/repositories; nothing else may appear.
+  expect(consoleErrors).toEqual(["Failed to load resource: the server responded with a status of 404 (Not Found)"]);
+  consoleErrors.length = 0;
 });

@@ -54,5 +54,5 @@ export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
 
 /** E2E specs share the test database; each DB-using spec starts from empty tables. */
 export async function resetDb(handle: DbHandle): Promise<void> {
-  await handle.db.execute(sql`TRUNCATE repositories, snapshots, index_jobs RESTART IDENTITY CASCADE`);
+  await handle.db.execute(sql`TRUNCATE repositories, snapshots, index_jobs, rate_limits RESTART IDENTITY CASCADE`);
 }
