@@ -3,7 +3,7 @@
 Spec: `PROMPT.md` (Turkish). Plan: `docs/plan.md` (rev. 3, approved; overrides PROMPT.md on models, quota and hosting). Decisions: `docs/decisions/`.
 
 ## Current stage
-Stage 1 (skeleton) done — awaiting approval. Next: Stage 2 (indexing). Real providers (free profile) are not implemented yet; only fakes.
+Stage 2 (indexing) done — awaiting approval. Next: Stage 3 (search + answers). Real providers: GitHub source and Cloudflare embeddings exist; Gemini does not yet (`LLM_PROVIDER=gemini` throws). Real-embedding acceptance runs are pending `CLOUDFLARE_ACCOUNT_ID`. Measurements: `docs/stage-2/README.md`.
 
 ## Key decisions (plan rev. 3, ADR-0006)
 - Three profiles: `APP_PROFILE=fake|free|paid`. Dev/CI default `fake` (no keys, no network). Live default `free`. `paid` (Claude + Voyage, ADR-0002 superseded) is documented only.
@@ -30,11 +30,19 @@ Stage 1 (skeleton) done — awaiting approval. Next: Stage 2 (indexing). Real pr
 ## Commands
 - Setup: `pnpm install`, `cp .env.example .env`, `pnpm db:up` (Postgres on 127.0.0.1:54329), `pnpm db:migrate`
 - Run: `pnpm dev` (web :3000), `pnpm worker`, `pnpm job:fake` (enqueue a labelled fake job)
+- Indexing: `pnpm index:repo <github url>` (then `pnpm worker`), `pnpm index:fixture` (in-process), `pnpm inspect:repo <url>` (dry run, no DB), `pnpm analysis:rerun <snapshotId>`
+- Checks with network/keys: `pnpm embeddings:probe` (real bge-m3 calls, ~100 neurons), `pnpm verify:chunks [n]`, `pnpm interrupt:demo [owner/name]` (test DB), `pnpm fixture:digest`
+- Cleanup: `pnpm db:cleanup [--days 30]` is a dry run; deleting needs `--confirm` (ask the user first)
 - Check: `pnpm lint` (ESLint + boundaries + dependency-cruiser), `pnpm typecheck`, `pnpm test`, `pnpm test:integration`, `pnpm build`, `pnpm test:e2e` (after build; port 3100; writes docs/screenshots/stage-1)
 - Schema change: edit `src/infrastructure/db/schema.ts`, then `pnpm db:generate`; never edit applied migrations.
 
 ## Layout notes
 - `src/contracts`: pure Zod request/response schemas shared by route handlers and client components (no server imports).
 - Tests use database `repomind_test` (created by the test setup); never the dev DB. E2E specs reset tables first.
-- Docker: no host bind mounts (they hang on this Docker Desktop setup); named volumes only.
+- Docker: no host bind mounts (they hang on this Docker Desktop setup); named volumes only. To run something in a Linux container use `docker create` + `docker cp` (set `MSYS_NO_PATHCONV=1` in Git Bash).
+- Providers are chosen independently: `LLM_PROVIDER`, `EMBEDDING_PROVIDER`, `REPOSITORY_SOURCE` (defaults from `APP_PROFILE`).
+- Pure code shared with client components lives in `src/contracts` (e.g. `github-url.ts`); module barrels pull in server code.
+- web-tree-sitter and grammar .wasm files are read from package dirs at runtime and listed in `serverExternalPackages`; never `require.resolve("*.wasm")` (Turbopack turns it into a WASM import).
+- Chunk content = lines start..end joined by "\n", no trailing newline. Paths are byte-exact (no Unicode normalization or case folding).
+- Stage 1 screenshots are only rewritten with `UPDATE_STAGE1_SCREENSHOTS=1`; the E2E run writes Stage 2 screenshots to `docs/screenshots/stage-2`.
 - Next.js 16 docs ship in `node_modules/next/dist/docs` — check them for API changes (e.g. `proxy.ts`, not middleware).

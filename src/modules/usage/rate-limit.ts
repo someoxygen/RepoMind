@@ -8,14 +8,6 @@ export interface RateWindow {
   max: number;
 }
 
-/** Plan §7 step 2. Checked before any GitHub request. */
-export const REPO_SUBMIT_LIMITS: RateWindow[] = [
-  { window: "minute", max: 5 },
-  { window: "day", max: 20 },
-];
-/** New indexing jobs per IP per day (returning a ready snapshot does not count). */
-export const NEW_INDEX_LIMITS: RateWindow[] = [{ window: "day", max: 3 }];
-
 const DEV_SECRET = "repomind-dev-only-ip-hash-secret-not-for-production";
 
 /** HMAC of the client IP; the raw IP is never stored (spec §12). Production requires IP_HASH_SECRET (env check). */

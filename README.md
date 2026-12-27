@@ -4,7 +4,7 @@
 
 RepoMind indexes a public GitHub repository, draws its architecture from real imports and answers questions with file and line citations. Portfolio project; not affiliated with GitHub or GitHub Next's Repo Mind.
 
-**Status: Stage 1 (skeleton).** The web app, worker, database, i18n (TR/EN), theming and CI are in place. Indexing, search and answers arrive in later stages; see [`docs/plan.md`](docs/plan.md).
+**Status: Stage 2 (indexing).** Repositories are downloaded as archives (never executed), filtered, chunked with tree-sitter, linked by their imports, embedded and grouped into folder modules. Search and answers arrive in Stage 3; see [`docs/plan.md`](docs/plan.md).
 
 ## Requirements
 
@@ -23,6 +23,17 @@ pnpm worker                   # in a second terminal
 pnpm job:fake                 # enqueue a fake job; open the printed URL
 ```
 
+### Index a real repository
+
+```bash
+pnpm index:fixture                                    # built-in fixture repo, no network
+REPOSITORY_SOURCE=github pnpm index:repo https://github.com/axios/axios
+pnpm worker                                           # runs the queued job
+pnpm inspect:repo https://github.com/axios/axios      # dry run: limits, skip reasons, modules
+```
+
+Embeddings are fake unless `EMBEDDING_PROVIDER=cloudflare` with `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (Workers AI permission only) in `.env`. `GITHUB_TOKEN` (no scopes) raises GitHub's limit from 60 to 5,000 requests/hour. `pnpm db:cleanup` lists snapshots unused for 30 days; it deletes only with `--confirm` and never touches demo repositories.
+
 ## Checks
 
 ```bash
@@ -31,12 +42,12 @@ pnpm typecheck
 pnpm test            # unit
 pnpm test:integration  # needs the database (uses repomind_test)
 pnpm build
-pnpm test:e2e        # after build; saves screenshots to docs/screenshots/stage-1
+pnpm test:e2e        # after build; saves screenshots to docs/screenshots/stage-2
 ```
 
 ## Profiles
 
-`APP_PROFILE` selects the providers: `fake` (default for dev and CI), `free` (Gemini free tier + Cloudflare Workers AI, later stages) and `paid` (documented only). The free profile never switches to a paid model.
+`APP_PROFILE` selects the providers: `fake` (default for dev and CI), `free` (Gemini free tier + Cloudflare Workers AI) and `paid` (documented only). The free profile never switches to a paid model. `LLM_PROVIDER`, `EMBEDDING_PROVIDER` and `REPOSITORY_SOURCE` override single providers, e.g. real embeddings with a fake LLM.
 
 ## License
 

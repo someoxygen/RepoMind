@@ -3,6 +3,7 @@
 > Durum: **Onaylandı (rev. 3)** · Tarih: 2026-12-27
 > rev. 2, kullanıcının 2026-12-26 tarihli düzeltme mesajını uygular. O mesaj, PROMPT.md ve rev. 1'deki model, bütçe, kota ve barındırma kararlarının yerine geçer.
 > rev. 3, 2026-12-27 onay mesajındaki kararları işler (aşağıda). Doğrulama durumu §13'te.
+> **Aşama 2 uygulandı (2026-12-27)**: uygulamada netleşen ayrıntılar ilgili bölümlere "Aşama 2:" notu olarak eklendi; ölçümler `docs/stage-2/README.md`'de.
 
 **rev. 3 kararları (özet):**
 - Profiller **üç** tanedir: `fake`, `free`, `paid` (önceki mesajdaki "dört profil" ifadesi hataydı).
@@ -261,6 +262,7 @@ rev. 1 şeması temel alındı; değişiklikler **kalın**.
 ### 6.1 Depolama sınırı (Neon: 1 GB/proje; hedef ≤ 700 MB)
 
 - Tahmin: orta bir repo (~4K parça) ≈ 16 MB vektör + ~2× metin (files + chunks) + tsvector/GIN ≈ 40–60 MB. 3 demo repo ≈ 150–200 MB.
+- **Aşama 2 ölçümü**: üç demo repo (13.070 parça) yerel veritabanında toplam **135 MB** (chunks tablosu indeksleriyle 120 MB, files 5 MB). Tahminin altında; 700 MB hedefine uygun.
 - `demo:publish`, hedefin `pg_database_size()` değerini yayın öncesi ve sonrası ölçer. Yayın sonrası tahmini boyut 700 MB'ı aşacaksa **yazmadan önce durur**.
 - Neon Free'de egress proje başına 5 GB; aşılırsa compute askıya alınır ve HTTP 402 döner (R15).
 
@@ -286,20 +288,26 @@ Durumlar: `queued → downloading → parsing → embedding → analyzing → re
    Worker'ın **her yazma transaction'ı** önce `SELECT 1 FROM index_jobs WHERE id=$1 AND lease_version=$2 FOR UPDATE` çalıştırır. Satır yoksa (lease başkasına geçmiş) transaction geri alınır ve worker işi bırakır. Heartbeat de aynı koşulla güncellenir; 15 sn'de bir.
 5. **Devam etme**: her aşama sonunda aynı transaction içinde `snapshots.last_completed_stage` güncellenir. Yeniden denemede iş `last_completed_stage`'den sonraki aşamadan başlar.
    - `downloading` ve `parsing` aşamaları kendi satırlarını silip yeniden yazar (idempotent).
-   - `embedding` aşaması **hazır embedding'leri silmez**; yalnızca `embedding IS NULL` parçaları işler, 128'lik gruplar halinde ve her grup ayrı transaction'da.
+   - `embedding` aşaması **hazır embedding'leri silmez**; yalnızca `embedding IS NULL` parçaları işler, gruplar halinde ve her grup ayrı transaction'da. Aşama 2: grup boyutu `EMBEDDING_BATCH_SIZE` (varsayılan 64; Cloudflare en fazla 100 kabul eder).
+   - Aşama 2: düzgün kapanışta (SIGTERM) iş deneme hakkı harcanmadan kuyruğa geri verilir, hiçbir embedding çağrısı boşa gitmez. Sert öldürmede en fazla **bir grup** (yanıtı alınmış ama yazılmamış) kaybolur; axios üzerinde ölçüldü: 64 metin.
    - `parsing` yeniden çalışırsa parçalar `embedding_input_hash` ile eşleştirilip mevcut vektörler korunur.
    - En fazla 3 deneme, üstel bekleme (`run_after`).
 6. **Failed snapshot yeniden gönderilirse**:
    - Aynı `(repo, sha, index_version)` → aynı snapshot `queued` olur, `attempts = 0`, `last_completed_stage` korunur, kaldığı yerden devam eder.
-   - `error_code` kalıcı bir hataysa (`ARCHIVE_TOO_LARGE`, `TOO_MANY_FILES`, `REPO_NOT_FOUND`, `REPO_PRIVATE`) yeniden denenmez; arayüz nedeni gösterir.
+   - `error_code` kalıcı bir hataysa (`ARCHIVE_TOO_LARGE`, `UNPACKED_TOO_LARGE`, `TOO_MANY_FILES`, `TEXT_TOO_LARGE`, `ARCHIVE_INVALID`, `REPO_NOT_FOUND`, `EMBEDDING_INPUT_TOO_LONG`, `EMBEDDING_DIMENSION_MISMATCH`) yeniden denenmez; arayüz nedeni TR/EN gösterir. Aşama 2: GitHub özel repolar için de 404 döndüğünden `REPO_PRIVATE` ayrı kod değildir, `REPO_NOT_FOUND` olarak gösterilir.
    - Varsayılan dal yeni bir SHA'ya geçtiyse yeni snapshot oluşur; eski failed snapshot temizlemeye kalır.
 7. **İndirme ve arşiv güvenliği**: akış halinde `.tar.gz` çözümü. Sıkıştırılmış ≤ 50 MB, açılmış ≤ 200 MB, ≤ 1.500 dosya, dosya başına ≤ 300 KB. **Saklanan metin snapshot başına ≤ 40 MB.** Symlink, hardlink ve aygıt girdileri atlanır; `..` ya da mutlak yollar reddedilir; diske yazılmaz; kod çalıştırılmaz.
+   Aşama 2: açılmış boyut hem tar başlıklarından hem de açılan baytlardan sayılır (başlıklarla aldatılamaz). Sınır aşımı kalıcı hatadır; akış hatası ("Premature close") onu ezemez. Yollar bayt olarak korunur (Unicode normalize edilmez, büyük/küçük harf katlanmaz); kontrol ve bidi karakterli yollar reddedilir.
 8. **Filtre, parçalama, import çıkarımı**:
    - Atlananlar: `node_modules`, `vendor`, `dist`, `build`, `.next`, `target`, `__pycache__`, lock dosyaları, `*.min.*`, binary, üretilmiş dosyalar, gizli anahtar içerebilecekler (`.env*`, `*.pem`, `id_rsa*`, `*.key`, `credentials*`). Nedenler `stats` içinde sayılır ve arayüzde özetlenir.
    - TS/JS/Python: tree-sitter ile fonksiyon/sınıf/metot sınırları; çok uzun gövdeler satır pencerelerine bölünür, sembol bağlamı korunur. Diğer metinler: 60 satırlık pencereler, 10 satır örtüşme. Satırlar 1 tabanlı ve kapsayıcı; CRLF testli.
    - Importlar aynı AST geçişinde çıkarılır: göreli yollar, `tsconfig/jsconfig` `paths` + `baseUrl`, uzantı/`index.*` çözümü, Python paket-göreli importları. Dış paketler kenar olmaz, `stats` içinde sayılır.
+   - Aşama 2: 5.000 karakterden uzun satırı olan her dosya "küçültülmüş ya da çok uzun satırlı" olarak atlanır. Böylece hiçbir parça 8.000 karakteri, hiçbir embedding girdisi 12.000 karakteri (~4K token; bge-m3 bağlamı 8.192) aşmaz. Daha uzun girdi kesilmez, iş `EMBEDDING_INPUT_TOO_LONG` ile durur.
+   - Aşama 2: import çözümü yalnızca snapshot'ın kendi dosya kümesine bakar (diske değil), büyük/küçük harfe duyarlıdır; Windows ve Linux'ta aynı sonucu verir (`pnpm fixture:digest` ile doğrulandı).
 9. **Embedding**: girdi `path + sembol yolu + içerik`. Önbellek anahtarı `(embedding_input_hash, index_version)`. Her grup için Neuron rezervasyonu yapılır. Kota biterse iş `run_after = sonraki 00:00 UTC` ile beklemeye alınır; bu durum yeniden deneme hakkından düşmez.
 10. **analyzing**: deterministik gruplama → ModelRouter `analyze` (Hydrogen → 3.5 FL). Zincir biterse klasör adlı modüller kullanılır, özet `null` olur ve snapshot yine `ready` olur.
+    - Aşama 2: LLM çağrılmaz; modüller klasör adlıdır, özet `null`. Sonuç `snapshots.analysis_version` ile işaretlenir. Aşama 4'te sürüm değişince `pnpm analysis:rerun <id>` yalnızca bu adımı yeniden çalıştırır; embedding'lere dokunulmaz.
+    - Aşama 2: kodun %35'inden fazlasını tutan klasör (ör. hono'nun `src/`) alt klasörlerine bölünür, sonra en az bağlantılı küçük gruplar birleştirilerek 15'e indirilir. Testler ayrı "Testler" modülüdür.
 
 ---
 
@@ -476,14 +484,17 @@ Karar:
 | Yapılandırılmış çıktı alan adları (`response_format`) | aistudio.google.com/docs/structured-output | ⚠️ Interactions API; akışla birlikte kullanımı Aşama 3'te test |
 | @google/genai 3.12.0 | npm | ✅ |
 | bge-m3: ID, çok dillilik, 60K bağlam, 1.075 Neuron/M, ZDR | developers.cloudflare.com | ✅ |
-| bge-m3 çıktı boyutu (1024), batch sınırı, lisans | — | ❌ belgede yok; Aşama 2'de gerçek çağrıyla |
+| bge-m3 çıktı boyutu (1024), batch sınırı, uzun girdi davranışı | — | ❌ belgede yok; `pnpm embeddings:probe` hazır, **Cloudflare hesap kimliği bekleniyor** |
+| bge-m3 batch `text` dizisi en fazla 100; `truncate_inputs` varsayılanı false | developers.cloudflare.com (2026-12-27) | ✅ belge; gerçek çağrıyla teyit bekliyor |
 | Workers AI: 10.000 Neuron/gün, 00:00 UTC sıfırlama, embedding 3.000 istek/dk | developers.cloudflare.com | ✅ |
 | Vercel `x-vercel-ip-country`, `x-forwarded-for` üzerine yazılır | vercel.com/docs/headers/request-headers | ✅; `x-vercel-ip-country`'nin istemci değerini ezdiği **açıkça yazmıyor** (R16) |
 | Vercel Hobby: 300 sn süre (akış dahil), 2 GB | vercel.com/docs | ✅; "ticari olmayan kullanım" şartı okunan sayfada yok, Vercel fair use sayfasında olabilir — doğrulanmadı |
 | Neon Free: 1 GB/proje, 100 CU-saat, 5 dk scale-to-zero, 5 GB egress → 402 | neon.com/docs/introduction/plans (2026-12-23) | ✅ (rev. 1'deki 0.5/1 GB çelişkisi çözüldü) |
 | Neon'da pgvector ve Postgres sürümleri | — | ⚠️ okunan sayfada yok; Aşama 1'de `CREATE EXTENSION vector` ile |
 | npm sürümleri, TS 7 ↔ typescript-eslint uyumsuzluğu (peer `typescript <6.1.0`), pgvector 1.0 (HNSW ≤2.000 boyut), GitHub limitleri (60 / 5.000 saat) | npm, github.com/pgvector, docs.github.com | ✅ |
-| Tree-sitter gramerlerinin WASM ABI uyumu, next-themes + React 19.3 | — | ⚠️ Aşama 2 / Aşama 1'de test |
+| Tree-sitter gramerlerinin WASM ABI uyumu | web-tree-sitter 0.27.3 + resmî gramer paketleri | ✅ Aşama 2 testi: ABI 14/15, çalışma aralığı 13–15 |
+| Windows/Linux aynı indeksleme sonucu | `pnpm fixture:digest` (win32-x64, linux-x64 container) | ✅ aynı özet |
+| Demo repolar: lisans, boyut, dosya, modül | GitHub API + `pnpm inspect:repo` | ✅ üçü de sığıyor (`docs/stage-2/`) |
 | Paid profil fiyatları (Claude, Voyage) | rev. 1 | ✅ (yalnızca belge) |
 
 ---

@@ -3,7 +3,7 @@ import { type Database, repositories, snapshots } from "@/infrastructure/db";
 import type { EmbeddingProvider } from "@/infrastructure/embeddings";
 import { GitHubRateLimitError, RepositoryNotFoundError, type RepositorySource } from "@/infrastructure/github";
 import { enqueueSnapshot, indexVersion } from "@/modules/indexing";
-import { NEW_INDEX_LIMITS, REPO_SUBMIT_LIMITS, hitRateLimit } from "@/modules/usage";
+import { type RateWindow, hitRateLimit } from "@/modules/usage";
 import { parseGitHubUrl } from "@/contracts/github-url";
 import { DEMO_REPOSITORIES } from "./demo-repos";
 
@@ -16,6 +16,8 @@ export interface SubmitDeps {
   repositories: RepositorySource;
   embeddings: EmbeddingProvider;
   indexingEnabled: boolean;
+  /** Plan §7 step 2 (defaults 5/min, 20/day submits; 3 new indexes/day per IP). */
+  limits: { submitPerMinute: number; submitPerDay: number; newIndexPerDay: number };
 }
 
 /**
@@ -28,7 +30,11 @@ export async function submitRepository(deps: SubmitDeps, url: string, ipHash: st
   const ref = parseGitHubUrl(url);
   if (!ref) return { ok: false, code: "INVALID_URL" };
 
-  const limit = await hitRateLimit(deps.db, ipHash, "repo_submit", REPO_SUBMIT_LIMITS);
+  const submitWindows: RateWindow[] = [
+    { window: "minute", max: deps.limits.submitPerMinute },
+    { window: "day", max: deps.limits.submitPerDay },
+  ];
+  const limit = await hitRateLimit(deps.db, ipHash, "repo_submit", submitWindows);
   if (!limit.allowed) return { ok: false, code: "RATE_LIMITED", retryAfterSeconds: limit.retryAfterSeconds };
 
   if (!deps.indexingEnabled) {
@@ -60,7 +66,7 @@ export async function submitRepository(deps: SubmitDeps, url: string, ipHash: st
     return { ok: true, snapshotId: existing.id, reused: true };
   }
 
-  const indexLimit = await hitRateLimit(deps.db, ipHash, "index", NEW_INDEX_LIMITS);
+  const indexLimit = await hitRateLimit(deps.db, ipHash, "index", [{ window: "day", max: deps.limits.newIndexPerDay }]);
   if (!indexLimit.allowed) return { ok: false, code: "RATE_LIMITED", retryAfterSeconds: indexLimit.retryAfterSeconds };
 
   const isDemo = DEMO_REPOSITORIES.some((d) => d.owner.toLowerCase() === meta.owner.toLowerCase() && d.name.toLowerCase() === meta.name.toLowerCase());
