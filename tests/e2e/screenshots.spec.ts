@@ -77,7 +77,7 @@ for (const locale of LOCALES) {
       await page.getByTestId("mobile-menu-button").click();
       await expect(page.getByTestId("header-settings-mobile")).toBeVisible();
       await expectNoHorizontalOverflow(page);
-      await page.screenshot({ path: `docs/screenshots/stage-1/mobile/menu-open-${locale}-${theme}.png`, animations: "disabled" });
+      await page.screenshot({ path: `${process.env.UPDATE_STAGE1_SCREENSHOTS ? "docs/screenshots/stage-1" : "test-results/screenshots/stage-1"}/mobile/menu-open-${locale}-${theme}.png`, animations: "disabled" });
       expect(consoleErrors).toEqual([]);
     });
   }
