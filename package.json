@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "description": "Understand any repo, with answers grounded in real code.",
-  "license": "UNLICENSED",
+  "license": "MIT",
+  "author": "Mustafa Yücel",
   "type": "module",
   "packageManager": "pnpm@10.34.9",
   "engines": {
@@ -29,11 +30,13 @@
     "inspect:repo": "tsx --env-file-if-exists=.env scripts/inspect-repo.ts",
     "index:repo": "tsx --env-file-if-exists=.env scripts/index-repo.ts",
     "index:fixture": "tsx --env-file-if-exists=.env scripts/index-fixture.ts",
+    "job:retry": "tsx --env-file-if-exists=.env scripts/retry-job.ts",
     "analysis:rerun": "tsx --env-file-if-exists=.env scripts/rerun-analysis.ts",
     "db:cleanup": "tsx --env-file-if-exists=.env scripts/db-cleanup.ts",
     "embeddings:probe": "tsx --env-file-if-exists=.env scripts/embeddings-probe.ts",
     "fixture:digest": "tsx scripts/fixture-digest.ts",
     "verify:chunks": "tsx --env-file-if-exists=.env scripts/verify-chunks.ts",
+    "eval:vector": "tsx --env-file-if-exists=.env scripts/vector-eval.ts",
     "interrupt:demo": "tsx --env-file-if-exists=.env scripts/interrupt-demo.ts"
   },
   "dependencies": {

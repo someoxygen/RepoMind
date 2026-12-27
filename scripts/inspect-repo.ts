@@ -1,13 +1,15 @@
 import { env } from "@/infrastructure/config";
 import { GitHubRepositorySource } from "@/infrastructure/github";
 import { groupByFolders, isTestPath } from "@/modules/architecture";
-import { Chunker, ImportResolver, isCodeLanguage, PermanentIndexError, readArchive } from "@/modules/indexing";
+import { CLOUDFLARE_BATCH_TOKEN_BUDGET, estimateNeurons, estimateTokens } from "@/infrastructure/embeddings";
+import { Chunker, ImportResolver, embeddingInput, fitEmbeddingInput, packBatch, paddedTokens, isCodeLanguage, PermanentIndexError, readArchive } from "@/modules/indexing";
 import { parseGitHubUrl } from "@/modules/repository";
 
 /**
  * Dry run of download + parse + grouping for one public repository, without
  * the database and without embeddings. Prints limits, skip reasons, folder
- * structure, chunk counts, import resolution and candidate modules.
+ * structure, chunk counts, import resolution, candidate modules and the embedding cost of a fresh index (unique inputs,
+ * estimated tokens and Neurons, computed per batch the way the worker reserves them).
  * Usage: pnpm inspect:repo https://github.com/axios/axios
  */
 async function main(): Promise<void> {
@@ -45,11 +47,23 @@ async function main(): Promise<void> {
   let maxChunkChars = 0;
   const imports = { total: 0, local: 0, unresolved: 0, external: 0 };
   const unresolved: string[] = [];
+  const inputs = new Map<string, string>(); // dedupe like the worker (by input text)
+  const fit = { chunks: 0, split: 0, skippedLines: [] as string[] };
   const edges: [string, string][] = [];
   for (const f of archive.files) {
     const parsed = await chunker.parse(f.language, f.content);
     chunks += parsed.chunks.length;
     for (const c of parsed.chunks) maxChunkChars = Math.max(maxChunkChars, c.content.length);
+    for (const draft of parsed.chunks) {
+      const r = fitEmbeddingInput(f.path, draft);
+      if (r.split) fit.split++;
+      for (const sk of r.skipped) fit.skippedLines.push(`${f.path}:${sk.startLine}`);
+      fit.chunks += r.chunks.length;
+      for (const c of r.chunks) {
+        const text = embeddingInput(f.path, c.parentSymbol, c.symbolName, c.content);
+        inputs.set(text, text);
+      }
+    }
     for (const i of parsed.imports) {
       imports.total++;
       const r = resolver.resolve(f.path, i);
@@ -58,7 +72,7 @@ async function main(): Promise<void> {
         imports.local++;
         if (r.kind === "unresolved") {
           imports.unresolved++;
-          if (unresolved.length < 15) unresolved.push(`${f.path}:${i.line} ${i.specifier}`);
+          if (unresolved.length < 50) unresolved.push(`${f.path}:${i.line} ${i.specifier}`);
         } else for (const t of r.targets) edges.push([f.path, t]);
       }
     }
@@ -73,6 +87,23 @@ async function main(): Promise<void> {
   const languages: Record<string, number> = {};
   for (const f of archive.files) languages[f.language] = (languages[f.language] ?? 0) + 1;
   const nonTestModules = modules.filter((m) => m.slug !== "tests");
+  // Same request plan as the worker: shortest first, packed to the padded budget.
+  // Neurons are reserved per request on padded tokens (upper bound); unpadded = real-token estimate.
+  const unique = [...inputs.values()].sort((a, b) => Buffer.byteLength(a) - Buffer.byteLength(b) || (a < b ? -1 : 1));
+  let neurons = 0;
+  let neuronsUnpadded = 0;
+  let padded = 0;
+  let apiCalls = 0;
+  for (let i = 0; i < unique.length; ) {
+    const group = packBatch(unique.slice(i, i + config.EMBEDDING_BATCH_SIZE).map((text) => ({ text })), config.EMBEDDING_BATCH_SIZE, CLOUDFLARE_BATCH_TOKEN_BUDGET).map((g) => g.text);
+    padded += paddedTokens(group);
+    neurons += estimateNeurons(paddedTokens(group));
+    neuronsUnpadded += estimateNeurons(estimateTokens(group));
+    apiCalls++;
+    i += group.length;
+  }
+  const tokens = estimateTokens(unique);
+  const chars = unique.reduce((n, t) => n + t.length, 0);
 
   console.log(
     JSON.stringify(
@@ -93,6 +124,19 @@ async function main(): Promise<void> {
         topLevel: Object.fromEntries([...top.entries()].sort((a, b) => b[1] - a[1])),
         chunks,
         maxChunkChars,
+        embedding: {
+          chunksAfterFit: fit.chunks,
+          splitChunks: fit.split,
+          skippedLines: fit.skippedLines.length,
+          skippedLineExamples: fit.skippedLines.slice(0, 5),
+          uniqueInputs: unique.length,
+          inputChars: chars,
+          estimatedTokens: tokens,
+          paddedTokens: padded,
+          apiCalls,
+          estimatedNeurons: neurons,
+          estimatedNeuronsUnpadded: neuronsUnpadded,
+        },
         imports: { ...imports, unresolvedLocalRate: imports.local ? +(imports.unresolved / imports.local).toFixed(3) : 0 },
         unresolvedExamples: unresolved,
         modules: modules.map((m) => `${m.slug} (${m.files.length})`),

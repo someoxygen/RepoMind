@@ -1,5 +1,5 @@
-import { and, eq, lt, sql } from "drizzle-orm";
-import { type Database, indexJobs, repositories, snapshots } from "@/infrastructure/db";
+import { and, desc, eq, lt, sql } from "drizzle-orm";
+import { type Database, INDEX_STAGES, type IndexStage, indexJobs, repositories, snapshots } from "@/infrastructure/db";
 
 /**
  * Re-runs only the analyzing stage of a ready snapshot (e.g. in Stage 4 when
@@ -19,6 +19,34 @@ export async function requeueAnalysis(db: Database, snapshotId: string): Promise
       .values({ snapshotId, status: "queued" })
       .returning({ id: indexJobs.id });
     return { jobId: job!.id };
+  });
+}
+
+/**
+ * Operator retry for a failed (or queued, not running) job: attempts start over
+ * and the job resumes after `last_completed_stage`, or from `from` when given
+ * (e.g. "downloading" after a filter fix). Nothing is deleted; existing vectors
+ * are kept by the parsing stage and reused by the embedding stage.
+ */
+export async function requeueJob(db: Database, snapshotId: string, from?: IndexStage): Promise<{ jobId: string; resumeAfter: IndexStage | null } | { error: "not_found" | "running" | "ready" }> {
+  return db.transaction(async (tx) => {
+    const [snap] = await tx.select({ status: snapshots.status, last: snapshots.lastCompletedStage }).from(snapshots).where(eq(snapshots.id, snapshotId)).for("update");
+    if (!snap) return { error: "not_found" as const };
+    if (snap.status === "ready") return { error: "ready" as const };
+    const [job] = await tx.select({ id: indexJobs.id, status: indexJobs.status }).from(indexJobs).where(eq(indexJobs.snapshotId, snapshotId)).orderBy(desc(indexJobs.createdAt)).limit(1).for("update");
+    if (!job) return { error: "not_found" as const };
+    if (job.status === "running") return { error: "running" as const };
+
+    // Resume point: never later than what is already done.
+    const rank = (s: IndexStage | null) => (s === null ? -1 : INDEX_STAGES.indexOf(s));
+    const wanted = from ? (INDEX_STAGES[INDEX_STAGES.indexOf(from) - 1] ?? null) : snap.last;
+    const resumeAfter = rank(wanted) < rank(snap.last) ? wanted : snap.last;
+    await tx.update(snapshots).set({ status: "queued", errorCode: null, lastCompletedStage: resumeAfter }).where(eq(snapshots.id, snapshotId));
+    await tx
+      .update(indexJobs)
+      .set({ status: "queued", attempts: 0, errorCode: null, runAfter: sql`now()`, progress: 0, progressDetail: null, lockedBy: null, lockedAt: null, updatedAt: sql`now()` })
+      .where(eq(indexJobs.id, job.id));
+    return { jobId: job.id, resumeAfter };
   });
 }
 

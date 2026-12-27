@@ -125,11 +125,29 @@ describe("fixture repository", () => {
   });
 });
 
+describe("build/ folder rule", () => {
+  it("keeps hand-written TypeScript build scripts but skips compiled output", async () => {
+    const { classifyPath } = await import("@/modules/indexing");
+    // honojs/hono: adapters/*/vite.config.ts import ../../build/dts-plugins
+    expect(classifyPath("build/dts-plugins.ts")).toBeNull();
+    expect(classifyPath("build/fixtures/declaration-emit/index.ts")).toBeNull();
+    expect(classifyPath("packages/x/build/config.mts")).toBeNull();
+    expect(classifyPath("build/index.js")).toBe("build_output");
+    expect(classifyPath("build/types/index.d.ts")).toBe("build_output");
+    expect(classifyPath("build/lib/scrapy/__init__.py")).toBe("build_output");
+    expect(classifyPath("dist/build/x.ts")).toBe("build_output");
+    expect(classifyPath("build/node_modules/x/index.ts")).toBe("dependency_dir");
+  });
+});
+
 describe("helpers", () => {
   it("UI skip-reason keys match the indexer's", async () => {
     const { SKIP_REASONS } = await import("@/modules/indexing");
     const { SKIP_REASON_KEYS } = await import("@/contracts/snapshots");
     expect([...SKIP_REASON_KEYS].sort()).toEqual([...SKIP_REASONS].sort());
+    const { CHUNK_SKIP_REASON_KEYS } = await import("@/contracts/snapshots");
+    const { CHUNK_SKIP_REASONS } = await import("@/modules/indexing");
+    expect([...CHUNK_SKIP_REASON_KEYS].sort()).toEqual([...CHUNK_SKIP_REASONS].sort());
   });
   it("UI error codes cover every permanent indexing error", async () => {
     const { PERMANENT_ERROR_CODES } = await import("@/modules/indexing");

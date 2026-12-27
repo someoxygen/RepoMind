@@ -10,8 +10,10 @@ export { classifyPath, classifyContent, safeRelativePath, detectLanguage, isCode
 export { decodeText, countLines, sliceLines } from "./text";
 export { Chunker, CHUNKER_LIMITS, type ChunkDraft, type ImportRef } from "./parsing/chunker";
 export { ImportResolver, joinPath, parseJsonc } from "./parsing/resolve-imports";
+export { packBatch, paddedTokens } from "./batching";
+export { fitEmbeddingInput, embeddingInputWeight, CHUNK_SKIP_REASONS, type ChunkSkipReason } from "./parsing/fit-input";
 export { buildSearchText, splitIdentifier, embeddingInput } from "./parsing/search-text";
-export { requeueAnalysis, cleanupSnapshots, type CleanupCandidate } from "./maintenance";
+export { requeueAnalysis, requeueJob, cleanupSnapshots, type CleanupCandidate } from "./maintenance";
 export { getSnapshotStatus } from "./status";
 export type { SnapshotStatusView } from "./status";
 export { indexVersion, CHUNKER_VERSION } from "./index-version";

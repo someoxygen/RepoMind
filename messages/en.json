@@ -91,6 +91,13 @@
     "statImports": "Unresolved local imports",
     "statImportsValue": "{unresolved} of {local} ({rate})",
     "statDuration": "Duration",
+    "statSplitChunks": "Long chunks split by line",
+    "skippedChunksTitle": "Skipped code pieces ({count})",
+    "skippedChunksNote": "These pieces could not be embedded without cutting them, so they are left out of search. The rest of each file is indexed. Shown as path:line.",
+    "chunkSkipReasons": {
+      "line_too_long": "A single line is longer than the embedding limit",
+      "provider_rejected": "Rejected by the embedding model as too long"
+    },
     "skippedTitle": "Skipped files ({count})",
     "skippedNone": "No files were skipped.",
     "skippedExamples": "Examples",

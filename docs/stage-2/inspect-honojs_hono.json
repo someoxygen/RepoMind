@@ -5,24 +5,24 @@
   "commit": "e5918fd32b515eae9fdc6660b2213e301ff51aaf",
   "archiveMiB": 1.73,
   "unpackedMiB": 5.02,
-  "indexedFiles": 527,
-  "codeFiles": 418,
-  "testFiles": 154,
-  "storedTextMiB": 3.08,
+  "indexedFiles": 538,
+  "codeFiles": 429,
+  "testFiles": 157,
+  "storedTextMiB": 3.1,
   "languages": {
     "text": 22,
     "yaml": 16,
     "markdown": 19,
     "json": 51,
-    "typescript": 384,
+    "typescript": 394,
     "javascript": 2,
-    "tsx": 32,
+    "tsx": 33,
     "toml": 1
   },
   "skipped": {
     "binary": 4,
     "lock_file": 7,
-    "build_output": 17,
+    "build_output": 6,
     "asset": 2,
     "too_large": 2,
     "empty": 2
@@ -42,11 +42,11 @@
       "benchmarks/routers/bun.lock"
     ],
     "build_output": [
-      "build/declaration-emit.test.ts",
-      "build/dts-plugins.ts",
-      "build/fixtures/declaration-emit/index.ts",
       "build/fixtures/declaration-emit/tsconfig.json",
-      "build/fixtures/json-parsed-exact/index.ts"
+      "build/fixtures/json-parsed-exact/tsconfig.json",
+      "build/fixtures/jsx-types/tsconfig.json",
+      "build/fixtures/jwk-augmentation/tsconfig.json",
+      "build/fixtures/module-augmentation/tsconfig.json"
     ],
     "asset": [
       "docs/images/hono-logo-monochrome.svg",
@@ -68,49 +68,53 @@
     "runtime-tests/": 21,
     "(root files)": 16,
     ".github/": 13,
+    "build/": 11,
     "perf-measures/": 10,
     "docs/": 4,
     ".vscode/": 2
   },
-  "chunks": 3329,
+  "chunks": 3356,
   "maxChunkChars": 5554,
+  "embedding": {
+    "chunksAfterFit": 3356,
+    "splitChunks": 0,
+    "skippedLines": 0,
+    "skippedLineExamples": [],
+    "uniqueInputs": 3356,
+    "inputChars": 3809771,
+    "estimatedTokens": 1239946,
+    "paddedTokens": 1277741,
+    "apiCalls": 56,
+    "estimatedNeurons": 1397,
+    "estimatedNeuronsUnpadded": 1364
+  },
   "imports": {
-    "total": 1404,
-    "local": 1144,
-    "unresolved": 11,
-    "external": 260,
-    "unresolvedLocalRate": 0.01
+    "total": 1449,
+    "local": 1145,
+    "unresolved": 1,
+    "external": 304,
+    "unresolvedLocalRate": 0.001
   },
   "unresolvedExamples": [
-    "adapters/ant/vite.config.ts:2 ../../build/dts-plugins",
-    "adapters/aws-lambda/vite.config.ts:2 ../../build/dts-plugins",
-    "adapters/bun/vite.config.ts:2 ../../build/dts-plugins",
-    "adapters/cloudflare-workers/vite.config.ts:2 ../../build/dts-plugins",
-    "adapters/deno/vite.config.ts:2 ../../build/dts-plugins",
-    "adapters/lambda-edge/vite.config.ts:2 ../../build/dts-plugins",
-    "adapters/netlify/vite.config.ts:2 ../../build/dts-plugins",
-    "adapters/service-worker/vite.config.ts:2 ../../build/dts-plugins",
-    "adapters/vercel/vite.config.ts:2 ../../build/dts-plugins",
-    "perf-measures/type-check/client.ts:2 ./generated/app",
-    "vite.config.ts:5 ./build/dts-plugins"
+    "perf-measures/type-check/client.ts:2 ./generated/app"
   ],
   "modules": [
     "root (2)",
     "adapters (50)",
     "benchmarks (48)",
+    "build (8)",
     "perf-measures (4)",
     "runtime-tests (4)",
-    "src-root (9)",
+    "src-root (10)",
     "src-client (5)",
     "src-helper (28)",
     "src-jsx (28)",
     "src-middleware (36)",
     "src-preset (2)",
-    "src-request (1)",
     "src-router (16)",
     "src-utils (28)",
     "src-validator (3)",
-    "tests (154)"
+    "tests (157)"
   ],
   "moduleCountWithoutTests": 15,
   "fits": {
@@ -118,7 +122,7 @@
     "modules5to15": true
   },
   "ms": {
-    "download": 1323,
-    "total": 2904
+    "download": 1254,
+    "total": 2722
   }
 }

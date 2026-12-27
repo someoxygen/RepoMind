@@ -4,6 +4,7 @@
 > rev. 2, kullanıcının 2026-12-26 tarihli düzeltme mesajını uygular. O mesaj, PROMPT.md ve rev. 1'deki model, bütçe, kota ve barındırma kararlarının yerine geçer.
 > rev. 3, 2026-12-27 onay mesajındaki kararları işler (aşağıda). Doğrulama durumu §13'te.
 > **Aşama 2 uygulandı (2026-12-27)**: uygulamada netleşen ayrıntılar ilgili bölümlere "Aşama 2:" notu olarak eklendi; ölçümler `docs/stage-2/README.md`'de.
+> **Aşama 2 kabul adımları (2026-12-27)**: gerçek bge-m3 ile probe, üç demo repo + fixture gerçek embedding ile indekslendi, axios'ta yalnızca vektörle arama denendi, fake embedding'li üç demo snapshot silindi. Yeni notlar "Aşama 2 kabul:" ile işaretli.
 
 **rev. 3 kararları (özet):**
 - Profiller **üç** tanedir: `fake`, `free`, `paid` (önceki mesajdaki "dört profil" ifadesi hataydı).
@@ -125,6 +126,7 @@ Resmî belgelerden doğrulananlar (aistudio.google.com/docs, 2026-12-26):
 - Fiyat: 1.075 Neuron / 1M girdi token. Ücretsiz katman günde 10.000 Neuron, **00:00 UTC'de** sıfırlanır; aşılınca istekler hata verir. 9.000 Neuron'luk tavan yaklaşık 8,4M token/gün demektir.
 - Embedding limiti: dakikada 3.000 istek.
 - **Belgede yazmayanlar**: çıktı boyutu (1024 bekleniyor), batch üst sınırı, lisans. Aşama 2'de gerçek bir çağrıyla doğrulanacak; boyut 1024 değilse açılış doğrulaması hata verir.
+- **Aşama 2 kabul (ölçüldü)**: boyut **1024**. 101 metinlik batch kabul edildi (belge 100 diyor; bizim tavanımız 100 kalır). Tek girdi 8.192 token'ı aşarsa HTTP 400, kod 8007 "Sequence too long"; kesilmez. Belgedeki "60.000 token bağlam" **istek başınadır ve dolguludur**: her girdi istekteki en uzun girdiye doldurulur, `metin sayısı × en uzun` ≤ 60.000 olmalı (aşılınca HTTP 400, kod 8007 "Max context reached"). İstekler kısadan uzuna (UTF-8 bayt) sıralanıp tahmini 40.000 dolgulu token'a kadar doldurulur; reddedilen istek ikiye bölünür, tek başına reddedilen girdi atlanır ve sayılır (`provider_rejected`).
 
 ### 3.3 Paid profil (yalnızca belge; uygulanmayacak)
 
@@ -226,6 +228,7 @@ Kurallar:
 5. **Sağlayıcıya ulaşmadan reddedilen istek** (yerel doğrulama hatası): `released`, sayaçtan düşülür. Google'a giden her istek kullanılmış sayılır.
 6. **Worker da rezervasyon yapar** (analyze, embedding Neuron'ları).
 7. **Neuron tahmini**: `ceil(tokens × 1.075 / 1000)`; token sayısı yaklaşık (karakter/4 × 1.3 güvenlik payı).
+   Aşama 2 kabul: "karakter" yerine **ağırlık** kullanılır (ASCII dışı her karakter 3 sayılır; Çince metin ~1 token/karakter, kod ~0,3). Rezervasyon **dolgulu** token üzerinden yapılır (`metin × en uzun`, üst sınır); gerçek token tahmini de `neuronsUnpadded` olarak saklanır. Cloudflare hangisini faturalıyor, belgede yok: panel değeriyle karşılaştırılacak (`docs/stage-2/README.md`). Reddedilen (400) istekler de kullanılmış sayılır.
 
 ---
 
@@ -236,7 +239,7 @@ rev. 1 şeması temel alındı; değişiklikler **kalın**.
 **repositories** — `id, owner, name, description, license_spdx, default_branch, is_demo, created_at` · unique `(lower(owner), lower(name))`
 
 **snapshots** — `id, repository_id, commit_sha, index_version, status, **last_completed_stage**, stats jsonb, summary jsonb {tr,en}, **summary_model**, error_code, last_used_at, created_at, ready_at` · unique `(repository_id, commit_sha, index_version)`
-- `index_version` örneği: `v1|cf-bge-m3|1024|chunker-v1`. Embedding modeli, boyut veya parçalayıcı sürümü değişirse yeni değer üretilir ve repo yeniden indekslenir. Eski snapshot'lar sorgulanmaz.
+- `index_version` örneği: `v1|cf-bge-m3|1024|chunker-v1` (Aşama 2 kabul: gerçek değer `v1|cloudflare:@cf/baai/bge-m3|1024|chunker-v2`; uzun parçaların satırdan bölünmesiyle `chunker-v2`). Embedding modeli, boyut veya parçalayıcı sürümü değişirse yeni değer üretilir ve repo yeniden indekslenir. Eski snapshot'lar sorgulanmaz.
 
 **index_jobs** — `id, snapshot_id, status, stage, progress, attempts, **lease_version bigint**, locked_by, locked_at, heartbeat_at, run_after, error_code, created_at, updated_at`
 
@@ -288,7 +291,7 @@ Durumlar: `queued → downloading → parsing → embedding → analyzing → re
    Worker'ın **her yazma transaction'ı** önce `SELECT 1 FROM index_jobs WHERE id=$1 AND lease_version=$2 FOR UPDATE` çalıştırır. Satır yoksa (lease başkasına geçmiş) transaction geri alınır ve worker işi bırakır. Heartbeat de aynı koşulla güncellenir; 15 sn'de bir.
 5. **Devam etme**: her aşama sonunda aynı transaction içinde `snapshots.last_completed_stage` güncellenir. Yeniden denemede iş `last_completed_stage`'den sonraki aşamadan başlar.
    - `downloading` ve `parsing` aşamaları kendi satırlarını silip yeniden yazar (idempotent).
-   - `embedding` aşaması **hazır embedding'leri silmez**; yalnızca `embedding IS NULL` parçaları işler, gruplar halinde ve her grup ayrı transaction'da. Aşama 2: grup boyutu `EMBEDDING_BATCH_SIZE` (varsayılan 64; Cloudflare en fazla 100 kabul eder).
+   - `embedding` aşaması **hazır embedding'leri silmez**; yalnızca `embedding IS NULL` parçaları işler, gruplar halinde ve her grup ayrı transaction'da. Aşama 2: grup boyutu `EMBEDDING_BATCH_SIZE` (varsayılan 64; Cloudflare en fazla 100 kabul eder). Aşama 2 kabul: grup ayrıca dolgulu token bütçesiyle sınırlanır (§3.2); boyut reddi denemeyi harcamaz, istek bölünerek tekrarlanır.
    - Aşama 2: düzgün kapanışta (SIGTERM) iş deneme hakkı harcanmadan kuyruğa geri verilir, hiçbir embedding çağrısı boşa gitmez. Sert öldürmede en fazla **bir grup** (yanıtı alınmış ama yazılmamış) kaybolur; axios üzerinde ölçüldü: 64 metin.
    - `parsing` yeniden çalışırsa parçalar `embedding_input_hash` ile eşleştirilip mevcut vektörler korunur.
    - En fazla 3 deneme, üstel bekleme (`run_after`).
@@ -296,6 +299,7 @@ Durumlar: `queued → downloading → parsing → embedding → analyzing → re
    - Aynı `(repo, sha, index_version)` → aynı snapshot `queued` olur, `attempts = 0`, `last_completed_stage` korunur, kaldığı yerden devam eder.
    - `error_code` kalıcı bir hataysa (`ARCHIVE_TOO_LARGE`, `UNPACKED_TOO_LARGE`, `TOO_MANY_FILES`, `TEXT_TOO_LARGE`, `ARCHIVE_INVALID`, `REPO_NOT_FOUND`, `EMBEDDING_INPUT_TOO_LONG`, `EMBEDDING_DIMENSION_MISMATCH`) yeniden denenmez; arayüz nedeni TR/EN gösterir. Aşama 2: GitHub özel repolar için de 404 döndüğünden `REPO_PRIVATE` ayrı kod değildir, `REPO_NOT_FOUND` olarak gösterilir.
    - Varsayılan dal yeni bir SHA'ya geçtiyse yeni snapshot oluşur; eski failed snapshot temizlemeye kalır.
+   - Aşama 2 kabul: operatör için `pnpm job:retry <snapshotId> [--from <aşama>]` eklendi (denemeler sıfırlanır, `last_completed_stage`'den ya da verilen aşamadan devam eder, hiçbir şey silinmez). **Açık nokta**: web'den aynı repoyu yeniden göndermek failed snapshot'ı henüz yeniden kuyruğa almıyor (`enqueueSnapshot` mevcut işi döndürüyor); canlıda `INDEXING_ENABLED=false` olduğu için yayını etkilemez, onay sonrası düzeltilecek.
 7. **İndirme ve arşiv güvenliği**: akış halinde `.tar.gz` çözümü. Sıkıştırılmış ≤ 50 MB, açılmış ≤ 200 MB, ≤ 1.500 dosya, dosya başına ≤ 300 KB. **Saklanan metin snapshot başına ≤ 40 MB.** Symlink, hardlink ve aygıt girdileri atlanır; `..` ya da mutlak yollar reddedilir; diske yazılmaz; kod çalıştırılmaz.
    Aşama 2: açılmış boyut hem tar başlıklarından hem de açılan baytlardan sayılır (başlıklarla aldatılamaz). Sınır aşımı kalıcı hatadır; akış hatası ("Premature close") onu ezemez. Yollar bayt olarak korunur (Unicode normalize edilmez, büyük/küçük harf katlanmaz); kontrol ve bidi karakterli yollar reddedilir.
 8. **Filtre, parçalama, import çıkarımı**:
@@ -303,6 +307,8 @@ Durumlar: `queued → downloading → parsing → embedding → analyzing → re
    - TS/JS/Python: tree-sitter ile fonksiyon/sınıf/metot sınırları; çok uzun gövdeler satır pencerelerine bölünür, sembol bağlamı korunur. Diğer metinler: 60 satırlık pencereler, 10 satır örtüşme. Satırlar 1 tabanlı ve kapsayıcı; CRLF testli.
    - Importlar aynı AST geçişinde çıkarılır: göreli yollar, `tsconfig/jsconfig` `paths` + `baseUrl`, uzantı/`index.*` çözümü, Python paket-göreli importları. Dış paketler kenar olmaz, `stats` içinde sayılır.
    - Aşama 2: 5.000 karakterden uzun satırı olan her dosya "küçültülmüş ya da çok uzun satırlı" olarak atlanır. Böylece hiçbir parça 8.000 karakteri, hiçbir embedding girdisi 12.000 karakteri (~4K token; bge-m3 bağlamı 8.192) aşmaz. Daha uzun girdi kesilmez, iş `EMBEDDING_INPUT_TOO_LONG` ile durur.
+   - Aşama 2 kabul: iş artık durmaz. Ağırlığı (ASCII dışı ×3) 12.000'i aşan girdi satır sınırından ardışık parçalara bölünür; sembol, tür ve üst sembol korunur, satır aralıkları tamdır. Tek başına sığmayan satır atlanır, `line_too_long` olarak `yol:satır` örnekleriyle sayılır ve snapshot sayfasında "Atlanan kod parçaları" altında gösterilir. `EMBEDDING_INPUT_TOO_LONG` yalnızca eski kayıtlar için çeviride kalır.
+   - Aşama 2 kabul: `build/` altındaki TypeScript kaynakları (`.ts/.tsx/.mts/.cts`, `.d.ts` hariç) atlanmaz; derleyiciler `.ts` üretmez, bunlar elle yazılmış betiklerdir (hono `build/dts-plugins.ts`, 10 import bu yüzden çözülemiyordu). Derlenmiş `.js`, `.d.ts` ve Python `build/lib` kopyaları atlanmaya devam eder.
    - Aşama 2: import çözümü yalnızca snapshot'ın kendi dosya kümesine bakar (diske değil), büyük/küçük harfe duyarlıdır; Windows ve Linux'ta aynı sonucu verir (`pnpm fixture:digest` ile doğrulandı).
 9. **Embedding**: girdi `path + sembol yolu + içerik`. Önbellek anahtarı `(embedding_input_hash, index_version)`. Her grup için Neuron rezervasyonu yapılır. Kota biterse iş `run_after = sonraki 00:00 UTC` ile beklemeye alınır; bu durum yeniden deneme hakkından düşmez.
 10. **analyzing**: deterministik gruplama → ModelRouter `analyze` (Hydrogen → 3.5 FL). Zincir biterse klasör adlı modüller kullanılır, özet `null` olur ve snapshot yine `ready` olur.
@@ -484,8 +490,9 @@ Karar:
 | Yapılandırılmış çıktı alan adları (`response_format`) | aistudio.google.com/docs/structured-output | ⚠️ Interactions API; akışla birlikte kullanımı Aşama 3'te test |
 | @google/genai 3.12.0 | npm | ✅ |
 | bge-m3: ID, çok dillilik, 60K bağlam, 1.075 Neuron/M, ZDR | developers.cloudflare.com | ✅ |
-| bge-m3 çıktı boyutu (1024), batch sınırı, uzun girdi davranışı | — | ❌ belgede yok; `pnpm embeddings:probe` hazır, **Cloudflare hesap kimliği bekleniyor** |
-| bge-m3 batch `text` dizisi en fazla 100; `truncate_inputs` varsayılanı false | developers.cloudflare.com (2026-12-27) | ✅ belge; gerçek çağrıyla teyit bekliyor |
+| bge-m3 çıktı boyutu (1024), batch sınırı, uzun girdi davranışı | `pnpm embeddings:probe` (2026-12-27) | ✅ 1024; uzun girdi 400/8007 ile reddedilir, kesilmez; istek başına dolgulu 60.000 token sınırı gerçek indekslemede bulundu |
+| bge-m3 batch `text` dizisi en fazla 100; `truncate_inputs` varsayılanı false | developers.cloudflare.com + probe | ⚠️ 101 de kabul edildi; tavanımız 100 |
+| Cloudflare'in Neuron faturası (dolgu ve reddedilen istekler sayılıyor mu) | — | ❌ belgede yok; panel değeri kullanıcıdan bekleniyor |
 | Workers AI: 10.000 Neuron/gün, 00:00 UTC sıfırlama, embedding 3.000 istek/dk | developers.cloudflare.com | ✅ |
 | Vercel `x-vercel-ip-country`, `x-forwarded-for` üzerine yazılır | vercel.com/docs/headers/request-headers | ✅; `x-vercel-ip-country`'nin istemci değerini ezdiği **açıkça yazmıyor** (R16) |
 | Vercel Hobby: 300 sn süre (akış dahil), 2 GB | vercel.com/docs | ✅; "ticari olmayan kullanım" şartı okunan sayfada yok, Vercel fair use sayfasında olabilir — doğrulanmadı |

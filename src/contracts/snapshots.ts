@@ -10,6 +10,9 @@ export const SKIP_REASON_KEYS = [
   "too_large", "empty", "non_utf8", "asset", "symlink", "hardlink", "special", "unsafe_path",
 ] as const;
 
+/** Mirrors CHUNK_SKIP_REASONS (src/modules/indexing/parsing/fit-input.ts); a unit test keeps them in sync. */
+export const CHUNK_SKIP_REASON_KEYS = ["line_too_long", "provider_rejected"] as const;
+
 /** Error codes shown to users (translated); anything else is shown as UNKNOWN. */
 export const INDEX_ERROR_CODES = [
   "ARCHIVE_TOO_LARGE", "UNPACKED_TOO_LARGE", "TOO_MANY_FILES", "TEXT_TOO_LARGE", "ARCHIVE_INVALID", "REPO_NOT_FOUND",
@@ -28,6 +31,11 @@ export const snapshotStatsView = z.object({
   skippedExamples: z.partialRecord(z.enum(SKIP_REASON_KEYS), z.array(z.string()).max(5)).optional(),
   imports: z.object({ local: count, unresolved: count, external: count, unresolvedLocalRate: z.number().min(0).max(1) }).optional(),
   modules: count.optional(),
+  /** Chunks split at line boundaries to fit the embedding input limit. */
+  splitChunks: count.optional(),
+  /** Pieces left out of the index (each one line range); the job still finishes. */
+  skippedChunks: z.partialRecord(z.enum(CHUNK_SKIP_REASON_KEYS), count).optional(),
+  skippedChunkExamples: z.partialRecord(z.enum(CHUNK_SKIP_REASON_KEYS), z.array(z.string()).max(5)).optional(),
   embedding: z.object({ embedded: count, cached: count }).optional(),
   durationsMs: z.partialRecord(z.enum(INDEX_STAGES), count).optional(),
 });

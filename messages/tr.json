@@ -91,6 +91,13 @@
     "statImports": "Çözülemeyen yerel import",
     "statImportsValue": "{local} içinde {unresolved} ({rate})",
     "statDuration": "Süre",
+    "statSplitChunks": "Satır sınırından bölünen uzun parçalar",
+    "skippedChunksTitle": "Atlanan kod parçaları ({count})",
+    "skippedChunksNote": "Bu parçalar kesilmeden embedding'e çevrilemediği için aramaya alınmadı. Dosyaların geri kalanı indekslendi. Gösterim: yol:satır.",
+    "chunkSkipReasons": {
+      "line_too_long": "Tek bir satır embedding sınırından uzun",
+      "provider_rejected": "Embedding modeli çok uzun olduğu için reddetti"
+    },
     "skippedTitle": "Atlanan dosyalar ({count})",
     "skippedNone": "Hiç dosya atlanmadı.",
     "skippedExamples": "Örnekler",

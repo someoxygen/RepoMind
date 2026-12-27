@@ -67,6 +67,19 @@
   },
   "chunks": 7050,
   "maxChunkChars": 6749,
+  "embedding": {
+    "chunksAfterFit": 7050,
+    "splitChunks": 0,
+    "skippedLines": 0,
+    "skippedLineExamples": [],
+    "uniqueInputs": 7050,
+    "inputChars": 6280073,
+    "estimatedTokens": 2044868,
+    "paddedTokens": 2089443,
+    "apiCalls": 117,
+    "estimatedNeurons": 2301,
+    "estimatedNeuronsUnpadded": 2257
+  },
   "imports": {
     "total": 5226,
     "local": 2510,
@@ -99,7 +112,7 @@
     "modules5to15": true
   },
   "ms": {
-    "download": 1357,
-    "total": 3205
+    "download": 1534,
+    "total": 3082
   }
 }

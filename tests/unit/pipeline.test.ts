@@ -20,7 +20,7 @@ describe("backoffSeconds", () => {
 describe("indexVersion", () => {
   it("encodes provider, model, dimensions and chunker", () => {
     expect(indexVersion({ id: "cloudflare", model: "@cf/baai/bge-m3", dimensions: 1024 })).toBe(
-      "v1|cloudflare:@cf/baai/bge-m3|1024|chunker-v1",
+      "v1|cloudflare:@cf/baai/bge-m3|1024|chunker-v2",
     );
   });
 });

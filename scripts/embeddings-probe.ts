@@ -1,6 +1,6 @@
 import { env } from "@/infrastructure/config";
 import { CLOUDFLARE_MAX_BATCH, CloudflareEmbeddingProvider, EmbeddingApiError, estimateNeurons, estimateTokens } from "@/infrastructure/embeddings";
-import { MAX_EMBEDDING_INPUT_CHARS } from "@/modules/indexing";
+import { MAX_EMBEDDING_INPUT_CHARS, embeddingInputWeight } from "@/modules/indexing";
 
 /**
  * Real-call checks for Cloudflare bge-m3 (Stage 2 acceptance). Prints only
@@ -9,7 +9,9 @@ import { MAX_EMBEDDING_INPUT_CHARS } from "@/modules/indexing";
  *  2. a batch of 100 succeeds and a batch of 101 is rejected by the API;
  *  3. long inputs are never silently cut: the largest input we send
  *     (MAX_EMBEDDING_INPUT_CHARS) changes when only its last line changes,
- *     and an input far beyond the model context fails instead of truncating.
+ *     and an input far beyond the model context fails instead of truncating;
+ *  4. the input weight (non-ASCII counted 3x) keeps dense scripts inside the
+ *     context: CJK text at exactly the maximum weight must be accepted.
  * Usage: pnpm embeddings:probe   (costs roughly 60-120 neurons)
  */
 async function main(): Promise<void> {
@@ -78,7 +80,20 @@ async function main(): Promise<void> {
     report.beyondContext = { accepted: true, tailChangesVector: cosine(vh!, vh2!) < 0.999999, cosine: +cosine(vh!, vh2!).toFixed(6) };
   } catch (e) {
     spend([huge, hugeAlt]);
-    report.beyondContext = { accepted: false, status: e instanceof EmbeddingApiError ? e.status : null, codes: e instanceof EmbeddingApiError ? e.codes : [], message: e instanceof EmbeddingApiError ? e.message : (e as Error).name };
+    report.beyondContext = { accepted: false, status: e instanceof EmbeddingApiError ? e.status : null, codes: e instanceof EmbeddingApiError ? e.codes : [], inputTooLong: e instanceof EmbeddingApiError ? e.isInputTooLong : null };
+  }
+
+  // 4. Dense script at the maximum weight (4,000 CJK chars = weight 12,000).
+  const cjkUnit = "数据处理函数返回用户信息并检查权限设置";
+  let cjk = "";
+  while (embeddingInputWeight(cjk + cjkUnit) <= MAX_EMBEDDING_INPUT_CHARS) cjk += cjkUnit;
+  try {
+    await provider.embed([cjk], "document");
+    spend([cjk]);
+    report.denseScript = { accepted: true, chars: cjk.length, weight: embeddingInputWeight(cjk) };
+  } catch (e) {
+    spend([cjk]);
+    report.denseScript = { accepted: false, chars: cjk.length, weight: embeddingInputWeight(cjk), inputTooLong: e instanceof EmbeddingApiError ? e.isInputTooLong : null };
   }
   report.estimatedNeuronsSpent = neurons;
   console.log(JSON.stringify(report, null, 2));

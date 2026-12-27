@@ -4,7 +4,7 @@
 
 RepoMind indexes a public GitHub repository, draws its architecture from real imports and answers questions with file and line citations. Portfolio project; not affiliated with GitHub or GitHub Next's Repo Mind.
 
-**Status: Stage 2 (indexing).** Repositories are downloaded as archives (never executed), filtered, chunked with tree-sitter, linked by their imports, embedded and grouped into folder modules. Search and answers arrive in Stage 3; see [`docs/plan.md`](docs/plan.md).
+**Status: Stage 2 (indexing) done.** Repositories are downloaded as archives (never executed), filtered, chunked with tree-sitter, linked by their imports, embedded with Cloudflare Workers AI (`@cf/baai/bge-m3`, 1024 dimensions) and grouped into folder modules. The demo repositories (axios, hono, scrapy) are indexed with real embeddings; measurements are in [`docs/stage-2/README.md`](docs/stage-2/README.md). Search and answers arrive in Stage 3; see [`docs/plan.md`](docs/plan.md).
 
 ## Requirements
 
@@ -29,10 +29,13 @@ pnpm job:fake                 # enqueue a fake job; open the printed URL
 pnpm index:fixture                                    # built-in fixture repo, no network
 REPOSITORY_SOURCE=github pnpm index:repo https://github.com/axios/axios
 pnpm worker                                           # runs the queued job
-pnpm inspect:repo https://github.com/axios/axios      # dry run: limits, skip reasons, modules
+pnpm inspect:repo https://github.com/axios/axios      # dry run: limits, skip reasons, modules, Neuron estimate
+pnpm job:retry <snapshotId> [--from downloading]      # requeue a failed job; keeps its embeddings
 ```
 
-Embeddings are fake unless `EMBEDDING_PROVIDER=cloudflare` with `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (Workers AI permission only) in `.env`. `GITHUB_TOKEN` (no scopes) raises GitHub's limit from 60 to 5,000 requests/hour. `pnpm db:cleanup` lists snapshots unused for 30 days; it deletes only with `--confirm` and never touches demo repositories.
+With real embeddings (`EMBEDDING_PROVIDER=cloudflare`), `pnpm embeddings:probe` checks the key, the vector size and the limits (about 40 Neurons), and `pnpm eval:vector <snapshotId> docs/stage-2/vector-eval-axios.questions.json` runs a vector-only retrieval check (no LLM).
+
+Embeddings are fake unless `EMBEDDING_PROVIDER=cloudflare` with `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (Workers AI permission only) in `.env`. Put each value right after `=` and keep comments on their own line; an empty or comment-only required value stops startup with a message naming the key. Inputs are never truncated: a chunk too long for the model is split at line boundaries, and a single line that cannot fit is skipped, counted and listed on the snapshot page. The daily Neuron budget (`QUOTA_CF_NEURONS_PER_DAY`, default 9,000) is reserved before every request. `GITHUB_TOKEN` (no scopes) raises GitHub's limit from 60 to 5,000 requests/hour. `pnpm db:cleanup` lists snapshots unused for 30 days; it deletes only with `--confirm` and never touches demo repositories.
 
 ## Checks
 
@@ -51,4 +54,4 @@ pnpm test:e2e        # after build; saves screenshots to docs/screenshots/stage-
 
 ## License
 
-Not chosen yet.
+[MIT](LICENSE) © 2026 Mustafa Yücel

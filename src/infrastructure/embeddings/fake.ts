@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { EmbeddingApiError, estimateTokens } from "./cloudflare";
 import type { EmbeddingKind, EmbeddingProvider, EmbeddingResult } from "./types";
 
 /**
@@ -9,9 +10,29 @@ export class FakeEmbeddingProvider implements EmbeddingProvider {
   readonly id = "fake";
   readonly model = "fake-hash-embedding";
 
-  constructor(readonly dimensions: number) {}
+  readonly maxBatchTokens?: number;
+
+  /**
+   * Test hooks that mimic bge-m3 on Cloudflare: rejectAbove refuses longer inputs
+   * ("sequence too long"); maxBatchTokens refuses requests whose padded estimate
+   * (texts x longest) is over the budget ("max context reached").
+   */
+  constructor(
+    readonly dimensions: number,
+    private readonly options: { rejectAbove?: number; maxBatchTokens?: number } = {},
+  ) {
+    this.maxBatchTokens = options.maxBatchTokens;
+  }
 
   async embed(texts: string[], _kind: EmbeddingKind): Promise<EmbeddingResult> {
+    const limit = this.options.rejectAbove;
+    if (limit !== undefined && texts.some((t) => t.length > limit)) {
+      throw new EmbeddingApiError("embedding request failed (HTTP 400, codes 8007, input too long)", 400, [8007], "input_too_long");
+    }
+    const budget = this.options.maxBatchTokens;
+    if (budget !== undefined && texts.length * Math.max(...texts.map((t) => estimateTokens([t]))) > budget) {
+      throw new EmbeddingApiError("embedding request failed (HTTP 400, codes 8007, batch too large)", 400, [8007], "batch_too_large");
+    }
     const vectors = texts.map((text) => this.vectorFor(text));
     const tokens = texts.reduce((n, t) => n + Math.ceil(t.length / 4), 0);
     return { vectors, usage: { tokens } };

@@ -1,0 +1,304 @@
+{
+  "snapshotId": "7519a2bd-49e5-46d6-9adb-e3395d6a0337",
+  "model": "@cf/baai/bge-m3",
+  "summary": {
+    "questions": 10,
+    "top1": 4,
+    "top5": 8,
+    "trTop5": 4,
+    "enTop5": 4,
+    "queryNeuronsEstimated": 1
+  },
+  "results": [
+    {
+      "id": "cancel",
+      "lang": "tr",
+      "question": "Bir isteği iptal etmek için kullanılan iptal token'ı nasıl çalışıyor?",
+      "expected": "lib/cancel/CancelToken.js",
+      "rank": 1,
+      "top5": [
+        {
+          "path": "lib/cancel/CancelToken.js",
+          "score": 0.7114
+        },
+        {
+          "path": "README.md",
+          "score": 0.6706
+        },
+        {
+          "path": "docs/fr/pages/advanced/cancellation.md",
+          "score": 0.6694
+        },
+        {
+          "path": "docs/pages/advanced/cancellation.md",
+          "score": 0.6682
+        },
+        {
+          "path": "index.d.ts",
+          "score": 0.6668
+        }
+      ]
+    },
+    {
+      "id": "cancel",
+      "lang": "en",
+      "question": "How does the cancel token used to cancel a request work?",
+      "expected": "lib/cancel/CancelToken.js",
+      "rank": 2,
+      "top5": [
+        {
+          "path": "README.md",
+          "score": 0.7442
+        },
+        {
+          "path": "lib/cancel/CancelToken.js",
+          "score": 0.7338
+        },
+        {
+          "path": "docs/pages/advanced/cancellation.md",
+          "score": 0.7262
+        },
+        {
+          "path": "docs/es/pages/advanced/cancellation.md",
+          "score": 0.7069
+        },
+        {
+          "path": "tests/browser/cancelToken.browser.test.js",
+          "score": 0.7034
+        }
+      ]
+    },
+    {
+      "id": "interceptors",
+      "lang": "tr",
+      "question": "İstek ve yanıt interceptor'ları nasıl ekleniyor ve kaldırılıyor?",
+      "expected": "lib/core/InterceptorManager.js",
+      "rank": 5,
+      "top5": [
+        {
+          "path": "docs/pages/advanced/interceptors.md",
+          "score": 0.7162
+        },
+        {
+          "path": "docs/es/pages/advanced/interceptors.md",
+          "score": 0.7104
+        },
+        {
+          "path": "README.md",
+          "score": 0.7053
+        },
+        {
+          "path": "docs/fr/pages/advanced/interceptors.md",
+          "score": 0.7009
+        },
+        {
+          "path": "lib/core/InterceptorManager.js",
+          "score": 0.6726
+        }
+      ]
+    },
+    {
+      "id": "interceptors",
+      "lang": "en",
+      "question": "How are request and response interceptors added and removed?",
+      "expected": "lib/core/InterceptorManager.js",
+      "rank": 16,
+      "top5": [
+        {
+          "path": "docs/pages/advanced/interceptors.md",
+          "score": 0.7248
+        },
+        {
+          "path": "docs/fr/pages/advanced/interceptors.md",
+          "score": 0.7185
+        },
+        {
+          "path": "docs/es/pages/advanced/interceptors.md",
+          "score": 0.6986
+        },
+        {
+          "path": "README.md",
+          "score": 0.6906
+        },
+        {
+          "path": "tests/browser/interceptors.browser.test.js",
+          "score": 0.6831
+        }
+      ]
+    },
+    {
+      "id": "merge",
+      "lang": "tr",
+      "question": "İki yapılandırma nesnesi tek bir yapılandırmada nasıl birleştiriliyor?",
+      "expected": "lib/core/mergeConfig.js",
+      "rank": 2,
+      "top5": [
+        {
+          "path": "tests/unit/core/mergeConfig.test.js",
+          "score": 0.5188
+        },
+        {
+          "path": "lib/core/mergeConfig.js",
+          "score": 0.5027
+        },
+        {
+          "path": "tests/unit/utils/merge.test.js",
+          "score": 0.4937
+        },
+        {
+          "path": "tests/unit/core/paramsMerge.test.js",
+          "score": 0.4836
+        },
+        {
+          "path": "tests/unit/prototypePollution.test.js",
+          "score": 0.4702
+        }
+      ]
+    },
+    {
+      "id": "merge",
+      "lang": "en",
+      "question": "How are two config objects merged into one config?",
+      "expected": "lib/core/mergeConfig.js",
+      "rank": 1,
+      "top5": [
+        {
+          "path": "lib/core/mergeConfig.js",
+          "score": 0.7384
+        },
+        {
+          "path": "tests/unit/core/mergeConfig.test.js",
+          "score": 0.7033
+        },
+        {
+          "path": "tests/unit/prototypePollution.test.js",
+          "score": 0.6136
+        },
+        {
+          "path": "scripts/benchmark-merge-config.js",
+          "score": 0.6114
+        },
+        {
+          "path": "docs/pages/advanced/api-reference.md",
+          "score": 0.6014
+        }
+      ]
+    },
+    {
+      "id": "settle",
+      "lang": "tr",
+      "question": "Yanıtın durum koduna göre promise nasıl çözülüyor ya da reddediliyor?",
+      "expected": "lib/core/settle.js",
+      "rank": 2,
+      "top5": [
+        {
+          "path": "tests/unit/core/settle.test.js",
+          "score": 0.6654
+        },
+        {
+          "path": "lib/core/settle.js",
+          "score": 0.6585
+        },
+        {
+          "path": "tests/browser/requests.browser.test.js",
+          "score": 0.6584
+        },
+        {
+          "path": "lib/core/Axios.js",
+          "score": 0.6428
+        },
+        {
+          "path": "tests/browser/interceptors.browser.test.js",
+          "score": 0.6253
+        }
+      ]
+    },
+    {
+      "id": "settle",
+      "lang": "en",
+      "question": "How is the promise resolved or rejected based on the response status code?",
+      "expected": "lib/core/settle.js",
+      "rank": 1,
+      "top5": [
+        {
+          "path": "lib/core/settle.js",
+          "score": 0.6785
+        },
+        {
+          "path": "tests/unit/core/settle.test.js",
+          "score": 0.6771
+        },
+        {
+          "path": "tests/browser/requests.browser.test.js",
+          "score": 0.6744
+        },
+        {
+          "path": "lib/core/Axios.js",
+          "score": 0.6414
+        },
+        {
+          "path": "tests/browser/settle.browser.test.js",
+          "score": 0.6301
+        }
+      ]
+    },
+    {
+      "id": "headers",
+      "lang": "tr",
+      "question": "Ham yanıt başlıkları metni bir nesneye nasıl ayrıştırılıyor?",
+      "expected": "lib/helpers/parseHeaders.js",
+      "rank": 37,
+      "top5": [
+        {
+          "path": "docs/fr/pages/advanced/header-methods.md",
+          "score": 0.5498
+        },
+        {
+          "path": "docs/fr/pages/advanced/api-reference.md",
+          "score": 0.5334
+        },
+        {
+          "path": "docs/es/pages/advanced/header-methods.md",
+          "score": 0.5291
+        },
+        {
+          "path": "docs/fr/pages/advanced/headers.md",
+          "score": 0.5178
+        },
+        {
+          "path": "tests/module/esm/tests/helpers/esm-index.ts",
+          "score": 0.5166
+        }
+      ]
+    },
+    {
+      "id": "headers",
+      "lang": "en",
+      "question": "How is the raw response header string parsed into an object?",
+      "expected": "lib/helpers/parseHeaders.js",
+      "rank": 1,
+      "top5": [
+        {
+          "path": "lib/helpers/parseHeaders.js",
+          "score": 0.6585
+        },
+        {
+          "path": "README.md",
+          "score": 0.6416
+        },
+        {
+          "path": "tests/unit/adapters/http.test.js",
+          "score": 0.6332
+        },
+        {
+          "path": "sandbox/server.js",
+          "score": 0.6291
+        },
+        {
+          "path": "index.d.ts",
+          "score": 0.6125
+        }
+      ]
+    }
+  ]
+}

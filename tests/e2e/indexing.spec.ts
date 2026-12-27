@@ -4,13 +4,16 @@ import { FakeEmbeddingProvider } from "@/infrastructure/embeddings";
 import { FakeRepositorySource } from "@/infrastructure/github";
 import { silentLogger } from "@/infrastructure/logger";
 import { claimJob, enqueueSnapshot, indexVersion, realStageRunners, runJob } from "@/modules/indexing";
-import { FIXTURE_NAME, FIXTURE_OWNER, FIXTURE_SHA, buildFixtureArchive } from "../../scripts/lib/fixture-repo";
+import { FIXTURE_NAME, FIXTURE_OWNER, FIXTURE_SHA, fixtureEntries } from "../../scripts/lib/fixture-repo";
+import { buildTarGz } from "../../scripts/lib/tar";
 import { LOCALES, THEMES, expect, expectNoHorizontalOverflow, resetDb, setTheme, test } from "./fixtures";
 
 /**
  * Stage 2 indexing screen with a real pipeline run (fixture repo, fake
  * embeddings): real counts, skip reasons with examples, translated errors and
- * the quota-deferred state. Screenshots go to docs/screenshots/stage-2.
+ * the quota-deferred state. The fixture gets one extra doc whose line 4 is too
+ * long to embed (CJK, weight > limit), so the skipped-chunks list is real too.
+ * Screenshots go to docs/screenshots/stage-2.
  */
 let readyId = "";
 let runningId = "";
@@ -22,7 +25,9 @@ test.beforeAll(async ({ db }) => {
   const embeddings = new FakeEmbeddingProvider(EMBEDDING_DIMENSIONS);
   const version = indexVersion(embeddings);
   const source = new FakeRepositorySource();
-  source.add({ owner: FIXTURE_OWNER, name: FIXTURE_NAME, description: null, licenseSpdx: "MIT", defaultBranch: "main", commitSha: FIXTURE_SHA }, await buildFixtureArchive());
+  const zh = ["# 指南", "", "第一段说明。", "说明".repeat(2_250), "", ...Array.from({ length: 40 }, (_, i) => `第 ${i} 行。`)].join("\n") + "\n";
+  const archive = await buildTarGz([...fixtureEntries(), { name: `${FIXTURE_OWNER}-${FIXTURE_NAME}-f1x7ure/docs/zh.md`, content: zh }]);
+  source.add({ owner: FIXTURE_OWNER, name: FIXTURE_NAME, description: null, licenseSpdx: "MIT", defaultBranch: "main", commitSha: FIXTURE_SHA }, archive);
   const runners = realStageRunners({
     db: db.db, repositories: source, embeddings, log: silentLogger, indexVersion: version, embeddingBatchSize: 16, neuronsPerDay: null,
     limits: { maxArchiveBytes: 50 << 20, maxUnpackedBytes: 200 << 20, maxFiles: 1500, maxFileBytes: 300 << 10, maxStoredTextBytes: 40 << 20 },
@@ -63,6 +68,17 @@ test("ready snapshot shows real counts and skip reasons with examples (EN and TR
   await expect(page.getByTestId("snapshot-stats")).toContainText("İndekslenen dosya");
 });
 
+test("skipped code pieces are counted and listed with path:line (EN and TR)", async ({ page }) => {
+  await page.goto(`/en/snapshots/${readyId}`);
+  const pieces = page.getByTestId("skipped-chunks");
+  await expect(pieces).toContainText("Skipped code pieces (1)");
+  await pieces.locator('[data-reason="line_too_long"] summary').click();
+  await expect(pieces.locator('[data-reason="line_too_long"]')).toContainText("docs/zh.md:4");
+  await page.goto(`/tr/snapshots/${readyId}`);
+  await expect(page.getByTestId("skipped-chunks")).toContainText("Atlanan kod parçaları (1)");
+  await expect(page.getByTestId("skipped-chunks").locator('[data-reason="line_too_long"]')).toContainText("Tek bir satır embedding sınırından uzun");
+});
+
 test("in-progress, deferred and failed states are explained in both languages", async ({ page }) => {
   await page.goto(`/en/snapshots/${runningId}`);
   await expect(page.getByTestId("progress-text")).toContainText("120 of 286 chunks");
@@ -94,7 +110,7 @@ for (const screen of SCREENS) {
         await setTheme(page, theme);
         await page.goto(`/${locale}/snapshots/${screen.id()}`);
         await page.locator(screen.ready).first().waitFor();
-        for (const d of await page.locator("[data-testid=skipped-files] details").all()) await d.evaluate((el) => el.setAttribute("open", ""));
+        for (const d of await page.locator("[data-testid=skipped-files] details, [data-testid=skipped-chunks] details").all()) await d.evaluate((el) => el.setAttribute("open", ""));
         await expectNoHorizontalOverflow(page);
         await page.screenshot({ path: `docs/screenshots/stage-2/${info.project.name}/${screen.name}-${locale}-${theme}.png`, fullPage: true });
       });

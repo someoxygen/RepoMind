@@ -1,0 +1,12 @@
+{
+  "repo": "axios/axios",
+  "commit": "336118113ba94460b58e93842315e8701163ab9f",
+  "note": "Expected files were chosen from the code before any search was run (2026-12-27). Each pair asks the same thing in Turkish and English.",
+  "questions": [
+    { "id": "cancel", "expected": "lib/cancel/CancelToken.js", "tr": "Bir isteği iptal etmek için kullanılan iptal token'ı nasıl çalışıyor?", "en": "How does the cancel token used to cancel a request work?" },
+    { "id": "interceptors", "expected": "lib/core/InterceptorManager.js", "tr": "İstek ve yanıt interceptor'ları nasıl ekleniyor ve kaldırılıyor?", "en": "How are request and response interceptors added and removed?" },
+    { "id": "merge", "expected": "lib/core/mergeConfig.js", "tr": "İki yapılandırma nesnesi tek bir yapılandırmada nasıl birleştiriliyor?", "en": "How are two config objects merged into one config?" },
+    { "id": "settle", "expected": "lib/core/settle.js", "tr": "Yanıtın durum koduna göre promise nasıl çözülüyor ya da reddediliyor?", "en": "How is the promise resolved or rejected based on the response status code?" },
+    { "id": "headers", "expected": "lib/helpers/parseHeaders.js", "tr": "Ham yanıt başlıkları metni bir nesneye nasıl ayrıştırılıyor?", "en": "How is the raw response header string parsed into an object?" }
+  ]
+}

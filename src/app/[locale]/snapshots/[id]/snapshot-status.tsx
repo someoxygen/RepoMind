@@ -2,7 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { INDEX_ERROR_CODES, INDEX_STAGES, SKIP_REASON_KEYS, type SnapshotStatusResponse, snapshotStatusResponse } from "@/contracts/snapshots";
+import { CHUNK_SKIP_REASON_KEYS, INDEX_ERROR_CODES, INDEX_STAGES, SKIP_REASON_KEYS, type SnapshotStatusResponse, snapshotStatusResponse } from "@/contracts/snapshots";
 import { AlertIcon, CheckIcon, CircleIcon, SpinnerIcon } from "@/components/icons";
 
 const POLL_MS = 2_000; // spec §5: poll every 2 seconds, no WebSocket
@@ -185,11 +185,17 @@ function StatsView({ data }: { data: SnapshotStatusResponse }) {
     return n > 0 ? [{ reason, n, examples: s.skippedExamples?.[reason] ?? [] }] : [];
   });
   const skippedTotal = skipped.reduce((sum, x) => sum + x.n, 0);
+  const skippedChunks = CHUNK_SKIP_REASON_KEYS.flatMap((reason) => {
+    const n = s.skippedChunks?.[reason] ?? 0;
+    return n > 0 ? [{ reason, n, examples: s.skippedChunkExamples?.[reason] ?? [] }] : [];
+  });
+  const skippedChunksTotal = skippedChunks.reduce((sum, x) => sum + x.n, 0);
   const totalMs = Object.values(s.durationsMs ?? {}).reduce((a, b) => a + (b ?? 0), 0);
   const rows: [string, string][] = [];
   if (s.files !== undefined) rows.push([t("statFiles"), format.number(s.files)]);
   if (s.chunks !== undefined) rows.push([t("statChunks"), format.number(s.chunks)]);
   if (s.modules !== undefined) rows.push([t("statModules"), format.number(s.modules)]);
+  if (s.splitChunks) rows.push([t("statSplitChunks"), format.number(s.splitChunks)]);
   if (s.embedding) rows.push([t("statEmbeddings"), t("statEmbeddingsValue", { embedded: format.number(s.embedding.embedded), cached: format.number(s.embedding.cached) })]);
   if (s.imports) rows.push([t("statImports"), t("statImportsValue", { unresolved: format.number(s.imports.unresolved), local: format.number(s.imports.local), rate: format.number(s.imports.unresolvedLocalRate, { style: "percent", maximumFractionDigits: 1 }) })]);
   if (data.status === "ready" && totalMs > 0) rows.push([t("statDuration"), format.number(totalMs / 1000, { style: "unit", unit: "second", maximumFractionDigits: 1 })]);
@@ -208,6 +214,32 @@ function StatsView({ data }: { data: SnapshotStatusResponse }) {
               </div>
             ))}
           </dl>
+        </div>
+      )}
+      {skippedChunksTotal > 0 && (
+        <div data-testid="skipped-chunks">
+          <h2 className="mb-2 text-lg font-semibold">{t("skippedChunksTitle", { count: format.number(skippedChunksTotal) })}</h2>
+          <p className="mb-2 text-sm text-muted">{t("skippedChunksNote")}</p>
+          <ul className="flex flex-col gap-1.5 text-sm">
+            {skippedChunks.map(({ reason, n, examples }) => (
+              <li key={reason} data-reason={reason}>
+                <details>
+                  <summary className="cursor-pointer">
+                    <span className="font-medium">{t(`chunkSkipReasons.${reason}`)}</span> <span className="text-muted">· {format.number(n)}</span>
+                  </summary>
+                  {examples.length > 0 && (
+                    <ul aria-label={t("skippedExamples")} className="mt-1 ml-4 list-disc text-muted">
+                      {examples.map((p) => (
+                        <li key={p} className="font-mono text-xs wrap-anywhere" dir="ltr">
+                          {p}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </details>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {s.skipped !== undefined && (

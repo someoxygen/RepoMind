@@ -57,7 +57,7 @@ const baseSchema = z.object({
   LLM_PROVIDER: z.preprocess(emptyToUndefined, z.enum(LLM_PROVIDERS).optional()),
   EMBEDDING_PROVIDER: z.preprocess(emptyToUndefined, z.enum(EMBEDDING_PROVIDERS).optional()),
   REPOSITORY_SOURCE: z.preprocess(emptyToUndefined, z.enum(REPOSITORY_SOURCES).optional()),
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  DATABASE_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^postgres(ql)?$/ })),
   INDEXING_ENABLED: bool(true),
   REGION_CHECK: z.enum(["vercel", "off"]).default("off"),
   LIVE_ASK_ENABLED: bool(false),
@@ -204,14 +204,46 @@ export function providerChoice(env: Env): ProviderChoice {
   return { llm: env.LLM_PROVIDER ?? d.llm, embedding: env.EMBEDDING_PROVIDER ?? d.embedding, repository: env.REPOSITORY_SOURCE ?? d.repository };
 }
 
-export function parseEnv(source: Record<string, string | undefined>): Env {
-  const result = envSchema.safeParse(source);
-  if (!result.success) {
-    throw new EnvError(
-      result.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`),
-    );
+/** "", whitespace, or only a comment ("# ..."), e.g. `KEY=   # note` read by a loader that keeps comments. */
+function blankKind(raw: string | undefined): "missing" | "empty" | "comment" | null {
+  if (raw === undefined) return "missing";
+  const v = raw.trim();
+  if (v === "") return "empty";
+  if (v.startsWith("#")) return "comment";
+  return null;
+}
+
+/**
+ * A required key whose .env line is empty or holds only a comment gets one clear
+ * message instead of a type error. Keys and line shapes only; never values.
+ */
+function explain(issue: { path: PropertyKey[]; message: string }, source: Record<string, string | undefined>): string {
+  const key = String(issue.path[0] ?? "");
+  const kind = key ? blankKind(source[key]) : null;
+  if (kind === "empty" || kind === "comment") {
+    const why = /is required( when .+| in production)$/.exec(issue.message)?.[1] ?? "";
+    const shape = kind === "comment" ? "has only a comment after '='" : "has no value after '='";
+    return `${key}: is empty (its line ${shape}) but it is required${why}. Put the value right after '=' and keep comments on their own line.`;
   }
-  return result.data;
+  return `${issue.path.join(".") || "(root)"}: ${issue.message}`;
+}
+
+/** Secrets never contain whitespace: an inline comment was most likely read as part of the value. */
+const SECRET_KEYS = ["IP_HASH_SECRET", "GEMINI_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN", "GITHUB_TOKEN", "ANTHROPIC_API_KEY", "VOYAGE_API_KEY"] as const;
+
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  // Comment-only values mean "unset" (some loaders keep `# ...` when the value is empty).
+  const cleaned: Record<string, string | undefined> = {};
+  for (const [k, v] of Object.entries(source)) cleaned[k] = blankKind(v) === "comment" ? "" : v;
+  const issues: string[] = [];
+  for (const key of SECRET_KEYS) {
+    const v = cleaned[key]?.trim();
+    if (v && /\s/.test(v)) issues.push(`${key}: contains whitespace. If a comment follows the value on the same line, move the comment to its own line.`);
+  }
+  const result = envSchema.safeParse(cleaned);
+  if (!result.success) issues.push(...result.error.issues.map((i) => explain(i, source)));
+  if (issues.length > 0) throw new EnvError(issues);
+  return result.data!;
 }
 
 let cached: Env | undefined;

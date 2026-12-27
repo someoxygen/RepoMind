@@ -29,6 +29,6 @@ export const sampleInput = (sha = "abc123") => ({
   owner: "acme",
   name: "widget",
   commitSha: sha,
-  indexVersion: "v1|fake:fake-hash-embedding|1024|chunker-v1",
+  indexVersion: "v1|fake:fake-hash-embedding|1024|chunker-v2",
   stats: { fake: true },
 });

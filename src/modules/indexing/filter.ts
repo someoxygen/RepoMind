@@ -98,6 +98,15 @@ export function detectLanguage(path: string): Language {
 export const isCodeLanguage = (l: string | null): boolean =>
   l === "typescript" || l === "tsx" || l === "javascript" || l === "python";
 
+/**
+ * TypeScript sources under build/ are hand-written build scripts (compilers emit
+ * .js and .d.ts, never .ts), e.g. honojs/hono build/dts-plugins.ts imported by its
+ * vite configs. Compiled .js and Python build/lib copies stay skipped.
+ */
+function isHandWrittenBuildSource(name: string): boolean {
+  return /\.(ts|tsx|mts|cts)$/i.test(name) && !/\.d\.(ts|mts|cts)$/i.test(name);
+}
+
 /** Path-only rules (checked before reading the entry). */
 export function classifyPath(path: string): SkipReason | null {
   const segments = path.split("/");
@@ -106,6 +115,7 @@ export function classifyPath(path: string): SkipReason | null {
   for (const d of dirs) {
     if (VCS_DIRS.has(d)) return "vcs_dir";
     if (DEPENDENCY_DIRS.has(d)) return "dependency_dir";
+    if (d === "build" && isHandWrittenBuildSource(name)) continue;
     if (BUILD_DIRS.has(d) || d.endsWith(".egg-info")) return "build_output";
   }
   if (LOCK_FILES.has(name.toLowerCase())) return "lock_file";

@@ -1,4 +1,4 @@
-export const CHUNKER_VERSION = "chunker-v1";
+export const CHUNKER_VERSION = "chunker-v2";
 
 /** Encodes everything that makes vectors incomparable (plan §6). */
 export function indexVersion(embedding: { id: string; model: string; dimensions: number }): string {

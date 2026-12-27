@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { EnvError, parseEnv } from "@/infrastructure/config";
 
 const base = { DATABASE_URL: "postgres://u:p@localhost:5432/db" };
@@ -63,5 +64,58 @@ describe("parseEnv", () => {
       expect((error as Error).message).toContain("IP_HASH_SECRET");
       expect((error as Error).message).not.toContain(secret);
     }
+  });
+  describe("empty or comment-only values", () => {
+    const cf = { ...base, EMBEDDING_PROVIDER: "cloudflare", CLOUDFLARE_ACCOUNT_ID: "a".repeat(32) };
+    const message = (source: Record<string, string | undefined>) => {
+      try {
+        parseEnv(source);
+      } catch (error) {
+        expect(error).toBeInstanceOf(EnvError);
+        return (error as Error).message;
+      }
+      throw new Error("expected EnvError");
+    };
+
+    it("explains a required key whose line has no value", () => {
+      const m = message({ ...cf, CLOUDFLARE_API_TOKEN: "   " });
+      expect(m).toContain("CLOUDFLARE_API_TOKEN: is empty (its line has no value after '=') but it is required when EMBEDDING_PROVIDER=cloudflare");
+      expect(m).toContain("keep comments on their own line");
+    });
+
+    it("explains a required key whose value is only a comment (loaders that keep inline comments)", () => {
+      const m = message({ ...cf, CLOUDFLARE_API_TOKEN: "# Workers AI permission only" });
+      expect(m).toContain("CLOUDFLARE_API_TOKEN: is empty (its line has only a comment after '=') but it is required when EMBEDDING_PROVIDER=cloudflare");
+      expect(m).not.toContain("Workers AI permission only");
+    });
+
+    it("explains an empty DATABASE_URL instead of a URL type error", () => {
+      expect(message({ DATABASE_URL: "" })).toContain("DATABASE_URL: is empty (its line has no value after '=') but it is required.");
+      expect(message({ DATABASE_URL: "# local postgres" })).toContain("DATABASE_URL: is empty (its line has only a comment after '=')");
+    });
+
+    it("treats a comment-only optional key as unset", () => {
+      const env = parseEnv({ ...base, GITHUB_TOKEN: "# fine-grained PAT", CLOUDFLARE_API_TOKEN: "  # Workers AI only" });
+      expect(env.GITHUB_TOKEN).toBeUndefined();
+      expect(env.CLOUDFLARE_API_TOKEN).toBeUndefined();
+    });
+
+    it("flags a secret that carries an inline comment, without printing it", () => {
+      const m = message({ ...cf, CLOUDFLARE_API_TOKEN: "tok-123456 # Workers AI permission only" });
+      expect(m).toContain("CLOUDFLARE_API_TOKEN: contains whitespace");
+      expect(m).not.toContain("tok-123456");
+    });
+  });
+});
+
+describe(".env.example", () => {
+  const lines = readFileSync(".env.example", "utf8").split("\n");
+  it("keeps comments on their own lines (no value is followed by a comment)", () => {
+    const inline = lines.filter((l) => /^[A-Z0-9_]+=/.test(l) && l.includes("#"));
+    expect(inline).toEqual([]);
+  });
+  it("parses as a valid configuration as-is", () => {
+    const source = Object.fromEntries(lines.filter((l) => /^[A-Z0-9_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
+    expect(parseEnv(source).APP_PROFILE).toBe("fake");
   });
 });
