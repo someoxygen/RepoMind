@@ -144,3 +144,34 @@ export async function readCounter(db: Database, k: Pick<CounterKey, "provider" |
        AND "window" = ${k.window} AND window_start = ${k.windowStart.toISOString()}::timestamptz`);
   return row ?? null;
 }
+
+const PACIFIC = "America/Los_Angeles";
+
+/** Offset of a time zone from UTC at an instant, in ms (positive east of UTC). */
+function zoneOffsetMs(at: Date, timeZone: string): number {
+  const f = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const p = Object.fromEntries(f.formatToParts(at).map((x) => [x.type, x.value]));
+  const asUtc = Date.UTC(+p.year!, +p.month! - 1, +p.day!, +p.hour!, +p.minute!, +p.second!);
+  return asUtc - Math.floor(at.getTime() / 1000) * 1000;
+}
+
+/** Start of the current day in Pacific time (Gemini RPD resets at Pacific midnight); DST-aware. */
+export function pacificDayStart(now = new Date()): Date {
+  const f = new Intl.DateTimeFormat("en-US", { timeZone: PACIFIC, year: "numeric", month: "2-digit", day: "2-digit" });
+  const p = Object.fromEntries(f.formatToParts(now).map((x) => [x.type, x.value]));
+  const guess = Date.UTC(+p.year!, +p.month! - 1, +p.day!);
+  // The offset at midnight itself (not now) decides the instant; re-check once for DST days.
+  let start = guess - zoneOffsetMs(new Date(guess), PACIFIC);
+  start = guess - zoneOffsetMs(new Date(start), PACIFIC);
+  return new Date(start);
+}
+
+/** Next Pacific midnight (days are 23-25 hours long around DST changes). */
+export function nextPacificMidnight(now = new Date()): Date {
+  return pacificDayStart(new Date(pacificDayStart(now).getTime() + 36 * 3_600_000));
+}
+
+/** Start of the current UTC minute. */
+export function minuteStart(now = new Date()): Date {
+  return new Date(Math.floor(now.getTime() / 60_000) * 60_000);
+}

@@ -4,7 +4,7 @@
 
 RepoMind indexes a public GitHub repository, draws its architecture from real imports and answers questions with file and line citations. Portfolio project; not affiliated with GitHub or GitHub Next's Repo Mind.
 
-**Status: Stage 3A (search) done.** Repositories are downloaded as archives (never executed), filtered, chunked with tree-sitter, linked by their imports, embedded with Cloudflare Workers AI (`@cf/baai/bge-m3`, 1024 dimensions) and grouped into folder modules. Search combines exact vector search, full-text search (OR, `ts_rank_cd`), symbol and file-name matches with RRF, prefers source files for code questions, shows one page per translated document and selects context (≤ 3 chunks per file, import neighbours, token budget); no LLM is involved yet. Measurements: [`docs/stage-2/README.md`](docs/stage-2/README.md), [`docs/stage-3a/README.md`](docs/stage-3a/README.md). Answers with Gemini and the Ask tab arrive in Stage 3B; see [`docs/plan.md`](docs/plan.md).
+**Status: Stage 3B (answers) done, awaiting review.** Repositories are downloaded as archives (never executed), filtered, chunked with tree-sitter, linked by their imports, embedded with Cloudflare Workers AI (`@cf/baai/bge-m3`, 1024 dimensions) and grouped into folder modules. Search combines exact vector search, full-text search, symbol and file-name matches with RRF and picks context with a tiered token budget. The Ask tab streams answers from the Gemini free tier through a model router (fallback chain, per-model quotas, cooldowns, region check) with citations that open the cited lines in a code panel, pinned to the commit. Measurements: [`docs/stage-2/README.md`](docs/stage-2/README.md), [`docs/stage-3a/README.md`](docs/stage-3a/README.md), [`docs/stage-3b/README.md`](docs/stage-3b/README.md); plan: [`docs/plan.md`](docs/plan.md).
 
 ## Requirements
 
@@ -35,6 +35,16 @@ pnpm job:retry <snapshotId> [--from downloading]      # requeue a failed job; ke
 
 Resubmitting a repository whose snapshot failed requeues it (it resumes where it stopped and keeps its embeddings), unless the failure was about the repository itself (too large, too many files, not found).
 
+### Ask questions
+
+Open a ready snapshot (`/en/snapshots/<id>`) and use the Ask tab. With the fake profile the answer is a labelled placeholder that cites real chunks, so the whole flow works offline. For real answers set `LLM_PROVIDER=gemini` with `GEMINI_API_KEY` and `LIVE_ASK_ENABLED=true` in `.env` (live it stays `false` until the Vercel country header is verified). Questions go to Google's free Gemini API, which may use them to improve its products; the app shows this notice on every page. Locally `REGION_CHECK=off`; in production the EEA, Switzerland, the UK and unknown countries only get saved answers.
+
+```bash
+pnpm llm:probe                                           # one small real request per model: id, streaming, store=false, tokens
+LLM_PROVIDER=gemini EMBEDDING_PROVIDER=cloudflare pnpm eval:answers   # 10-question answer set, pinned to gemini-3.5-flash-lite
+LLM_PROVIDER=gemini pnpm eval:answers --injection        # prompt-injection fixture with the real model (--fake for offline)
+```
+
 ### Search a snapshot (no LLM)
 
 ```bash
@@ -57,7 +67,7 @@ pnpm typecheck
 pnpm test            # unit
 pnpm test:integration  # needs the database (uses repomind_test)
 pnpm build
-pnpm test:e2e        # after build; saves screenshots to docs/screenshots/stage-2
+pnpm test:e2e        # after build; saves screenshots to docs/screenshots/stage-2 and stage-3b
 ```
 
 ## Profiles

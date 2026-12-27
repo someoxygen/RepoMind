@@ -1,0 +1,2208 @@
+{
+  "split": "test3b",
+  "methods": [
+    "vector_raw",
+    "vector",
+    "text",
+    "hybrid",
+    "hybrid_priority"
+  ],
+  "tuning": {
+    "rrfK": 60,
+    "candidates": 100,
+    "listWeights": {
+      "vector": 2,
+      "fts": 1,
+      "symbol": 1,
+      "name": 1
+    },
+    "rankNormalization": 0,
+    "maxTermDf": 0.3,
+    "priority": {
+      "code": {
+        "source": 1,
+        "test": 0.6,
+        "docs": 0.7,
+        "config": 0.5
+      },
+      "docs": {
+        "docs": 1,
+        "source": 0.9,
+        "test": 0.6,
+        "config": 0.5
+      }
+    }
+  },
+  "context": {
+    "maxPerFile": 3,
+    "maxFiles": 8,
+    "neighbors": 4,
+    "neighborsFromTop": 3,
+    "budgetTokens": 10000,
+    "allocation": "tiered",
+    "minExtraRelevance": 0.25
+  },
+  "expand": "off",
+  "expandCalls": 0,
+  "snapshots": {
+    "axios/axios": "7519a2bd-49e5-46d6-9adb-e3395d6a0337",
+    "honojs/hono": "cb248ad0-b224-4055-9efb-d3de7b322854",
+    "scrapy/scrapy": "d53375c5-92a7-46a8-9cbf-5ff8a0bba2f0"
+  },
+  "queryEmbeddingsCalled": 16,
+  "table": {
+    "vector_raw": {
+      "all": {
+        "n": 16,
+        "recall5": 0.75,
+        "mrr": 0.48697916666666663
+      },
+      "tr": {
+        "n": 8,
+        "recall5": 0.75,
+        "mrr": 0.515625
+      },
+      "en": {
+        "n": 8,
+        "recall5": 0.75,
+        "mrr": 0.45833333333333337
+      },
+      "code": {
+        "n": 12,
+        "recall5": 0.6666666666666666,
+        "mrr": 0.35763888888888884
+      },
+      "docs": {
+        "n": 4,
+        "recall5": 1,
+        "mrr": 0.875
+      },
+      "test3b": {
+        "n": 16,
+        "recall5": 0.75,
+        "mrr": 0.48697916666666663
+      }
+    },
+    "vector": {
+      "all": {
+        "n": 16,
+        "recall5": 0.75,
+        "mrr": 0.4895833333333333
+      },
+      "tr": {
+        "n": 8,
+        "recall5": 0.75,
+        "mrr": 0.5208333333333334
+      },
+      "en": {
+        "n": 8,
+        "recall5": 0.75,
+        "mrr": 0.45833333333333337
+      },
+      "code": {
+        "n": 12,
+        "recall5": 0.6666666666666666,
+        "mrr": 0.3611111111111111
+      },
+      "docs": {
+        "n": 4,
+        "recall5": 1,
+        "mrr": 0.875
+      },
+      "test3b": {
+        "n": 16,
+        "recall5": 0.75,
+        "mrr": 0.4895833333333333
+      }
+    },
+    "text": {
+      "all": {
+        "n": 16,
+        "recall5": 0.625,
+        "mrr": 0.48684210526315785
+      },
+      "tr": {
+        "n": 8,
+        "recall5": 0.5,
+        "mrr": 0.4857456140350877
+      },
+      "en": {
+        "n": 8,
+        "recall5": 0.75,
+        "mrr": 0.4879385964912281
+      },
+      "code": {
+        "n": 12,
+        "recall5": 0.5833333333333334,
+        "mrr": 0.5241228070175438
+      },
+      "docs": {
+        "n": 4,
+        "recall5": 0.75,
+        "mrr": 0.375
+      },
+      "test3b": {
+        "n": 16,
+        "recall5": 0.625,
+        "mrr": 0.48684210526315785
+      }
+    },
+    "hybrid": {
+      "all": {
+        "n": 16,
+        "recall5": 0.8125,
+        "mrr": 0.520697463768116
+      },
+      "tr": {
+        "n": 8,
+        "recall5": 0.75,
+        "mrr": 0.5458333333333334
+      },
+      "en": {
+        "n": 8,
+        "recall5": 0.875,
+        "mrr": 0.4955615942028986
+      },
+      "code": {
+        "n": 12,
+        "recall5": 0.75,
+        "mrr": 0.527596618357488
+      },
+      "docs": {
+        "n": 4,
+        "recall5": 1,
+        "mrr": 0.5
+      },
+      "test3b": {
+        "n": 16,
+        "recall5": 0.8125,
+        "mrr": 0.520697463768116
+      }
+    },
+    "hybrid_priority": {
+      "all": {
+        "n": 16,
+        "recall5": 0.875,
+        "mrr": 0.6472222222222221,
+        "ctx": 0.875,
+        "ctxTokensAvg": 9034,
+        "neighborsAvg": 3.5625
+      },
+      "tr": {
+        "n": 8,
+        "recall5": 0.875,
+        "mrr": 0.6666666666666667,
+        "ctx": 0.875,
+        "ctxTokensAvg": 8813,
+        "neighborsAvg": 3.75
+      },
+      "en": {
+        "n": 8,
+        "recall5": 0.875,
+        "mrr": 0.6277777777777778,
+        "ctx": 0.875,
+        "ctxTokensAvg": 9255,
+        "neighborsAvg": 3.375
+      },
+      "code": {
+        "n": 12,
+        "recall5": 0.8333333333333334,
+        "mrr": 0.6129629629629629,
+        "ctx": 0.8333333333333334,
+        "ctxTokensAvg": 8816,
+        "neighborsAvg": 4
+      },
+      "docs": {
+        "n": 4,
+        "recall5": 1,
+        "mrr": 0.75,
+        "ctx": 1,
+        "ctxTokensAvg": 9690,
+        "neighborsAvg": 2.25
+      },
+      "test3b": {
+        "n": 16,
+        "recall5": 0.875,
+        "mrr": 0.6472222222222221,
+        "ctx": 0.875,
+        "ctxTokensAvg": 9034,
+        "neighborsAvg": 3.5625
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "axios-formdata-json",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector_raw",
+      "rank": 8,
+      "recall5": 0,
+      "top5": [
+        "tests/browser/toFormData.browser.test.js",
+        "docs/pages/advanced/api-reference.md",
+        "tests/unit/toFormData.test.js",
+        "lib/helpers/toFormData.js",
+        "docs/zh/pages/advanced/api-reference.md"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 8
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-formdata-json",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector",
+      "rank": 6,
+      "recall5": 0,
+      "top5": [
+        "tests/browser/toFormData.browser.test.js",
+        "docs/pages/advanced/api-reference.md",
+        "tests/unit/toFormData.test.js",
+        "lib/helpers/toFormData.js",
+        "docs/pages/advanced/multipart-form-data-format.md"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 8
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-formdata-json",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "text",
+      "rank": 6,
+      "recall5": 0,
+      "top5": [
+        "docs/pages/advanced/multipart-form-data-format.md",
+        "tests/unit/toFormData.test.js",
+        "tests/unit/helpers/formDataToJSON.test.js",
+        "tests/smoke/bun/tests/formData.smoke.test.ts",
+        "tests/browser/toFormData.browser.test.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 24,
+        "name": 18
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-formdata-json",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid",
+      "rank": 6,
+      "recall5": 0,
+      "top5": [
+        "docs/pages/advanced/multipart-form-data-format.md",
+        "tests/unit/toFormData.test.js",
+        "tests/browser/toFormData.browser.test.js",
+        "lib/helpers/toFormData.js",
+        "tests/unit/helpers/formDataToJSON.test.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 8,
+        "fts": 24,
+        "name": 18
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-formdata-json",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "lib/helpers/toFormData.js",
+        "lib/helpers/formDataToJSON.js",
+        "lib/helpers/formDataToStream.js",
+        "lib/core/setFormDataHeaders.js",
+        "docs/pages/advanced/multipart-form-data-format.md"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 8,
+        "fts": 24,
+        "name": 18
+      },
+      "ctxHit": 1,
+      "ctxTokens": 6099,
+      "ctxNeighbors": 4
+    },
+    {
+      "id": "axios-formdata-json",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector_raw",
+      "rank": 6,
+      "recall5": 0,
+      "top5": [
+        "tests/browser/toFormData.browser.test.js",
+        "lib/helpers/toFormData.js",
+        "docs/pages/advanced/multipart-form-data-format.md",
+        "tests/unit/toFormData.test.js",
+        "docs/pages/advanced/api-reference.md"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 6
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-formdata-json",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector",
+      "rank": 6,
+      "recall5": 0,
+      "top5": [
+        "tests/browser/toFormData.browser.test.js",
+        "lib/helpers/toFormData.js",
+        "docs/pages/advanced/multipart-form-data-format.md",
+        "tests/unit/toFormData.test.js",
+        "docs/pages/advanced/api-reference.md"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 6
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-formdata-json",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "text",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "docs/pages/advanced/multipart-form-data-format.md",
+        "lib/helpers/formDataToJSON.js",
+        "tests/unit/toFormData.test.js",
+        "lib/helpers/toFormData.js",
+        "tests/unit/helpers/formDataToJSON.test.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 4,
+        "name": 19
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-formdata-json",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid",
+      "rank": 4,
+      "recall5": 1,
+      "top5": [
+        "docs/pages/advanced/multipart-form-data-format.md",
+        "lib/helpers/toFormData.js",
+        "tests/unit/toFormData.test.js",
+        "lib/helpers/formDataToJSON.js",
+        "tests/browser/toFormData.browser.test.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 6,
+        "fts": 4,
+        "name": 19
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-formdata-json",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "lib/helpers/toFormData.js",
+        "lib/helpers/formDataToJSON.js",
+        "lib/helpers/formDataToBlob.js",
+        "docs/pages/advanced/multipart-form-data-format.md",
+        "lib/platform/node/classes/FormData.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 6,
+        "fts": 4,
+        "name": 19
+      },
+      "ctxHit": 1,
+      "ctxTokens": 7970,
+      "ctxNeighbors": 4
+    },
+    {
+      "id": "axios-cancel-docs",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "vector_raw",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/zh/pages/advanced/cancellation.md",
+        "docs/fr/pages/advanced/cancellation.md",
+        "docs/pages/advanced/cancellation.md",
+        "docs/es/pages/advanced/cancellation.md",
+        "docs/zh/pages/advanced/api-reference.md"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-cancel-docs",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "vector",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/pages/advanced/cancellation.md",
+        "docs/pages/advanced/api-reference.md",
+        "README.md",
+        "lib/cancel/CancelToken.js",
+        "index.d.ts"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-cancel-docs",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "text",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "lib/cancel/CancelToken.js",
+        "docs/pages/advanced/cancellation.md",
+        "tests/browser/cancelToken.browser.test.js",
+        "tests/browser/cancel.browser.test.js",
+        "tests/smoke/esm/tests/cancel.smoke.test.js"
+      ],
+      "intent": "docs",
+      "lists": {
+        "fts": 3,
+        "name": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-cancel-docs",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "hybrid",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "lib/cancel/CancelToken.js",
+        "docs/pages/advanced/cancellation.md",
+        "tests/browser/cancelToken.browser.test.js",
+        "tests/browser/cancel.browser.test.js",
+        "tests/smoke/cjs/tests/cancel.smoke.test.cjs"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1,
+        "fts": 3,
+        "name": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-cancel-docs",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "lib/cancel/CancelToken.js",
+        "docs/pages/advanced/cancellation.md",
+        "examples/abort-controller/index.html",
+        "index.d.ts",
+        "README.md"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1,
+        "fts": 3,
+        "name": 2
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9491,
+      "ctxNeighbors": 2
+    },
+    {
+      "id": "axios-cancel-docs",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "en",
+      "method": "vector_raw",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/pages/advanced/cancellation.md",
+        "docs/zh/pages/advanced/cancellation.md",
+        "docs/es/pages/advanced/cancellation.md",
+        "docs/fr/pages/advanced/cancellation.md",
+        "docs/zh/pages/advanced/api-reference.md"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-cancel-docs",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "en",
+      "method": "vector",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/pages/advanced/cancellation.md",
+        "docs/pages/advanced/api-reference.md",
+        "README.md",
+        "lib/cancel/CancelToken.js",
+        "tests/browser/cancel.browser.test.js"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-cancel-docs",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "en",
+      "method": "text",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "lib/cancel/CancelToken.js",
+        "docs/pages/advanced/cancellation.md",
+        "tests/browser/cancelToken.browser.test.js",
+        "tests/browser/cancel.browser.test.js",
+        "examples/abort-controller/index.html"
+      ],
+      "intent": "docs",
+      "lists": {
+        "fts": 2,
+        "name": 3
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-cancel-docs",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "en",
+      "method": "hybrid",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "lib/cancel/CancelToken.js",
+        "docs/pages/advanced/cancellation.md",
+        "tests/browser/cancel.browser.test.js",
+        "tests/browser/cancelToken.browser.test.js",
+        "tests/smoke/bun/tests/cancel.smoke.test.ts"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1,
+        "fts": 2,
+        "name": 3
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-cancel-docs",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "lib/cancel/CancelToken.js",
+        "docs/pages/advanced/cancellation.md",
+        "examples/abort-controller/index.html",
+        "index.d.ts",
+        "docs/pages/advanced/request-config.md"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1,
+        "fts": 2,
+        "name": 3
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9334,
+      "ctxNeighbors": 3
+    },
+    {
+      "id": "axios-same-origin",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector_raw",
+      "rank": null,
+      "recall5": 0,
+      "top5": [
+        "docs/es/pages/advanced/request-config.md",
+        "docs/fr/pages/advanced/request-config.md",
+        "docs/pages/advanced/request-config.md",
+        "docs/zh/pages/advanced/request-config.md",
+        "tests/browser/xsrf.browser.test.js"
+      ],
+      "intent": "code",
+      "lists": {},
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-same-origin",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector",
+      "rank": null,
+      "recall5": 0,
+      "top5": [
+        "docs/pages/advanced/request-config.md",
+        "tests/browser/xsrf.browser.test.js",
+        "README.md",
+        "tests/browser/xsrfCookieStore.browser.test.js",
+        "lib/helpers/resolveConfig.js"
+      ],
+      "intent": "code",
+      "lists": {},
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-same-origin",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "text",
+      "rank": null,
+      "recall5": 0,
+      "top5": [
+        "tests/browser/xsrf.browser.test.js",
+        "README.md",
+        "docs/pages/advanced/request-config.md",
+        "tests/browser/xsrfCookieStore.browser.test.js",
+        "lib/helpers/resolveConfig.js"
+      ],
+      "intent": "code",
+      "lists": {},
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-same-origin",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid",
+      "rank": null,
+      "recall5": 0,
+      "top5": [
+        "tests/browser/xsrf.browser.test.js",
+        "docs/pages/advanced/request-config.md",
+        "README.md",
+        "tests/browser/xsrfCookieStore.browser.test.js",
+        "lib/helpers/resolveConfig.js"
+      ],
+      "intent": "code",
+      "lists": {},
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-same-origin",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": null,
+      "recall5": 0,
+      "top5": [
+        "lib/helpers/resolveConfig.js",
+        "lib/adapters/xhr.js",
+        "tests/browser/xsrf.browser.test.js",
+        "lib/defaults/index.js",
+        "index.d.cts"
+      ],
+      "intent": "code",
+      "lists": {},
+      "ctxHit": 0,
+      "ctxTokens": 9708,
+      "ctxNeighbors": 4
+    },
+    {
+      "id": "axios-same-origin",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector_raw",
+      "rank": null,
+      "recall5": 0,
+      "top5": [
+        "docs/fr/pages/advanced/request-config.md",
+        "docs/es/pages/advanced/request-config.md",
+        "docs/pages/advanced/request-config.md",
+        "docs/zh/pages/advanced/request-config.md",
+        "tests/browser/xsrf.browser.test.js"
+      ],
+      "intent": "code",
+      "lists": {},
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-same-origin",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector",
+      "rank": null,
+      "recall5": 0,
+      "top5": [
+        "docs/pages/advanced/request-config.md",
+        "tests/browser/xsrf.browser.test.js",
+        "README.md",
+        "lib/helpers/resolveConfig.js",
+        "tests/browser/xsrfCookieStore.browser.test.js"
+      ],
+      "intent": "code",
+      "lists": {},
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-same-origin",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "text",
+      "rank": 57,
+      "recall5": 0,
+      "top5": [
+        "lib/core/Axios.js",
+        "tests/unit/core/Axios.test.js",
+        "tests/browser/xsrf.browser.test.js",
+        "docs/pages/advanced/request-config.md",
+        "tests/browser/defaults.browser.test.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 41
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-same-origin",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid",
+      "rank": 69,
+      "recall5": 0,
+      "top5": [
+        "docs/pages/advanced/request-config.md",
+        "tests/browser/xsrf.browser.test.js",
+        "lib/core/Axios.js",
+        "README.md",
+        "tests/browser/defaults.browser.test.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 41
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "axios-same-origin",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 45,
+      "recall5": 0,
+      "top5": [
+        "lib/core/Axios.js",
+        "lib/helpers/resolveConfig.js",
+        "docs/pages/advanced/request-config.md",
+        "tests/browser/xsrf.browser.test.js",
+        "README.md"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 41
+      },
+      "ctxHit": 0,
+      "ctxTokens": 9873,
+      "ctxNeighbors": 4
+    },
+    {
+      "id": "hono-server-timing",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector_raw",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/timing/index.test.ts",
+        "src/middleware/timing/timing.ts",
+        "src/middleware/timing/index.ts",
+        "benchmarks/http-server/benchmark.ts",
+        "src/middleware/timeout/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "hono-server-timing",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/timing/index.test.ts",
+        "src/middleware/timing/timing.ts",
+        "src/middleware/timing/index.ts",
+        "benchmarks/http-server/benchmark.ts",
+        "src/middleware/timeout/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "hono-server-timing",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "text",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/timing/timing.ts",
+        "src/middleware/timeout/index.ts",
+        "src/middleware/timeout/index.test.ts",
+        "adapters/ant/src/server.ts",
+        "adapters/bun/src/server.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 2,
+        "symbol": 1
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "hono-server-timing",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/timing/timing.ts",
+        "src/middleware/timeout/index.test.ts",
+        "src/middleware/logger/index.ts",
+        "src/middleware/timing/index.test.ts",
+        "src/middleware/timing/index.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 2,
+        "symbol": 1
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "hono-server-timing",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/timing/timing.ts",
+        "src/middleware/logger/index.ts",
+        "src/middleware/timing/index.ts",
+        "src/middleware/timeout/index.test.ts",
+        "src/middleware/timeout/index.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 2,
+        "symbol": 1
+      },
+      "ctxHit": 1,
+      "ctxTokens": 6316,
+      "ctxNeighbors": 4
+    },
+    {
+      "id": "hono-server-timing",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector_raw",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/timing/index.test.ts",
+        "src/middleware/timing/timing.ts",
+        "benchmarks/http-server/benchmark.ts",
+        "src/middleware/timeout/index.test.ts",
+        "adapters/lambda-edge/test/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "hono-server-timing",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/timing/index.test.ts",
+        "src/middleware/timing/timing.ts",
+        "benchmarks/http-server/benchmark.ts",
+        "src/middleware/timeout/index.test.ts",
+        "adapters/lambda-edge/test/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "hono-server-timing",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "text",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/timing/timing.ts",
+        "src/context.ts",
+        "src/middleware/timeout/index.ts",
+        "src/middleware/secure-headers/secure-headers.ts",
+        "src/middleware/timeout/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 2,
+        "symbol": 1
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "hono-server-timing",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/timing/timing.ts",
+        "src/middleware/timeout/index.test.ts",
+        "src/middleware/secure-headers/index.test.ts",
+        "src/middleware/timeout/index.ts",
+        "src/middleware/timing/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 2,
+        "symbol": 1
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "hono-server-timing",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/timing/timing.ts",
+        "src/middleware/timeout/index.ts",
+        "src/middleware/secure-headers/secure-headers.ts",
+        "src/utils/headers.ts",
+        "src/middleware/logger/index.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 2,
+        "symbol": 1
+      },
+      "ctxHit": 1,
+      "ctxTokens": 7012,
+      "ctxNeighbors": 4
+    },
+    {
+      "id": "hono-etag",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector_raw",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/etag/index.test.ts",
+        "src/middleware/etag/index.ts",
+        "src/middleware/compress/index.test.ts",
+        "src/types.test.ts",
+        "src/compose.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "hono-etag",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/etag/index.test.ts",
+        "src/middleware/etag/index.ts",
+        "src/middleware/compress/index.test.ts",
+        "src/types.test.ts",
+        "src/compose.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "hono-etag",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "text",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/etag/index.ts",
+        "src/router/reg-exp-router/matcher.ts",
+        "src/middleware/etag/index.test.ts",
+        "src/router/linear-router/router.ts",
+        "src/router/reg-exp-router/prepared-router.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 2,
+        "symbol": 1,
+        "name": 1
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "hono-etag",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/etag/index.ts",
+        "src/middleware/etag/index.test.ts",
+        "src/router/linear-router/router.ts",
+        "src/router/reg-exp-router/matcher.ts",
+        "src/middleware/compress/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 2,
+        "symbol": 1,
+        "name": 1
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "hono-etag",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/etag/index.ts",
+        "src/router/linear-router/router.ts",
+        "src/router/reg-exp-router/matcher.ts",
+        "src/middleware/etag/index.test.ts",
+        "src/helper/accepts/accepts.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 2,
+        "symbol": 1,
+        "name": 1
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9248,
+      "ctxNeighbors": 4
+    },
+    {
+      "id": "hono-etag",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector_raw",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/etag/index.test.ts",
+        "src/middleware/etag/index.ts",
+        "src/types.test.ts",
+        "src/middleware/logger/index.test.ts",
+        "src/hono.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "hono-etag",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/etag/index.test.ts",
+        "src/middleware/etag/index.ts",
+        "src/types.test.ts",
+        "src/middleware/logger/index.test.ts",
+        "src/hono.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "hono-etag",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "text",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/etag/index.ts",
+        "src/router/reg-exp-router/matcher.ts",
+        "src/middleware/etag/index.test.ts",
+        "src/router/linear-router/router.ts",
+        "src/helper/ssg/middleware.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 1,
+        "symbol": 1,
+        "name": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "hono-etag",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/etag/index.ts",
+        "src/middleware/etag/index.test.ts",
+        "src/types.test.ts",
+        "src/router/reg-exp-router/matcher.ts",
+        "src/middleware/compress/index.test.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 1,
+        "symbol": 1,
+        "name": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "hono-etag",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/etag/index.ts",
+        "src/router/reg-exp-router/matcher.ts",
+        "src/middleware/combine/index.ts",
+        "src/types.ts",
+        "src/middleware/compress/index.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 1,
+        "symbol": 1,
+        "name": 2
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9996,
+      "ctxNeighbors": 4
+    },
+    {
+      "id": "scrapy-decompression",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector_raw",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "docs/news/2.x.rst",
+        "scrapy/downloadermiddlewares/httpcompression.py",
+        "tests/test_downloadermiddleware_httpcompression.py",
+        "scrapy/utils/_compression.py",
+        "tests/benchmarks/test_httpcompression.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-decompression",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "docs/news/2.x.rst",
+        "scrapy/downloadermiddlewares/httpcompression.py",
+        "tests/test_downloadermiddleware_httpcompression.py",
+        "scrapy/utils/_compression.py",
+        "tests/benchmarks/test_httpcompression.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-decompression",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "text",
+      "rank": 19,
+      "recall5": 0,
+      "top5": [
+        "tests/test_downloadermiddleware_httpcompression.py",
+        "tests/utils/bases/download_handlers_http.py",
+        "scrapy/extensions/postprocessing.py",
+        "tests/test_feedexport_postprocess.py",
+        "tests/test_downloadermiddleware.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 19
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-decompression",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid",
+      "rank": 5,
+      "recall5": 1,
+      "top5": [
+        "tests/test_downloadermiddleware_httpcompression.py",
+        "docs/news/2.x.rst",
+        "scrapy/extensions/postprocessing.py",
+        "scrapy/utils/_compression.py",
+        "scrapy/downloadermiddlewares/httpcompression.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 19
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-decompression",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 3,
+      "recall5": 1,
+      "top5": [
+        "scrapy/extensions/postprocessing.py",
+        "scrapy/utils/_compression.py",
+        "scrapy/downloadermiddlewares/httpcompression.py",
+        "scrapy/spiders/sitemap.py",
+        "scrapy/extensions/httpcache.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 19
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9885,
+      "ctxNeighbors": 4
+    },
+    {
+      "id": "scrapy-decompression",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector_raw",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "docs/news/2.x.rst",
+        "scrapy/downloadermiddlewares/httpcompression.py",
+        "tests/test_downloadermiddleware_httpcompression.py",
+        "scrapy/utils/_compression.py",
+        "tests/benchmarks/test_httpcompression.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-decompression",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "docs/news/2.x.rst",
+        "scrapy/downloadermiddlewares/httpcompression.py",
+        "tests/test_downloadermiddleware_httpcompression.py",
+        "scrapy/utils/_compression.py",
+        "tests/benchmarks/test_httpcompression.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-decompression",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "text",
+      "rank": 19,
+      "recall5": 0,
+      "top5": [
+        "scrapy/http/response/__init__.py",
+        "docs/topics/spider-middleware.rst",
+        "docs/topics/downloader-middleware.rst",
+        "scrapy/_middleware.py",
+        "scrapy/core/downloader/_middleware.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 9
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-decompression",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid",
+      "rank": 5,
+      "recall5": 1,
+      "top5": [
+        "docs/topics/downloader-middleware.rst",
+        "scrapy/core/downloader/_middleware.py",
+        "tests/test_downloadermiddleware_httpcompression.py",
+        "docs/news/2.x.rst",
+        "scrapy/downloadermiddlewares/httpcompression.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 9
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-decompression",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "scrapy/core/downloader/_middleware.py",
+        "scrapy/downloadermiddlewares/httpcompression.py",
+        "scrapy/utils/_compression.py",
+        "scrapy/spiders/sitemap.py",
+        "docs/topics/downloader-middleware.rst"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 9
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9992,
+      "ctxNeighbors": 4
+    },
+    {
+      "id": "scrapy-depth-limit",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector_raw",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "docs/topics/settings.rst",
+        "scrapy/spidermiddlewares/depth.py",
+        "tests/test_spidermiddleware_depth.py",
+        "docs/topics/stats.rst",
+        "tests/test_pqueues.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-depth-limit",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "vector",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "docs/topics/settings.rst",
+        "scrapy/spidermiddlewares/depth.py",
+        "tests/test_spidermiddleware_depth.py",
+        "docs/topics/stats.rst",
+        "tests/test_pqueues.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-depth-limit",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "text",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "scrapy/spidermiddlewares/depth.py",
+        "scrapy/exporters.py",
+        "tests/test_spidermiddleware_depth.py",
+        "docs/topics/settings.rst",
+        "docs/topics/stats.rst"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 1,
+        "name": 1
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-depth-limit",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "scrapy/spidermiddlewares/depth.py",
+        "docs/topics/settings.rst",
+        "tests/test_spidermiddleware_depth.py",
+        "docs/topics/stats.rst",
+        "docs/news.rst"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 1,
+        "name": 1
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-depth-limit",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "scrapy/spidermiddlewares/depth.py",
+        "scrapy/settings/default_settings.py",
+        "scrapy/core/downloader/__init__.py",
+        "scrapy/core/downloader/handlers/_base_http.py",
+        "scrapy/extensions/remote_control.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 1,
+        "name": 1
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9825,
+      "ctxNeighbors": 4
+    },
+    {
+      "id": "scrapy-depth-limit",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector_raw",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "docs/topics/settings.rst",
+        "scrapy/spidermiddlewares/depth.py",
+        "docs/topics/stats.rst",
+        "docs/news.rst",
+        "docs/topics/downloader-middleware.rst"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-depth-limit",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "vector",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "docs/topics/settings.rst",
+        "scrapy/spidermiddlewares/depth.py",
+        "docs/topics/stats.rst",
+        "docs/news.rst",
+        "docs/topics/downloader-middleware.rst"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-depth-limit",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "text",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "scrapy/http/request/__init__.py",
+        "scrapy/spidermiddlewares/depth.py",
+        "scrapy/pqueues.py",
+        "tests/test_engine_loop.py",
+        "docs/topics/request-response.rst"
+      ],
+      "intent": "code",
+      "lists": {
+        "fts": 1,
+        "name": 3
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-depth-limit",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "scrapy/http/request/__init__.py",
+        "scrapy/spidermiddlewares/depth.py",
+        "scrapy/pqueues.py",
+        "docs/topics/request-response.rst",
+        "tests/test_engine_loop.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 1,
+        "name": 3
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-depth-limit",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "scrapy/http/request/__init__.py",
+        "scrapy/spidermiddlewares/depth.py",
+        "scrapy/pqueues.py",
+        "scrapy/downloadermiddlewares/retry.py",
+        "scrapy/settings/default_settings.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 1,
+        "name": 3
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9866,
+      "ctxNeighbors": 4
+    },
+    {
+      "id": "scrapy-exporters-docs",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "vector_raw",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/topics/exporters.rst",
+        "docs/topics/feed-exports.rst",
+        "tests/utils/feedexport.py",
+        "tests/test_feedexport_fields.py",
+        "scrapy/exporters.py"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-exporters-docs",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "vector",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/topics/exporters.rst",
+        "docs/topics/feed-exports.rst",
+        "tests/utils/feedexport.py",
+        "tests/test_feedexport_fields.py",
+        "scrapy/exporters.py"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-exporters-docs",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "text",
+      "rank": 6,
+      "recall5": 0,
+      "top5": [
+        "scrapy/downloadermiddlewares/jsonvalidation.py",
+        "scrapy/http/response/text.py",
+        "scrapy/http/request/json_request.py",
+        "scrapy/core/downloader/handlers/http11.py",
+        "scrapy/http/response/json.py"
+      ],
+      "intent": "docs",
+      "lists": {
+        "fts": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-exporters-docs",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "hybrid",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "scrapy/downloadermiddlewares/jsonvalidation.py",
+        "docs/topics/exporters.rst",
+        "docs/topics/feed-exports.rst",
+        "scrapy/http/request/json_request.py",
+        "tests/utils/feedexport.py"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1,
+        "fts": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-exporters-docs",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/topics/exporters.rst",
+        "docs/topics/feed-exports.rst",
+        "scrapy/downloadermiddlewares/jsonvalidation.py",
+        "docs/topics/item-pipeline.rst",
+        "docs/intro/tutorial.rst"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1,
+        "fts": 2
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9935,
+      "ctxNeighbors": 4
+    },
+    {
+      "id": "scrapy-exporters-docs",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "en",
+      "method": "vector_raw",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "tests/test_feedexport_async.py",
+        "docs/topics/exporters.rst",
+        "scrapy/exporters.py",
+        "tests/test_exporters.py",
+        "tests/test_feedexport_fields.py"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-exporters-docs",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "en",
+      "method": "vector",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "tests/test_feedexport_async.py",
+        "docs/topics/exporters.rst",
+        "scrapy/exporters.py",
+        "tests/test_exporters.py",
+        "tests/test_feedexport_fields.py"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 2
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-exporters-docs",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "en",
+      "method": "text",
+      "rank": 3,
+      "recall5": 1,
+      "top5": [
+        "scrapy/item.py",
+        "scrapy/exporters.py",
+        "docs/topics/exporters.rst",
+        "tests/test_exporters.py",
+        "docs/topics/items.rst"
+      ],
+      "intent": "docs",
+      "lists": {
+        "fts": 4,
+        "name": 5
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-exporters-docs",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "en",
+      "method": "hybrid",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "scrapy/exporters.py",
+        "docs/topics/exporters.rst",
+        "tests/test_exporters.py",
+        "tests/benchmarks/test_exporters.py",
+        "docs/topics/feed-exports.rst"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 2,
+        "fts": 4,
+        "name": 5
+      },
+      "ctxHit": null,
+      "ctxTokens": null,
+      "ctxNeighbors": null
+    },
+    {
+      "id": "scrapy-exporters-docs",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/topics/exporters.rst",
+        "docs/topics/feed-exports.rst",
+        "docs/topics/item-pipeline.rst",
+        "scrapy/exporters.py",
+        "scrapy/item.py"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 2,
+        "fts": 4,
+        "name": 5
+      },
+      "ctxHit": 1,
+      "ctxTokens": 10000,
+      "ctxNeighbors": 0
+    }
+  ]
+}

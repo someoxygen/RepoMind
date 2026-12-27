@@ -148,6 +148,65 @@
   },
   "footer": {
     "portfolio": "Portfolyo projesi; ticari bir hizmet değildir.",
-    "affiliation": "GitHub veya GitHub Next'in Repo Mind projesiyle bağlantılı değildir."
+    "affiliation": "GitHub veya GitHub Next'in Repo Mind projesiyle bağlantılı değildir.",
+    "notice": "Sorular Google'ın ücretsiz Gemini API'sine gönderilir. Google bunları ürün geliştirmede kullanabilir ve insanlar inceleyebilir. Kişisel veya gizli bilgi yazmayın. Bu uygulama 18 yaş ve üzeri içindir.",
+    "geminiTerms": "Gemini API koşulları"
+  },
+  "workspace": {
+    "tabs": "Snapshot bölümleri",
+    "commit": "Commit",
+    "tab": {
+      "ask": "Sor",
+      "status": "İndeks durumu"
+    }
+  },
+  "ask": {
+    "label": "Bu depo hakkında soru sor",
+    "notice": "Sorular Google'ın ücretsiz Gemini API'sine gönderilir. Google bunları ürün geliştirmede kullanabilir ve insanlar inceleyebilir. Kişisel veya gizli bilgi yazmayın. Bu uygulama 18 yaş ve üzeri içindir.",
+    "empty": "Bu depoda bir şeyin nasıl çalıştığını sorun. Yanıtlar bu commit'teki dosya ve satırlara atıf yapar.",
+    "inputLabel": "Sorunuz",
+    "placeholder": "ör. Yönlendirici hangi işleyiciyi nasıl seçiyor?",
+    "hint": "Göndermek için Enter, yeni satır için Shift+Enter",
+    "submit": "Sor",
+    "stop": "Durdur",
+    "retry": "Yeniden dene",
+    "searching": "Kod aranıyor…",
+    "generating": "Yanıt {model} ile yazılıyor…",
+    "model": "Model: {model}",
+    "fallback": "ilk tercih kullanılamadı: {models}",
+    "sources": "{count} kaynak",
+    "citeLabel": "{path} dosyasını aç, {start}–{end}. satırlar",
+    "noEvidence": "Bu depoda yanıt için yeterli kanıt yok. Modelden tahmin yürütmemesi istendi.",
+    "incomplete": "Yanıt çıktı sınırına ulaştı, eksik olabilir.",
+    "cancelled": "Durduruldu.",
+    "cancelledPartial": "Durduruldu. Yukarıdaki yanıt yarım kaldı.",
+    "savedTitle": "Kayıtlı yanıtlar",
+    "savedLoading": "Kayıtlı yanıtlar yükleniyor…",
+    "savedNone": "Bu depo için henüz kayıtlı yanıt yok.",
+    "savedError": "Kayıtlı yanıtlar yüklenemedi.",
+    "errors": {
+      "partial": "Yarım kaldı.",
+      "QUOTA_EXHAUSTED": "Bugünkü ücretsiz model kotası doldu. Canlı yanıtlar günlük sıfırlamadan sonra (ABD Pasifik saatiyle gece yarısı) döner. Kayıtlı yanıtlar aşağıda.",
+      "REGION_UNAVAILABLE": "Bulunduğunuz bölgede canlı yanıt sunulamıyor (AEA, İsviçre, Birleşik Krallık veya bilinmeyen konum). Kayıtlı yanıtlar aşağıda.",
+      "LIVE_ASK_DISABLED": "Canlı yanıtlar bu sitede şimdilik kapalı. Kayıtlı yanıtlar aşağıda.",
+      "RATE_LIMITED": "Şu an çok fazla soru geldi. {seconds} sn sonra yeniden deneyin.",
+      "STREAM_INTERRUPTED": "Model yanıtın ortasında durdu.",
+      "NETWORK": "Yanıt bitmeden bağlantı koptu.",
+      "ANSWER_BLOCKED": "Model bu soruyu yanıtlamayı reddetti.",
+      "SNAPSHOT_NOT_READY": "Bu snapshot henüz hazır değil.",
+      "UPSTREAM_UNAVAILABLE": "Model hizmeti yanıt vermiyor. Biraz sonra yeniden deneyin.",
+      "INTERNAL": "Bir şeyler ters gitti. Lütfen yeniden deneyin."
+    }
+  },
+  "codePanel": {
+    "label": "Kod paneli",
+    "lines": "{start}–{end}. satırlar",
+    "wholeFile": "Dosyanın tamamı",
+    "commit": "commit {sha}",
+    "openOnGithub": "GitHub'da aç",
+    "close": "Kod panelini kapat",
+    "loading": "Dosya yükleniyor…",
+    "notFound": "Bu dosya indekste yok.",
+    "error": "Dosya yüklenemedi."
   }
 }

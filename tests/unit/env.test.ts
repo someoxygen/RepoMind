@@ -17,8 +17,13 @@ describe("parseEnv", () => {
   it("uses the approved quota defaults (TPM 200,000, not unlimited)", () => {
     const env = parseEnv(base);
     expect(env.QUOTA_GEMINI_4_HYDROGEN_RPM).toBe(4);
-    expect(env.QUOTA_GEMINI_4_HYDROGEN_RPD).toBe(18);
+    // Stage 3B: AI Studio shows 5 RPM / 20 RPD for Hydrogen and 15 RPM / 500 RPD for 3.5 Flash-Lite; the app keeps a margin.
+    expect(env.QUOTA_GEMINI_4_HYDROGEN_RPD).toBe(16);
+    expect(env.QUOTA_GEMINI_4_HYDROGEN_SHARE_ANSWER).toBe(12);
+    expect(env.QUOTA_GEMINI_4_HYDROGEN_SHARE_ANALYZE).toBe(4);
+    expect(env.QUOTA_GEMINI_3_5_FLASH_LITE_RPM).toBe(12);
     expect(env.QUOTA_GEMINI_3_5_FLASH_LITE_RPD).toBe(400);
+    expect(env.QUOTA_GEMINI_3_1_FLASH_LITE_RPM).toBe(8);
     expect(env.QUOTA_GEMINI_3_1_FLASH_LITE_RPD).toBe(400);
     for (const key of ["QUOTA_GEMINI_4_HYDROGEN_TPM", "QUOTA_GEMINI_3_5_FLASH_LITE_TPM", "QUOTA_GEMINI_3_1_FLASH_LITE_TPM"] as const) {
       expect(env[key]).toBe(200_000);

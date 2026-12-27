@@ -148,6 +148,65 @@
   },
   "footer": {
     "portfolio": "Portfolio project, not a commercial service.",
-    "affiliation": "Not affiliated with GitHub or GitHub Next's Repo Mind."
+    "affiliation": "Not affiliated with GitHub or GitHub Next's Repo Mind.",
+    "notice": "Questions are sent to Google's free Gemini API. Google may use them to improve its products, and people may review them. Do not enter personal or confidential information. This app is for people aged 18 and over.",
+    "geminiTerms": "Gemini API terms"
+  },
+  "workspace": {
+    "tabs": "Snapshot sections",
+    "commit": "Commit",
+    "tab": {
+      "ask": "Ask",
+      "status": "Index status"
+    }
+  },
+  "ask": {
+    "label": "Ask about this repository",
+    "notice": "Questions are sent to Google's free Gemini API. Google may use them to improve its products, and people may review them. Do not enter personal or confidential information. This app is for people aged 18 and over.",
+    "empty": "Ask how something works in this repository. Answers cite files and lines at this commit.",
+    "inputLabel": "Your question",
+    "placeholder": "e.g. How does the router pick a handler?",
+    "hint": "Enter to send, Shift+Enter for a new line",
+    "submit": "Ask",
+    "stop": "Stop",
+    "retry": "Try again",
+    "searching": "Searching the code…",
+    "generating": "Writing the answer with {model}…",
+    "model": "Model: {model}",
+    "fallback": "first choice unavailable: {models}",
+    "sources": "{count, plural, one {# source} other {# sources}}",
+    "citeLabel": "Open {path}, lines {start} to {end}",
+    "noEvidence": "Not enough evidence in this repository to answer. The model was told not to guess.",
+    "incomplete": "The answer hit the output limit and may be cut short.",
+    "cancelled": "Stopped.",
+    "cancelledPartial": "Stopped. The answer above is incomplete.",
+    "savedTitle": "Saved answers",
+    "savedLoading": "Loading saved answers…",
+    "savedNone": "No saved answers for this repository yet.",
+    "savedError": "Could not load saved answers.",
+    "errors": {
+      "partial": "Incomplete.",
+      "QUOTA_EXHAUSTED": "Today's free model quota is used up. Live answers return after the daily reset (midnight US Pacific time). Saved answers are below.",
+      "REGION_UNAVAILABLE": "Live answers are not available in your region (EEA, Switzerland, UK, or unknown location). Saved answers are below.",
+      "LIVE_ASK_DISABLED": "Live answers are turned off on this site for now. Saved answers are below.",
+      "RATE_LIMITED": "Too many questions right now. Try again in {seconds} s.",
+      "STREAM_INTERRUPTED": "The model stopped in the middle of the answer.",
+      "NETWORK": "Connection lost before the answer finished.",
+      "ANSWER_BLOCKED": "The model refused to answer this question.",
+      "SNAPSHOT_NOT_READY": "This snapshot is not ready yet.",
+      "UPSTREAM_UNAVAILABLE": "The model service is not answering. Try again in a moment.",
+      "INTERNAL": "Something went wrong. Please try again."
+    }
+  },
+  "codePanel": {
+    "label": "Code panel",
+    "lines": "Lines {start}–{end}",
+    "wholeFile": "Whole file",
+    "commit": "commit {sha}",
+    "openOnGithub": "Open on GitHub",
+    "close": "Close code panel",
+    "loading": "Loading file…",
+    "notFound": "This file is not in the index.",
+    "error": "Could not load the file."
   }
 }

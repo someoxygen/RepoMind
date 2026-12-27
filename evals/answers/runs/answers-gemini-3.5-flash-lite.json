@@ -1,0 +1,1236 @@
+{
+  "createdAt": "2026-12-27T19:16:04.212Z",
+  "prompt": "answer.v1",
+  "pinnedModel": "gemini-3.5-flash-lite",
+  "injection": false,
+  "results": [
+    {
+      "id": "axios-interceptors-tr",
+      "lang": "tr",
+      "repo": "axios/axios",
+      "answerable": true,
+      "question": "axios'ta istek ve yanıt interceptor'ları nasıl kaydediliyor ve bir istekte hangi sırayla çalışıyor?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Axios'ta istek (request) ve yanıt (response) interceptor'ları `interceptors.request.use()` ve `interceptors.response.use()` yöntemleri kullanılarak kaydedilir [[c3]][[c6]].\n\nİstek ve yanıt interceptor'larının çalışma düzeni şu şekildedir:\n* **İstek Interceptor'ları:** Varsayılan olarak eklenme sırasının tersi yönde (LIFO - son eklenen önce) çalışırlar [[c3]][[c6]]. Eğer `transitional.legacyInterceptorReqResOrdering` seçeneği `false` olarak ayarlanırsa, kayıt sırasına göre (FIFO) çalıştırılabilirler [[c4]][[c6]].\n* **Yanıt Interceptor'ları:** Her zaman eklendikleri sırayla (FIFO - ilk eklenen önce) çalışırlar [[c3]][[c6]].",
+      "citations": [
+        {
+          "id": "c3",
+          "path": "docs/pages/advanced/interceptors.md",
+          "startLine": 201,
+          "endLine": 245,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/docs/pages/advanced/interceptors.md#L201-L245",
+          "valid": true
+        },
+        {
+          "id": "c6",
+          "path": "README.md",
+          "startLine": 1451,
+          "endLine": 1510,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/README.md#L1451-L1510",
+          "valid": true
+        },
+        {
+          "id": "c4",
+          "path": "tests/browser/interceptors.browser.test.js",
+          "startLine": 223,
+          "endLine": 282,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/tests/browser/interceptors.browser.test.js#L223-L282",
+          "valid": true
+        }
+      ],
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 105,
+      "firstTextMs": 1288,
+      "totalMs": 1974,
+      "usage": {
+        "inputTokens": 8479,
+        "outputTokens": 183,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "lib/core/Axios.js",
+          "lines": "59-65"
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/Axios.js",
+          "lines": "228-287"
+        },
+        {
+          "id": "c3",
+          "path": "docs/pages/advanced/interceptors.md",
+          "lines": "201-245"
+        },
+        {
+          "id": "c4",
+          "path": "tests/browser/interceptors.browser.test.js",
+          "lines": "223-282"
+        },
+        {
+          "id": "c5",
+          "path": "tests/browser/interceptors.browser.test.js",
+          "lines": "623-682"
+        },
+        {
+          "id": "c6",
+          "path": "README.md",
+          "lines": "1451-1510"
+        },
+        {
+          "id": "c7",
+          "path": "README.md",
+          "lines": "1501-1560"
+        },
+        {
+          "id": "c8",
+          "path": "tests/smoke/esm/tests/interceptors.smoke.test.js",
+          "lines": "92-149"
+        },
+        {
+          "id": "c9",
+          "path": "docs/pages/getting-started/upgrade-guide.md",
+          "lines": "51-110"
+        },
+        {
+          "id": "c10",
+          "path": "tests/smoke/cjs/tests/interceptors.smoke.test.cjs",
+          "lines": "92-149"
+        },
+        {
+          "id": "c11",
+          "path": "lib/core/InterceptorManager.js",
+          "lines": "56-185"
+        },
+        {
+          "id": "c12",
+          "path": "lib/core/AxiosHeaders.js",
+          "lines": "431-437"
+        },
+        {
+          "id": "c13",
+          "path": "lib/axios.js",
+          "lines": "46-89"
+        },
+        {
+          "id": "c14",
+          "path": "lib/adapters/adapters.js",
+          "lines": "55-115"
+        },
+        {
+          "id": "c15",
+          "path": "lib/core/AxiosError.js",
+          "lines": "578-708"
+        }
+      ],
+      "dropped": [],
+      "expectedCited": false
+    },
+    {
+      "id": "axios-merge-config-en",
+      "lang": "en",
+      "repo": "axios/axios",
+      "answerable": true,
+      "question": "How does axios merge the default config with the config passed to a single request? Are headers merged differently?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Axios merges configuration options following an order of precedence: library defaults are set first, followed by instance defaults, and finally the request-specific configuration argument passed to the request [[c4]][[c8]]. Later values take precedence over earlier ones [[c8]]. \n\nSome options are request-specific and are only taken from the request config, such as `data`, which axios does not inherit or deep-merge from global or instance defaults [[c4]][[c8]].\n\nHeaders are handled specially during configuration merging. Lower-case method names (like `headers.get`, `headers.post`) and `headers.common` act as default buckets [[c4]][[c8]]. These buckets are treated as defaults only when their value is a plain object, a null-prototype object, or an `AxiosHeaders` instance [[c4]][[c8]].",
+      "citations": [
+        {
+          "id": "c4",
+          "path": "docs/pages/advanced/config-defaults.md",
+          "startLine": 1,
+          "endLine": 60,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/docs/pages/advanced/config-defaults.md#L1-L60",
+          "valid": true
+        },
+        {
+          "id": "c8",
+          "path": "README.md",
+          "startLine": 1301,
+          "endLine": 1360,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/README.md#L1301-L1360",
+          "valid": true
+        }
+      ],
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 87,
+      "firstTextMs": 2158,
+      "totalMs": 2761,
+      "usage": {
+        "inputTokens": 8492,
+        "outputTokens": 174,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "lib/core/Axios.js",
+          "lines": "1-18"
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/Axios.js",
+          "lines": "67-126"
+        },
+        {
+          "id": "c3",
+          "path": "lib/core/mergeConfig.js",
+          "lines": "222-238"
+        },
+        {
+          "id": "c4",
+          "path": "docs/pages/advanced/config-defaults.md",
+          "lines": "1-60"
+        },
+        {
+          "id": "c5",
+          "path": "scripts/benchmark-merge-config.js",
+          "lines": "33-92"
+        },
+        {
+          "id": "c6",
+          "path": "docs/pages/advanced/request-config.md",
+          "lines": "1-60"
+        },
+        {
+          "id": "c7",
+          "path": "tests/unit/core/mergeConfig.test.js",
+          "lines": "1-60"
+        },
+        {
+          "id": "c8",
+          "path": "README.md",
+          "lines": "1301-1360"
+        },
+        {
+          "id": "c9",
+          "path": "docs/pages/getting-started/upgrade-guide.md",
+          "lines": "1-60"
+        },
+        {
+          "id": "c10",
+          "path": "lib/core/AxiosHeaders.js",
+          "lines": "439-462"
+        },
+        {
+          "id": "c11",
+          "path": "lib/axios.js",
+          "lines": "21-44"
+        },
+        {
+          "id": "c12",
+          "path": "lib/adapters/adapters.js",
+          "lines": "1-36"
+        },
+        {
+          "id": "c13",
+          "path": "lib/core/AxiosError.js",
+          "lines": "578-708"
+        }
+      ],
+      "dropped": [],
+      "expectedCited": false
+    },
+    {
+      "id": "axios-abort-en",
+      "lang": "en",
+      "repo": "axios/axios",
+      "answerable": true,
+      "question": "When an AbortSignal passed in the request config is aborted, how does axios stop the request and what error does the caller get?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "When an `AbortSignal` passed via the request config's `signal` option is aborted, axios stops the request and handles it through its HTTP adapter implementation. Specifically, the `abort` emitter triggers an abort event:\n\n```javascript\n      function abort(reason) {\n        try {\n          abortEmitter.emit(\n            'abort',\n            !reason || reason.type ? new CanceledError(null, config, req) : reason\n          );\n        } catch (err) {\n          // ignore emit errors\n        }\n      }\n```\n[[c2]]\n\nThe caller receives a cancellation error. Canceled requests reject with `axios.CanceledError`, and the legacy `axios.Cancel` export serves as an alias for `axios.CanceledError` [[c6]].",
+      "citations": [
+        {
+          "id": "c2",
+          "path": "lib/adapters/http.js",
+          "startLine": 849,
+          "endLine": 908,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/adapters/http.js#L849-L908",
+          "valid": true
+        },
+        {
+          "id": "c6",
+          "path": "docs/pages/advanced/cancellation.md",
+          "startLine": 51,
+          "endLine": 110,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/docs/pages/advanced/cancellation.md#L51-L110",
+          "valid": true
+        }
+      ],
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 82,
+      "firstTextMs": 2410,
+      "totalMs": 2949,
+      "usage": {
+        "inputTokens": 8764,
+        "outputTokens": 169,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "lib/core/Axios.js",
+          "lines": "67-126"
+        },
+        {
+          "id": "c2",
+          "path": "lib/adapters/http.js",
+          "lines": "849-908"
+        },
+        {
+          "id": "c3",
+          "path": "examples/abort-controller/index.html",
+          "lines": "51-110"
+        },
+        {
+          "id": "c4",
+          "path": "docs/pages/advanced/request-config.md",
+          "lines": "401-460"
+        },
+        {
+          "id": "c5",
+          "path": "docs/pages/advanced/cancellation.md",
+          "lines": "1-60"
+        },
+        {
+          "id": "c6",
+          "path": "docs/pages/advanced/cancellation.md",
+          "lines": "51-110"
+        },
+        {
+          "id": "c7",
+          "path": "README.md",
+          "lines": "1101-1160"
+        },
+        {
+          "id": "c8",
+          "path": "README.md",
+          "lines": "1771-1830"
+        },
+        {
+          "id": "c9",
+          "path": "index.d.cts",
+          "lines": "693-752"
+        },
+        {
+          "id": "c10",
+          "path": "tests/unit/core/AxiosError.test.js",
+          "lines": "1501-1560"
+        },
+        {
+          "id": "c11",
+          "path": "lib/core/AxiosHeaders.js",
+          "lines": "463-488"
+        },
+        {
+          "id": "c12",
+          "path": "lib/axios.js",
+          "lines": "46-89"
+        },
+        {
+          "id": "c13",
+          "path": "lib/adapters/adapters.js",
+          "lines": "55-115"
+        },
+        {
+          "id": "c14",
+          "path": "lib/core/AxiosError.js",
+          "lines": "578-708"
+        }
+      ],
+      "dropped": [],
+      "expectedCited": false
+    },
+    {
+      "id": "hono-context-json-tr",
+      "lang": "tr",
+      "repo": "honojs/hono",
+      "answerable": true,
+      "question": "Hono'da c.json() yanıtı nasıl oluşturuyor ve Content-Type başlığını nerede ayarlıyor?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Hono'da `c.json()` metodu, verilen nesneyi `JSON.stringify(object)` kullanarak JSON formatında bir dizeye (string) dönüştürür [[c3]]. Eğer elde edilen gövde (`body`) `undefined` değerine eşitse, değerin JSON serileştirilebilir olmadığını belirten bir `TypeError` fırlatır [[c3]]. Ardından bu gövdeyi ve isteğe bağlı durum kodunu/başlıkları kullanarak yeni bir yanıt (`Response`) nesnesi oluşturur [[c3]].\n\n`Content-Type` başlığı ise `c.json()` metodu içerisindeki `setDefaultContentType('application/json', headers)` fonksiyonu çağrısı aracılığıyla `application/json` olarak ayarlanır [[c3]].",
+      "citations": [
+        {
+          "id": "c3",
+          "path": "src/context.ts",
+          "startLine": 785,
+          "endLine": 816,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/context.ts#L785-L816",
+          "valid": true
+        }
+      ],
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 77,
+      "firstTextMs": 850,
+      "totalMs": 1402,
+      "usage": {
+        "inputTokens": 7831,
+        "outputTokens": 164,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "src/middleware/pretty-json/index.ts",
+          "lines": "30-69"
+        },
+        {
+          "id": "c2",
+          "path": "src/context.ts",
+          "lines": "209-230"
+        },
+        {
+          "id": "c3",
+          "path": "src/context.ts",
+          "lines": "785-816"
+        },
+        {
+          "id": "c4",
+          "path": "src/hono-base.ts",
+          "lines": "104-132"
+        },
+        {
+          "id": "c5",
+          "path": "src/hono-base.ts",
+          "lines": "341-406"
+        },
+        {
+          "id": "c6",
+          "path": "src/hono-base.ts",
+          "lines": "427-457"
+        },
+        {
+          "id": "c7",
+          "path": "src/request.ts",
+          "lines": "254-268"
+        },
+        {
+          "id": "c8",
+          "path": "src/middleware/compress/index.ts",
+          "lines": "48-137"
+        },
+        {
+          "id": "c9",
+          "path": "src/client/fetch-result-please.ts",
+          "lines": "85-100"
+        },
+        {
+          "id": "c10",
+          "path": "src/helper/handler/define-handler.ts",
+          "lines": "103-103"
+        },
+        {
+          "id": "c11",
+          "path": "src/middleware/pretty-json/index.test.ts",
+          "lines": "51-110"
+        },
+        {
+          "id": "c12",
+          "path": "src/middleware/pretty-json/index.test.ts",
+          "lines": "101-160"
+        },
+        {
+          "id": "c13",
+          "path": "src/middleware/pretty-json/index.test.ts",
+          "lines": "151-210"
+        },
+        {
+          "id": "c14",
+          "path": "src/types.ts",
+          "lines": "1-24"
+        },
+        {
+          "id": "c15",
+          "path": "src/index.ts",
+          "lines": "1-53"
+        },
+        {
+          "id": "c16",
+          "path": "src/helper/streaming/text.ts",
+          "lines": "6-15"
+        },
+        {
+          "id": "c17",
+          "path": "src/middleware/jwk/jwk.ts",
+          "lines": "49-174"
+        }
+      ],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "hono-basic-auth-en",
+      "lang": "en",
+      "repo": "honojs/hono",
+      "answerable": true,
+      "question": "How does Hono's basic auth middleware check the username and password, and does it protect against timing attacks?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Hono's basic auth middleware checks the provided username and password by verifying them against either the options supplied (`username` and `password`), additional user objects passed as arguments, or a custom `verifyUser` function [[c1]]. If `verifyUser` is not used, it iterates through the available user credentials and performs a comparison [[c1]].\n\nTo protect against timing attacks, the middleware uses the `timingSafeEqual` utility function to compare both the usernames and the passwords [[c1]][[c12]]. By default, `timingSafeEqual` hashes the strings using SHA-256 (or a custom `hashFunction` if provided) and compares both the resulting hashes and the original strings using constant-time string comparison functions [[c1]][[c12]].",
+      "citations": [
+        {
+          "id": "c1",
+          "path": "src/middleware/basic-auth/index.ts",
+          "startLine": 32,
+          "endLine": 161,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/middleware/basic-auth/index.ts#L32-L161",
+          "valid": true
+        },
+        {
+          "id": "c12",
+          "path": "src/utils/buffer.ts",
+          "startLine": 44,
+          "endLine": 63,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/utils/buffer.ts#L44-L63",
+          "valid": true
+        }
+      ],
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 75,
+      "firstTextMs": 1271,
+      "totalMs": 1832,
+      "usage": {
+        "inputTokens": 9765,
+        "outputTokens": 158,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "src/middleware/basic-auth/index.ts",
+          "lines": "32-161"
+        },
+        {
+          "id": "c2",
+          "path": "src/middleware/bearer-auth/index.ts",
+          "lines": "46-105"
+        },
+        {
+          "id": "c3",
+          "path": "src/middleware/jwk/jwk.ts",
+          "lines": "1-47"
+        },
+        {
+          "id": "c4",
+          "path": "src/middleware/jwt/jwt.ts",
+          "lines": "22-163"
+        },
+        {
+          "id": "c5",
+          "path": "src/middleware/csrf/index.ts",
+          "lines": "32-151"
+        },
+        {
+          "id": "c6",
+          "path": "src/middleware/basic-auth/index.test.ts",
+          "lines": "1-60"
+        },
+        {
+          "id": "c7",
+          "path": "src/middleware/basic-auth/index.test.ts",
+          "lines": "51-110"
+        },
+        {
+          "id": "c8",
+          "path": "runtime-tests/deno/middleware.test.tsx",
+          "lines": "1-60"
+        },
+        {
+          "id": "c9",
+          "path": "src/middleware/bearer-auth/index.test.ts",
+          "lines": "1-60"
+        },
+        {
+          "id": "c10",
+          "path": "src/http-exception.ts",
+          "lines": "20-78"
+        },
+        {
+          "id": "c11",
+          "path": "src/types.ts",
+          "lines": "1350-1409"
+        },
+        {
+          "id": "c12",
+          "path": "src/utils/buffer.ts",
+          "lines": "44-63"
+        },
+        {
+          "id": "c13",
+          "path": "src/context.ts",
+          "lines": "29-55"
+        }
+      ],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "hono-overview-tr",
+      "lang": "tr",
+      "repo": "honojs/hono",
+      "answerable": true,
+      "question": "Bu proje ne işe yarıyor ve ana modülleri neler?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Hono, Web Standartları üzerine kurulmuş küçük, basit ve ultra hızlı bir web çatısıdır (framework) [[c1]]. Proje adı Japoncada \"alev\" anlamına gelmektedir ve Cloudflare Workers, Fastly Compute, Deno, Bun, Vercel, AWS Lambda, Lambda@Edge ve Node.js gibi herhangi bir JavaScript çalışma zamanında çalışabilir [[c1]].\n\nAna modüller ve ilgili yapı taşları şunlardır:\n- **Router (Yönlendirici) Modülleri:** `RegExpRouter` ve `PreparedRegExpRouter` gibi yönlendiricileri ve eşleştirme mekanizmalarını barındırır [[c4]][[c6]][[c13]]. Desteklenen HTTP metotları ve sabitleri `src/router.ts` içerisinde tanımlanmıştır [[c12]].\n- **Hono Temel Modülü:** `src/hono-base.ts` dosyası, `Hono` nesnesi için temel modül işlevini görür [[c7]].\n- **Middleware (Ara Katman) Modülleri:** `src/middleware` dizini altında CORS gibi yerleşik ara katmanları barındırır [[c8]].\n- **Yardımcı Araçlar ve Diğer Modüller:** `src/helper`, `src/jsx`, `src/utils` ve `adapters` gibi çeşitli yardımcı, JSX işleme, istemci ve çalışma zamanı adaptör modüllerini içerir [[c5]].",
+      "citations": [
+        {
+          "id": "c1",
+          "path": "README.md",
+          "startLine": 1,
+          "endLine": 60,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/README.md#L1-L60",
+          "valid": true
+        },
+        {
+          "id": "c4",
+          "path": "src/router/reg-exp-router/router.ts",
+          "startLine": 40,
+          "endLine": 149,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/router/reg-exp-router/router.ts#L40-L149",
+          "valid": true
+        },
+        {
+          "id": "c6",
+          "path": "src/router/reg-exp-router/prepared-router.ts",
+          "startLine": 9,
+          "endLine": 93,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/router/reg-exp-router/prepared-router.ts#L9-L93",
+          "valid": true
+        },
+        {
+          "id": "c13",
+          "path": "src/router/reg-exp-router/index.ts",
+          "startLine": 1,
+          "endLine": 7,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/router/reg-exp-router/index.ts#L1-L7",
+          "valid": true
+        },
+        {
+          "id": "c12",
+          "path": "src/router.ts",
+          "startLine": 1,
+          "endLine": 22,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/router.ts#L1-L22",
+          "valid": true
+        },
+        {
+          "id": "c7",
+          "path": "src/hono-base.ts",
+          "startLine": 1,
+          "endLine": 29,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/hono-base.ts#L1-L29",
+          "valid": true
+        },
+        {
+          "id": "c8",
+          "path": "src/middleware/cors/index.ts",
+          "startLine": 24,
+          "endLine": 164,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/middleware/cors/index.ts#L24-L164",
+          "valid": true
+        },
+        {
+          "id": "c5",
+          "path": "src/jsx/dom/render.ts",
+          "startLine": 620,
+          "endLine": 679,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/jsx/dom/render.ts#L620-L679",
+          "valid": true
+        }
+      ],
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 84,
+      "firstTextMs": 1815,
+      "totalMs": 2907,
+      "usage": {
+        "inputTokens": 10740,
+        "outputTokens": 314,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "README.md",
+          "lines": "1-60"
+        },
+        {
+          "id": "c2",
+          "path": "README.md",
+          "lines": "51-84"
+        },
+        {
+          "id": "c3",
+          "path": "docs/CONTRIBUTING.md",
+          "lines": "1-37"
+        },
+        {
+          "id": "c4",
+          "path": "src/router/reg-exp-router/router.ts",
+          "lines": "40-149"
+        },
+        {
+          "id": "c5",
+          "path": "src/jsx/dom/render.ts",
+          "lines": "620-679"
+        },
+        {
+          "id": "c6",
+          "path": "src/router/reg-exp-router/prepared-router.ts",
+          "lines": "9-93"
+        },
+        {
+          "id": "c7",
+          "path": "src/hono-base.ts",
+          "lines": "1-29"
+        },
+        {
+          "id": "c8",
+          "path": "src/middleware/cors/index.ts",
+          "lines": "24-164"
+        },
+        {
+          "id": "c9",
+          "path": "src/types.ts",
+          "lines": "1450-1509"
+        },
+        {
+          "id": "c10",
+          "path": "src/types.ts",
+          "lines": "1800-1859"
+        },
+        {
+          "id": "c11",
+          "path": "src/helper/ssg/ssg.ts",
+          "lines": "32-51"
+        },
+        {
+          "id": "c12",
+          "path": "src/router.ts",
+          "lines": "1-22"
+        },
+        {
+          "id": "c13",
+          "path": "src/router/reg-exp-router/index.ts",
+          "lines": "1-7"
+        },
+        {
+          "id": "c14",
+          "path": "src/router/reg-exp-router/matcher.ts",
+          "lines": "10-33"
+        },
+        {
+          "id": "c15",
+          "path": "src/router/reg-exp-router/node.ts",
+          "lines": "49-188"
+        }
+      ],
+      "dropped": [
+        "repo_layout"
+      ],
+      "expectedCited": true
+    },
+    {
+      "id": "scrapy-httperror-tr",
+      "lang": "tr",
+      "repo": "scrapy/scrapy",
+      "answerable": true,
+      "question": "Scrapy'de HttpErrorMiddleware hangi yanıtları spider'a göndermeden eliyor ve buna nasıl izin verebilirim?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Scrapy'de `HttpErrorMiddleware`, HTTP standartlarına göre 200 ile 300 aralığında (200 dahil, 300 hariç) olmayan başarılı kabul edilmeyen yanıtları filtreleyerek spider'a ulaşmasını engeller [[c1]][[c4]]. \n\nBu aralığın dışındaki yanıt kodlarını da işlemek istiyorsanız, spider'ınızın kendisinin işlediği durum kodlarını belirtmek için `HANDLE_HTTP_CODES` ayarını veya `handle_http_codes` istek meta anahtarını kullanabilirsiniz [[c4]].",
+      "citations": [
+        {
+          "id": "c1",
+          "path": "scrapy/spidermiddlewares/httperror.py",
+          "startLine": 45,
+          "endLine": 117,
+          "url": "https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/spidermiddlewares/httperror.py#L45-L117",
+          "valid": true
+        },
+        {
+          "id": "c4",
+          "path": "docs/topics/spider-middleware.rst",
+          "startLine": 201,
+          "endLine": 260,
+          "url": "https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/docs/topics/spider-middleware.rst#L201-L260",
+          "valid": true
+        }
+      ],
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 121,
+      "firstTextMs": 5300,
+      "totalMs": 5888,
+      "usage": {
+        "inputTokens": 8494,
+        "outputTokens": 124,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "scrapy/spidermiddlewares/httperror.py",
+          "lines": "45-117"
+        },
+        {
+          "id": "c2",
+          "path": "docs/topics/spider-middleware.rst",
+          "lines": "1-60"
+        },
+        {
+          "id": "c3",
+          "path": "docs/topics/spider-middleware.rst",
+          "lines": "51-110"
+        },
+        {
+          "id": "c4",
+          "path": "docs/topics/spider-middleware.rst",
+          "lines": "201-260"
+        },
+        {
+          "id": "c5",
+          "path": "scrapy/downloadermiddlewares/httpauth.py",
+          "lines": "52-119"
+        },
+        {
+          "id": "c6",
+          "path": "docs/topics/downloader-middleware.rst",
+          "lines": "651-710"
+        },
+        {
+          "id": "c7",
+          "path": "docs/topics/downloader-middleware.rst",
+          "lines": "951-1010"
+        },
+        {
+          "id": "c8",
+          "path": "scrapy/_middleware.py",
+          "lines": "32-162"
+        },
+        {
+          "id": "c9",
+          "path": "docs/topics/settings.rst",
+          "lines": "2501-2560"
+        },
+        {
+          "id": "c10",
+          "path": "scrapy/downloadermiddlewares/redirect.py",
+          "lines": "201-270"
+        },
+        {
+          "id": "c11",
+          "path": "scrapy/core/downloader/_middleware.py",
+          "lines": "303-335"
+        },
+        {
+          "id": "c12",
+          "path": "scrapy/__init__.py",
+          "lines": "1-41"
+        },
+        {
+          "id": "c13",
+          "path": "scrapy/crawler.py",
+          "lines": "500-515"
+        },
+        {
+          "id": "c14",
+          "path": "scrapy/exceptions.py",
+          "lines": "37-37"
+        },
+        {
+          "id": "c15",
+          "path": "scrapy/http/__init__.py",
+          "lines": "1-32"
+        }
+      ],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "scrapy-closespider-en",
+      "lang": "en",
+      "repo": "scrapy/scrapy",
+      "answerable": true,
+      "question": "How does the CloseSpider extension stop a crawl after a given number of items or pages?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "The `CloseSpider` extension monitors item and page counts by connecting to specific Scrapy signals when configured [[c2]]:\n\n* To handle page counts, it connects to the `signals.response_received` signal and runs the `page_count` method [[c2]]. Every time a response is received, `page_count` increments the ``pagecount`` and ``pagecount_since_last_item`` counters [[c2]]. If ``pagecount`` reaches the limit specified by ``CLOSESPIDER_PAGECOUNT``, it calls `_close_spider(\"closespider_pagecount\")` [[c2]][[c10]][[c11]]. Additionally, if ``CLOSESPIDER_PAGECOUNT_NO_ITEM`` is configured and the consecutive page count without items exceeds the limit, it triggers `_close_spider(\"closespider_pagecount_no_item\")` [[c2]][[c11]].\n* To handle item counts, it connects to the `signals.item_scraped` signal and runs the `item_scraped` method [[c2]]. Every time an item is scraped, `item_scraped` increments the ``itemcount`` counter and resets the ``pagecount_since_last_item`` counter to zero [[c2]]. If ``itemcount`` matches the limit specified by ``CLOSESPIDER_ITEMCOUNT``, it calls `_close_spider(\"closespider_itemcount\")` [[c2]][[c11]].\n\nBoth methods utilize `_close_spider`, which schedules `self.crawler.engine.close_spider_async` with the appropriate closing reason [[c2]].",
+      "citations": [
+        {
+          "id": "c2",
+          "path": "scrapy/extensions/closespider.py",
+          "startLine": 34,
+          "endLine": 147,
+          "url": "https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/extensions/closespider.py#L34-L147",
+          "valid": true
+        },
+        {
+          "id": "c10",
+          "path": "docs/topics/extensions.rst",
+          "startLine": 201,
+          "endLine": 260,
+          "url": "https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/docs/topics/extensions.rst#L201-L260",
+          "valid": true
+        },
+        {
+          "id": "c11",
+          "path": "docs/topics/extensions.rst",
+          "startLine": 251,
+          "endLine": 310,
+          "url": "https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/docs/topics/extensions.rst#L251-L310",
+          "valid": true
+        }
+      ],
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 140,
+      "firstTextMs": 926,
+      "totalMs": 1924,
+      "usage": {
+        "inputTokens": 8995,
+        "outputTokens": 344,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "scrapy/extensions/closespider.py",
+          "lines": "1-31"
+        },
+        {
+          "id": "c2",
+          "path": "scrapy/extensions/closespider.py",
+          "lines": "34-147"
+        },
+        {
+          "id": "c3",
+          "path": "scrapy/crawler.py",
+          "lines": "384-391"
+        },
+        {
+          "id": "c4",
+          "path": "scrapy/core/engine.py",
+          "lines": "411-419"
+        },
+        {
+          "id": "c5",
+          "path": "scrapy/core/engine.py",
+          "lines": "435-441"
+        },
+        {
+          "id": "c6",
+          "path": "scrapy/core/engine.py",
+          "lines": "943-1002"
+        },
+        {
+          "id": "c7",
+          "path": "scrapy/exceptions.py",
+          "lines": "58-88"
+        },
+        {
+          "id": "c8",
+          "path": "scrapy/item.py",
+          "lines": "69-154"
+        },
+        {
+          "id": "c9",
+          "path": "docs/topics/extensions.rst",
+          "lines": "51-110"
+        },
+        {
+          "id": "c10",
+          "path": "docs/topics/extensions.rst",
+          "lines": "201-260"
+        },
+        {
+          "id": "c11",
+          "path": "docs/topics/extensions.rst",
+          "lines": "251-310"
+        },
+        {
+          "id": "c12",
+          "path": "docs/topics/spiders.rst",
+          "lines": "301-360"
+        },
+        {
+          "id": "c13",
+          "path": "docs/topics/spiders.rst",
+          "lines": "351-410"
+        },
+        {
+          "id": "c14",
+          "path": "scrapy/spiders/crawl.py",
+          "lines": "166-209"
+        },
+        {
+          "id": "c15",
+          "path": "scrapy/__init__.py",
+          "lines": "1-41"
+        },
+        {
+          "id": "c16",
+          "path": "scrapy/utils/asyncio.py",
+          "lines": "123-154"
+        },
+        {
+          "id": "c17",
+          "path": "scrapy/http/__init__.py",
+          "lines": "1-32"
+        },
+        {
+          "id": "c18",
+          "path": "scrapy/signals.py",
+          "lines": "1-60"
+        }
+      ],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "axios-graphql-ws-tr",
+      "lang": "tr",
+      "repo": "axios/axios",
+      "answerable": false,
+      "question": "axios'ta GraphQL abonelikleri (subscriptions) WebSocket üzerinden nasıl yönetiliyor?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Kaynaklarda axios'un WebSocket üzerinden GraphQL aboneliklerini (subscriptions) nasıl yönettiğine dair herhangi bir bilgi bulunmamaktadır. Kaynaklar yalnızca GraphQL sorgularına (örneğin sponsor verilerini almak için kullanılan sorgular) değinmektedir, ancak WebSocket veya abonelik yönetimi ile ilgili bir özellikten bahsetmemektedir [[c5]].",
+      "citations": [
+        {
+          "id": "c5",
+          "path": "docs/scripts/process-sponsors.js",
+          "startLine": 51,
+          "endLine": 110,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/docs/scripts/process-sponsors.js#L51-L110",
+          "valid": true
+        }
+      ],
+      "noEvidence": true,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 71,
+      "firstTextMs": 659,
+      "totalMs": 1045,
+      "usage": {
+        "inputTokens": 9236,
+        "outputTokens": 75,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "lib/core/AxiosError.js",
+          "lines": "1-29"
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/Axios.js",
+          "lines": "128-187"
+        },
+        {
+          "id": "c3",
+          "path": "lib/adapters/http.js",
+          "lines": "1649-1708"
+        },
+        {
+          "id": "c4",
+          "path": "docs/pages/advanced/request-config.md",
+          "lines": "351-410"
+        },
+        {
+          "id": "c5",
+          "path": "docs/scripts/process-sponsors.js",
+          "lines": "51-110"
+        },
+        {
+          "id": "c6",
+          "path": "CHANGELOG.md",
+          "lines": "101-130"
+        },
+        {
+          "id": "c7",
+          "path": "tests/unit/core/AxiosError.test.js",
+          "lines": "2101-2160"
+        },
+        {
+          "id": "c8",
+          "path": "README.md",
+          "lines": "601-660"
+        },
+        {
+          "id": "c9",
+          "path": "lib/adapters/xhr.js",
+          "lines": "1-60"
+        },
+        {
+          "id": "c10",
+          "path": "lib/adapters/fetch.js",
+          "lines": "694-753"
+        },
+        {
+          "id": "c11",
+          "path": "lib/axios.js",
+          "lines": "1-19"
+        },
+        {
+          "id": "c12",
+          "path": "lib/adapters/adapters.js",
+          "lines": "1-36"
+        }
+      ],
+      "dropped": [],
+      "expectedCited": null
+    },
+    {
+      "id": "scrapy-postgres-en",
+      "lang": "en",
+      "repo": "scrapy/scrapy",
+      "answerable": false,
+      "question": "Which built-in Scrapy component writes scraped items into a PostgreSQL database, and how is its connection pool configured?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "The provided sources do not contain information about a built-in Scrapy component that writes scraped items into a PostgreSQL database or how its connection pool is configured.",
+      "citations": [],
+      "noEvidence": true,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 137,
+      "firstTextMs": 1064,
+      "totalMs": 1329,
+      "usage": {
+        "inputTokens": 7799,
+        "outputTokens": 35,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "scrapy/item.py",
+          "lines": "69-154"
+        },
+        {
+          "id": "c2",
+          "path": "scrapy/core/_scraper.py",
+          "lines": "519-584"
+        },
+        {
+          "id": "c3",
+          "path": "extras/scrapy.1",
+          "lines": "1-60"
+        },
+        {
+          "id": "c4",
+          "path": "docs/topics/items.rst",
+          "lines": "1-60"
+        },
+        {
+          "id": "c5",
+          "path": "docs/topics/components.rst",
+          "lines": "1-60"
+        },
+        {
+          "id": "c6",
+          "path": "docs/topics/components.rst",
+          "lines": "51-110"
+        },
+        {
+          "id": "c7",
+          "path": "scrapy/__init__.py",
+          "lines": "1-41"
+        },
+        {
+          "id": "c8",
+          "path": "scrapy/exporters.py",
+          "lines": "46-185"
+        },
+        {
+          "id": "c9",
+          "path": "scrapy/commands/parse.py",
+          "lines": "285-311"
+        },
+        {
+          "id": "c10",
+          "path": "scrapy/loader/__init__.py",
+          "lines": "20-106"
+        },
+        {
+          "id": "c11",
+          "path": "tests/spiders.py",
+          "lines": "1-33"
+        },
+        {
+          "id": "c12",
+          "path": "scrapy/utils/trackref.py",
+          "lines": "1-24"
+        },
+        {
+          "id": "c13",
+          "path": "scrapy/utils/misc.py",
+          "lines": "1-34"
+        }
+      ],
+      "dropped": [],
+      "expectedCited": null
+    }
+  ]
+}

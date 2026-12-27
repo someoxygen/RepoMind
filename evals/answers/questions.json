@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-27",
+  "note": "Stage 3B answer set: 5 TR, 5 EN; 2 have no answer in the repository (expected: refusal with [[no_evidence]], nothing made up). 'expected' lists files a correct answer would normally cite (a guide for the human reviewer, not a gate).",
+  "repos": { "axios/axios": "336118113ba9", "honojs/hono": "e5918fd32b51", "scrapy/scrapy": "7fe6b3c90a27" },
+  "questions": [
+    { "id": "axios-interceptors-tr", "lang": "tr", "repo": "axios/axios", "answerable": true, "expected": ["lib/core/Axios.js", "lib/core/InterceptorManager.js"], "question": "axios'ta istek ve yanıt interceptor'ları nasıl kaydediliyor ve bir istekte hangi sırayla çalışıyor?" },
+    { "id": "axios-merge-config-en", "lang": "en", "repo": "axios/axios", "answerable": true, "expected": ["lib/core/mergeConfig.js"], "question": "How does axios merge the default config with the config passed to a single request? Are headers merged differently?" },
+    { "id": "axios-abort-en", "lang": "en", "repo": "axios/axios", "answerable": true, "expected": ["lib/adapters/xhr.js", "lib/helpers/composeSignals.js"], "question": "When an AbortSignal passed in the request config is aborted, how does axios stop the request and what error does the caller get?" },
+    { "id": "hono-context-json-tr", "lang": "tr", "repo": "honojs/hono", "answerable": true, "expected": ["src/context.ts"], "question": "Hono'da c.json() yanıtı nasıl oluşturuyor ve Content-Type başlığını nerede ayarlıyor?" },
+    { "id": "hono-basic-auth-en", "lang": "en", "repo": "honojs/hono", "answerable": true, "expected": ["src/middleware/basic-auth/index.ts", "src/utils/buffer.ts"], "question": "How does Hono's basic auth middleware check the username and password, and does it protect against timing attacks?" },
+    { "id": "hono-overview-tr", "lang": "tr", "repo": "honojs/hono", "answerable": true, "expected": ["README.md"], "question": "Bu proje ne işe yarıyor ve ana modülleri neler?" },
+    { "id": "scrapy-httperror-tr", "lang": "tr", "repo": "scrapy/scrapy", "answerable": true, "expected": ["scrapy/spidermiddlewares/httperror.py"], "question": "Scrapy'de HttpErrorMiddleware hangi yanıtları spider'a göndermeden eliyor ve buna nasıl izin verebilirim?" },
+    { "id": "scrapy-closespider-en", "lang": "en", "repo": "scrapy/scrapy", "answerable": true, "expected": ["scrapy/extensions/closespider.py"], "question": "How does the CloseSpider extension stop a crawl after a given number of items or pages?" },
+    { "id": "axios-graphql-ws-tr", "lang": "tr", "repo": "axios/axios", "answerable": false, "expected": [], "question": "axios'ta GraphQL abonelikleri (subscriptions) WebSocket üzerinden nasıl yönetiliyor?" },
+    { "id": "scrapy-postgres-en", "lang": "en", "repo": "scrapy/scrapy", "answerable": false, "expected": [], "question": "Which built-in Scrapy component writes scraped items into a PostgreSQL database, and how is its connection pool configured?" }
+  ]
+}

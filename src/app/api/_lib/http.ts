@@ -20,6 +20,11 @@ export function jsonOk<T>(body: T, requestId: string, init: { status?: number; c
   });
 }
 
+/** Vercel sets x-forwarded-for itself; locally there is no proxy. */
+export function clientIp(request: Request): string {
+  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "local";
+}
+
 /** Server-side dependencies for route handlers. */
 export function deps() {
   const config = env();

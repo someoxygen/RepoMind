@@ -29,12 +29,16 @@ describe("FakeLlmProvider", () => {
     expect(llm.calls).toHaveLength(1);
   });
 
-  it("stops when aborted", async () => {
+  it("stops with an 'aborted' error when cancelled, like the real provider", async () => {
     const controller = new AbortController();
     controller.abort();
     const llm = new FakeLlmProvider();
-    const events = [];
-    for await (const e of llm.stream({ model: "m", system: "", messages: [], maxOutputTokens: 1, signal: controller.signal })) events.push(e);
+    const events: unknown[] = [];
+    await expect(
+      (async () => {
+        for await (const e of llm.stream({ model: "m", system: "", messages: [], maxOutputTokens: 1, signal: controller.signal })) events.push(e);
+      })(),
+    ).rejects.toMatchObject({ kind: "aborted" });
     expect(events).toHaveLength(0);
   });
 });

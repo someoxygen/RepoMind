@@ -25,6 +25,25 @@ const csv = (defaultValue: string) =>
         .filter(Boolean),
     );
 
+/** "model=value,model=value" -> { model: value } */
+const csvMap = <T extends z.ZodType>(defaultValue: string, value: T) =>
+  z
+    .string()
+    .default(defaultValue)
+    .transform((v, ctx) => {
+      const out: Record<string, z.infer<T>> = {};
+      for (const pair of v.split(",").map((s) => s.trim()).filter(Boolean)) {
+        const [k, raw] = pair.split("=").map((s) => s.trim());
+        const parsed = value.safeParse(raw);
+        if (!k || !parsed.success) {
+          ctx.addIssue({ code: "custom", message: `expected model=value pairs, got "${pair}"` });
+          return z.NEVER;
+        }
+        out[k] = parsed.data as z.infer<T>;
+      }
+      return out;
+    });
+
 const optionalSecret = z
   .string()
   .optional()
@@ -82,14 +101,22 @@ const baseSchema = z.object({
   EMBEDDING_DIM: int(1024).pipe(z.number().positive()),
   LLM_CONTEXT_TOKENS: int(10_000),
   LLM_MAX_OUTPUT_TOKENS: int(1_500),
+  /** Per-model output limit; on Gemini it includes thinking tokens (measured in Stage 3B). */
+  LLM_MAX_OUTPUT_TOKENS_BY_MODEL: csvMap("gemini-4-hydrogen=4000", z.coerce.number().int().positive()),
+  /** Time to the first text chunk before falling back (plan §4.1 timeout). Hydrogen needed ~107 s on the free tier. */
+  LLM_FIRST_TEXT_TIMEOUT_MS: csvMap("gemini-4-hydrogen=150000,gemini-3.5-flash-lite=30000,gemini-3.1-flash-lite=20000", z.coerce.number().int().positive()),
+  LLM_STREAM_TIMEOUT_MS: int(120_000),
+  LLM_THINKING_ANSWER: csvMap("gemini-4-hydrogen=low", z.enum(["minimal", "low", "medium", "high", "xhigh"])),
+  /** Query expansion with LLM_CHAIN_EXPAND before search: off | tr (non-English questions only) | all. */
+  QUERY_EXPANSION: z.enum(["off", "tr", "all"]).default("off"),
 
   // Quotas (update from the AI Studio panel)
   QUOTA_GEMINI_4_HYDROGEN_RPM: int(4),
-  QUOTA_GEMINI_4_HYDROGEN_RPD: int(18),
+  QUOTA_GEMINI_4_HYDROGEN_RPD: int(16),
   QUOTA_GEMINI_4_HYDROGEN_TPM: int(200_000),
-  QUOTA_GEMINI_4_HYDROGEN_SHARE_ANSWER: int(14),
+  QUOTA_GEMINI_4_HYDROGEN_SHARE_ANSWER: int(12),
   QUOTA_GEMINI_4_HYDROGEN_SHARE_ANALYZE: int(4),
-  QUOTA_GEMINI_3_5_FLASH_LITE_RPM: int(8),
+  QUOTA_GEMINI_3_5_FLASH_LITE_RPM: int(12),
   QUOTA_GEMINI_3_5_FLASH_LITE_RPD: int(400),
   QUOTA_GEMINI_3_5_FLASH_LITE_TPM: int(200_000),
   QUOTA_GEMINI_3_1_FLASH_LITE_RPM: int(8),

@@ -42,8 +42,10 @@ describe("profiles", () => {
     expect(() => validateModels(parseEnv({ ...base, EMBEDDING_MODEL: "voyage-code-4" }))).toThrow(ProfileError);
   });
 
-  it("does not silently fall back when free providers are missing", () => {
-    const env = parseEnv({ ...base, APP_PROFILE: "free", GEMINI_API_KEY: "k", CLOUDFLARE_ACCOUNT_ID: "a", CLOUDFLARE_API_TOKEN: "t" });
-    expect(() => resolveProviders(env)).toThrow(/not implemented yet/);
+  it("builds the real providers for the free profile, never the fakes", () => {
+    const env = parseEnv({ ...base, APP_PROFILE: "free", GEMINI_API_KEY: "k", CLOUDFLARE_ACCOUNT_ID: "0123456789abcdef0123456789abcdef", CLOUDFLARE_API_TOKEN: "t" });
+    const p = resolveProviders(env);
+    expect(p.llm.id).toBe("gemini");
+    expect(p.embeddings.id).toBe("cloudflare");
   });
 });

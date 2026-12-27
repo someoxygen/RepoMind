@@ -1,0 +1,290 @@
+{
+  "createdAt": "2026-12-27T19:15:26.167Z",
+  "prompt": "answer.v1",
+  "pinnedModel": "gemini-4-hydrogen",
+  "injection": false,
+  "results": [
+    {
+      "id": "axios-interceptors-tr",
+      "lang": "tr",
+      "repo": "axios/axios",
+      "answerable": true,
+      "question": "axios'ta istek ve yanıt interceptor'ları nasıl kaydediliyor ve bir istekte hangi sırayla çalışıyor?",
+      "model": "gemini-4-hydrogen",
+      "answer": "`Axios` örneği oluşturulurken `this.interceptors.request` ve `this.interceptors.response` alanları birer `InterceptorManager` örneği olarak başlatılır [[c1]].\n\n### Kaydetme (`use`)\n* İstek ve yanıt interceptor'ları `InterceptorManager` üzerindeki `use(fulfilled, rejected, options)` metoduyla kaydedilir [[c11]].\n* Bu metot `fulfilled`, `rejected`, `synchronous` ve `runWhen` bilgilerini içeren bir `handler` nesnesini `this.handlers` dizisine ekler (`push`) ve ileride `eject` ile kaldırılabilmesi için bir ID döndürür [[c11]].\n* `synchronous` ve `runWhen` seçeneklerini içeren `options` parametresi yalnızca request interceptor'ları için desteklenir [[c6]].\n\n### Çalışma Sırası\nBir istek sırasında önce request interceptor'ları, ardından isteğin gönderilmesi (`dispatchRequest`), en sonunda ise response interceptor'ları çalıştırılır [[c2]][[c3]].\n\n* **Request interceptor'ları:**\n  * Varsayılan olarak kayıt sırasının tersine göre (**LIFO**) çalışır [[c3]][[c6]]. Kodda `legacyInterceptorReqResOrdering` etkin olduğunda `requestInterceptorChain.unshift(...)` ile zincirin başına eklenirler [[c2]].\n  * `transitional.legacyInterceptorReqResOrdering` seçeneği `false` yapılırsa kayıt sırasına göre (**FIFO**) çalışırlar [[c2]][[c4]][[c6]].\n  * `runWhen` fonksiyonu tanımlıysa ve `runWhen(config) === false` dönerse ilgili interceptor atlanır [[c2]][[c6]].\n* **Response interceptor'ları:**\n  * Her zaman kayıt sırasına göre (**FIFO**) çalışır [[c3]][[c5]][[c6]]; `responseInterceptorChain.push(...)` ile zincire eklenirler [[c2]].\n\nZincirde her interceptor bir öncekinin sonucunu alır; bir `fulfilled` interceptor'ı hata fırlatırsa bir sonraki `fulfilled` interceptor'ı atlanır ve sıradaki `rejected` interceptor'ı çağrılır [[c3]][[c5]][[c7]].",
+      "citations": [
+        {
+          "id": "c1",
+          "path": "lib/core/Axios.js",
+          "startLine": 59,
+          "endLine": 65,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L59-L65",
+          "valid": true
+        },
+        {
+          "id": "c11",
+          "path": "lib/core/InterceptorManager.js",
+          "startLine": 56,
+          "endLine": 185,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/InterceptorManager.js#L56-L185",
+          "valid": true
+        },
+        {
+          "id": "c6",
+          "path": "README.md",
+          "startLine": 1451,
+          "endLine": 1510,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/README.md#L1451-L1510",
+          "valid": true
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/Axios.js",
+          "startLine": 228,
+          "endLine": 287,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L228-L287",
+          "valid": true
+        },
+        {
+          "id": "c3",
+          "path": "docs/pages/advanced/interceptors.md",
+          "startLine": 201,
+          "endLine": 245,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/docs/pages/advanced/interceptors.md#L201-L245",
+          "valid": true
+        },
+        {
+          "id": "c4",
+          "path": "tests/browser/interceptors.browser.test.js",
+          "startLine": 223,
+          "endLine": 282,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/tests/browser/interceptors.browser.test.js#L223-L282",
+          "valid": true
+        },
+        {
+          "id": "c5",
+          "path": "tests/browser/interceptors.browser.test.js",
+          "startLine": 623,
+          "endLine": 682,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/tests/browser/interceptors.browser.test.js#L623-L682",
+          "valid": true
+        },
+        {
+          "id": "c7",
+          "path": "README.md",
+          "startLine": 1501,
+          "endLine": 1560,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/README.md#L1501-L1560",
+          "valid": true
+        }
+      ],
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 133,
+      "firstTextMs": 134737,
+      "totalMs": 136851,
+      "usage": {
+        "inputTokens": 8337,
+        "outputTokens": 472,
+        "thoughtTokens": 580
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "lib/core/Axios.js",
+          "lines": "59-65"
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/Axios.js",
+          "lines": "228-287"
+        },
+        {
+          "id": "c3",
+          "path": "docs/pages/advanced/interceptors.md",
+          "lines": "201-245"
+        },
+        {
+          "id": "c4",
+          "path": "tests/browser/interceptors.browser.test.js",
+          "lines": "223-282"
+        },
+        {
+          "id": "c5",
+          "path": "tests/browser/interceptors.browser.test.js",
+          "lines": "623-682"
+        },
+        {
+          "id": "c6",
+          "path": "README.md",
+          "lines": "1451-1510"
+        },
+        {
+          "id": "c7",
+          "path": "README.md",
+          "lines": "1501-1560"
+        },
+        {
+          "id": "c8",
+          "path": "tests/smoke/esm/tests/interceptors.smoke.test.js",
+          "lines": "92-149"
+        },
+        {
+          "id": "c9",
+          "path": "docs/pages/getting-started/upgrade-guide.md",
+          "lines": "51-110"
+        },
+        {
+          "id": "c10",
+          "path": "tests/smoke/cjs/tests/interceptors.smoke.test.cjs",
+          "lines": "92-149"
+        },
+        {
+          "id": "c11",
+          "path": "lib/core/InterceptorManager.js",
+          "lines": "56-185"
+        },
+        {
+          "id": "c12",
+          "path": "lib/core/AxiosHeaders.js",
+          "lines": "431-437"
+        },
+        {
+          "id": "c13",
+          "path": "lib/axios.js",
+          "lines": "46-89"
+        },
+        {
+          "id": "c14",
+          "path": "lib/adapters/adapters.js",
+          "lines": "55-115"
+        },
+        {
+          "id": "c15",
+          "path": "lib/core/AxiosError.js",
+          "lines": "578-708"
+        }
+      ],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "hono-basic-auth-en",
+      "lang": "en",
+      "repo": "honojs/hono",
+      "answerable": true,
+      "question": "How does Hono's basic auth middleware check the username and password, and does it protect against timing attacks?",
+      "model": "gemini-4-hydrogen",
+      "answer": "Hono's `basicAuth` middleware extracts the credentials from the incoming request using `auth(ctx.req.raw)` [[c1]]. It then checks them in one of two ways depending on the options provided [[c1]]:\n\n- **Custom verification (`verifyUser`)**: If `options.verifyUser` is provided, the middleware delegates credential checking to `await options.verifyUser(requestUser.username, requestUser.password, ctx)` [[c1]].\n- **Configured credentials (`users`)**: Otherwise, it iterates through the configured `users` (including `options.username` and `options.password` if given) and compares both `username` and `password` in parallel using `timingSafeEqual` [[c1]]:\n  ```ts\n  const [usernameEqual, passwordEqual] = await Promise.all([\n    timingSafeEqual(user.username, requestUser.username, options.hashFunction),\n    timingSafeEqual(user.password, requestUser.password, options.hashFunction),\n  ])\n  ```\n  If both match, it invokes `options.onAuthSuccess` (if configured) and calls `next()`; otherwise, it throws a `401` `HTTPException` with a `WWW-Authenticate` header [[c1]].\n\n**Timing attack protection:**\nYes, when comparing configured usernames and passwords, `basicAuth` protects against timing attacks by using `timingSafeEqual` [[c1]][[c12]]. `timingSafeEqual` hashes both strings with `options.hashFunction` (defaulting to `sha256`) and compares both the resulting hashes and the original strings using `constantTimeEqualString` [[c12]].",
+      "citations": [
+        {
+          "id": "c1",
+          "path": "src/middleware/basic-auth/index.ts",
+          "startLine": 32,
+          "endLine": 161,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/middleware/basic-auth/index.ts#L32-L161",
+          "valid": true
+        },
+        {
+          "id": "c12",
+          "path": "src/utils/buffer.ts",
+          "startLine": 44,
+          "endLine": 63,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/utils/buffer.ts#L44-L63",
+          "valid": true
+        }
+      ],
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 97,
+      "firstTextMs": 116411,
+      "totalMs": 117799,
+      "usage": {
+        "inputTokens": 9797,
+        "outputTokens": 358,
+        "thoughtTokens": 581
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "src/middleware/basic-auth/index.ts",
+          "lines": "32-161"
+        },
+        {
+          "id": "c2",
+          "path": "src/middleware/bearer-auth/index.ts",
+          "lines": "46-105"
+        },
+        {
+          "id": "c3",
+          "path": "src/middleware/jwk/jwk.ts",
+          "lines": "1-47"
+        },
+        {
+          "id": "c4",
+          "path": "src/middleware/jwt/jwt.ts",
+          "lines": "22-163"
+        },
+        {
+          "id": "c5",
+          "path": "src/middleware/csrf/index.ts",
+          "lines": "32-151"
+        },
+        {
+          "id": "c6",
+          "path": "src/middleware/basic-auth/index.test.ts",
+          "lines": "1-60"
+        },
+        {
+          "id": "c7",
+          "path": "src/middleware/basic-auth/index.test.ts",
+          "lines": "51-110"
+        },
+        {
+          "id": "c8",
+          "path": "runtime-tests/deno/middleware.test.tsx",
+          "lines": "1-60"
+        },
+        {
+          "id": "c9",
+          "path": "src/middleware/bearer-auth/index.test.ts",
+          "lines": "1-60"
+        },
+        {
+          "id": "c10",
+          "path": "src/http-exception.ts",
+          "lines": "20-78"
+        },
+        {
+          "id": "c11",
+          "path": "src/types.ts",
+          "lines": "1350-1409"
+        },
+        {
+          "id": "c12",
+          "path": "src/utils/buffer.ts",
+          "lines": "44-63"
+        },
+        {
+          "id": "c13",
+          "path": "src/context.ts",
+          "lines": "29-55"
+        }
+      ],
+      "dropped": [],
+      "expectedCited": true
+    }
+  ]
+}

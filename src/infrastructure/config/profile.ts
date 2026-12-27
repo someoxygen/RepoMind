@@ -1,6 +1,6 @@
 import { CloudflareEmbeddingProvider, FakeEmbeddingProvider, type EmbeddingProvider } from "@/infrastructure/embeddings";
 import { FakeRepositorySource, GitHubRepositorySource, type RepositorySource } from "@/infrastructure/github";
-import { FakeLlmProvider, type LlmProvider, type LlmTask } from "@/infrastructure/llm";
+import { FakeLlmProvider, GeminiProvider, type LlmProvider, type LlmTask } from "@/infrastructure/llm";
 import { EMBEDDING_DIMENSIONS } from "@/infrastructure/db";
 import { type Env, type Profile, type ProviderChoice, providerChoice } from "./env";
 
@@ -73,16 +73,16 @@ export function resolveProviders(env: Env): Providers {
     profile: env.APP_PROFILE,
     choice,
     chains,
-    llm: buildLlm(choice.llm),
+    llm: buildLlm(env, choice.llm),
     embeddings: buildEmbeddings(env, choice.embedding),
     repositories: choice.repository === "github" ? new GitHubRepositorySource(env.GITHUB_TOKEN) : new FakeRepositorySource(),
   };
 }
 
-function buildLlm(id: ProviderChoice["llm"]): LlmProvider {
+function buildLlm(env: Env, id: ProviderChoice["llm"]): LlmProvider {
   if (id === "fake") return new FakeLlmProvider();
-  // The Gemini provider (Interactions API, store=false) arrives in Stage 3.
-  throw new ProfileError("LLM_PROVIDER=gemini is not implemented yet (Stage 3)");
+  if (!env.GEMINI_API_KEY) throw new ProfileError("GEMINI_API_KEY is missing");
+  return new GeminiProvider({ apiKey: env.GEMINI_API_KEY });
 }
 
 /** Embeddings alone, for the worker and scripts that never call an LLM. */

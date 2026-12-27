@@ -1,0 +1,313 @@
+{
+  "expand.v1:gemini-3.1-flash-lite:axios-adapter-select:tr": {
+    "terms": [
+      "axios",
+      "adapter",
+      "http adapter",
+      "xhr",
+      "fetch",
+      "platform detection",
+      "node.js",
+      "browser"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 197,
+    "ms": 957
+  },
+  "expand.v1:gemini-3.1-flash-lite:axios-adapter-select:en": {
+    "terms": [
+      "axios",
+      "adapter",
+      "getDefaultAdapter",
+      "XMLHttpRequest",
+      "fetch",
+      "http",
+      "platform detection"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 185,
+    "ms": 686
+  },
+  "expand.v1:gemini-3.1-flash-lite:axios-speed:tr": {
+    "terms": [
+      "upload speed",
+      "download speed",
+      "bytes per second",
+      "calculate rate",
+      "network throughput",
+      "transfer speed"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 171,
+    "ms": 737
+  },
+  "expand.v1:gemini-3.1-flash-lite:axios-speed:en": {
+    "terms": [
+      "upload speed calculation",
+      "download speed",
+      "bytes per second",
+      "bandwidth estimation",
+      "throughput measurement",
+      "network performance"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 186,
+    "ms": 775
+  },
+  "expand.v1:gemini-3.1-flash-lite:axios-no-proxy:tr": {
+    "terms": [
+      "NO_PROXY",
+      "proxy bypass",
+      "environment variable",
+      "network configuration",
+      "proxy validation"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 169,
+    "ms": 532
+  },
+  "expand.v1:gemini-3.1-flash-lite:axios-no-proxy:en": {
+    "terms": [
+      "NO_PROXY",
+      "proxy bypass",
+      "environment variable",
+      "hostname matching",
+      "network proxy"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 184,
+    "ms": 971
+  },
+  "expand.v1:gemini-3.1-flash-lite:axios-retry-docs:tr": {
+    "terms": [
+      "retry",
+      "automatic retry",
+      "failed requests",
+      "http retry strategy",
+      "exponential backoff",
+      "request interceptor"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 188,
+    "ms": 666
+  },
+  "expand.v1:gemini-3.1-flash-lite:axios-retry-docs:en": {
+    "terms": [
+      "retry",
+      "failed requests",
+      "axios-retry",
+      "interceptors",
+      "exponential backoff",
+      "request failure",
+      "http client"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 162,
+    "ms": 868
+  },
+  "expand.v1:gemini-3.1-flash-lite:hono-regexp-router:tr": {
+    "terms": [
+      "RegExpRouter",
+      "route matching",
+      "regex",
+      "routing",
+      "path matching",
+      "regular expression generator"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 166,
+    "ms": 513
+  },
+  "expand.v1:gemini-3.1-flash-lite:hono-regexp-router:en": {
+    "terms": [
+      "RegExpRouter",
+      "route matching",
+      "regular expression construction",
+      "regex optimization",
+      "route compilation",
+      "router implementation"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 185,
+    "ms": 627
+  },
+  "expand.v1:gemini-3.1-flash-lite:hono-cors-preflight:tr": {
+    "terms": [
+      "CORS",
+      "middleware",
+      "OPTIONS",
+      "preflight",
+      "request handling",
+      "access control"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 164,
+    "ms": 697
+  },
+  "expand.v1:gemini-3.1-flash-lite:hono-cors-preflight:en": {
+    "terms": [
+      "CORS",
+      "middleware",
+      "OPTIONS",
+      "preflight",
+      "request handler",
+      "Access-Control-Allow-Methods"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 161,
+    "ms": 929
+  },
+  "expand.v1:gemini-3.1-flash-lite:hono-compose:tr": {
+    "terms": [
+      "middleware",
+      "call stack",
+      "chain of responsibility",
+      "express middleware",
+      "next function"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 173,
+    "ms": 652
+  },
+  "expand.v1:gemini-3.1-flash-lite:hono-compose:en": {
+    "terms": [
+      "middleware",
+      "call stack",
+      "request-response cycle",
+      "middleware chain",
+      "execution order",
+      "next function"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 195,
+    "ms": 931
+  },
+  "expand.v1:gemini-3.1-flash-lite:hono-migration-docs:tr": {
+    "terms": [
+      "Hono",
+      "v5",
+      "breaking changes",
+      "migration guide",
+      "upgrade",
+      "Hono framework"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 168,
+    "ms": 943
+  },
+  "expand.v1:gemini-3.1-flash-lite:hono-migration-docs:en": {
+    "terms": [
+      "Hono",
+      "v5",
+      "upgrade",
+      "breaking changes",
+      "migration",
+      "release notes"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 161,
+    "ms": 755
+  },
+  "expand.v1:gemini-3.1-flash-lite:scrapy-retry:tr": {
+    "terms": [
+      "retry policy",
+      "request retry count",
+      "max retries",
+      "retry logic",
+      "failed request handling",
+      "http client timeout"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 189,
+    "ms": 1041
+  },
+  "expand.v1:gemini-3.1-flash-lite:scrapy-retry:en": {
+    "terms": [
+      "retry policy",
+      "request failure",
+      "maxRetries",
+      "retry attempt",
+      "error handling",
+      "HTTP client retry"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 185,
+    "ms": 639
+  },
+  "expand.v1:gemini-3.1-flash-lite:scrapy-autothrottle:tr": {
+    "terms": [
+      "download delay",
+      "auto adjust",
+      "server response time",
+      "latency",
+      "adaptive delay",
+      "network performance"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 168,
+    "ms": 840
+  },
+  "expand.v1:gemini-3.1-flash-lite:scrapy-autothrottle:en": {
+    "terms": [
+      "download delay",
+      "latency adaptation",
+      "dynamic delay",
+      "server response time",
+      "network throttling",
+      "auto adjustment"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 161,
+    "ms": 546
+  },
+  "expand.v1:gemini-3.1-flash-lite:scrapy-scheduler-queues:tr": {
+    "terms": [
+      "pending requests",
+      "memory queue",
+      "disk queue",
+      "queue processing",
+      "request buffer",
+      "storage hierarchy"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 173,
+    "ms": 528
+  },
+  "expand.v1:gemini-3.1-flash-lite:scrapy-scheduler-queues:en": {
+    "terms": [
+      "pending requests",
+      "request queue",
+      "in-memory storage",
+      "disk queue",
+      "FIFO",
+      "queue management",
+      "asynchronous tasks"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 169,
+    "ms": 844
+  },
+  "expand.v1:gemini-3.1-flash-lite:scrapy-install-docs:tr": {
+    "terms": [
+      "Scrapy",
+      "installation",
+      "pip install scrapy",
+      "supported Python versions",
+      "requirements"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 159,
+    "ms": 641
+  },
+  "expand.v1:gemini-3.1-flash-lite:scrapy-install-docs:en": {
+    "terms": [
+      "install Scrapy",
+      "Scrapy python support",
+      "pip install scrapy",
+      "supported python versions"
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "tokens": 157,
+    "ms": 630
+  }
+}

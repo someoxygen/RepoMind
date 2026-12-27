@@ -4,7 +4,7 @@ import { resolveProviders } from "@/infrastructure/config";
 import { createLogger } from "@/infrastructure/logger";
 import { submitRepository } from "@/modules/repository";
 import { hashIp } from "@/modules/usage";
-import { deps, jsonError, jsonOk, newRequestId } from "../_lib/http";
+import { clientIp, deps, jsonError, jsonOk, newRequestId } from "../_lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +55,3 @@ export async function POST(request: NextRequest) {
   }
 }
 
-/** Vercel sets x-forwarded-for itself; locally there is no proxy. */
-function clientIp(request: NextRequest): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "local";
-}

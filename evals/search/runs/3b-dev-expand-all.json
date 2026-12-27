@@ -1,0 +1,916 @@
+{
+  "split": "dev",
+  "methods": [
+    "hybrid_priority"
+  ],
+  "tuning": {
+    "rrfK": 60,
+    "candidates": 100,
+    "listWeights": {
+      "vector": 2,
+      "fts": 1,
+      "symbol": 1,
+      "name": 1
+    },
+    "rankNormalization": 0,
+    "maxTermDf": 0.3,
+    "priority": {
+      "code": {
+        "source": 1,
+        "test": 0.6,
+        "docs": 0.7,
+        "config": 0.5
+      },
+      "docs": {
+        "docs": 1,
+        "source": 0.9,
+        "test": 0.6,
+        "config": 0.5
+      }
+    }
+  },
+  "context": {
+    "maxPerFile": 3,
+    "maxFiles": 8,
+    "neighbors": 4,
+    "neighborsFromTop": 3,
+    "budgetTokens": 10000,
+    "allocation": "tiered",
+    "reserveVectorTop": 0,
+    "minExtraRelevance": 0.25
+  },
+  "expand": "all",
+  "expandCalls": 24,
+  "snapshots": {
+    "axios/axios": "7519a2bd-49e5-46d6-9adb-e3395d6a0337",
+    "honojs/hono": "cb248ad0-b224-4055-9efb-d3de7b322854",
+    "scrapy/scrapy": "d53375c5-92a7-46a8-9cbf-5ff8a0bba2f0"
+  },
+  "queryEmbeddingsCalled": 0,
+  "table": {
+    "hybrid_priority": {
+      "all": {
+        "n": 24,
+        "recall5": 0.9583333333333334,
+        "mrr": 0.8291666666666666,
+        "ctx": 1,
+        "ctxTokensAvg": 9356,
+        "neighborsAvg": 4
+      },
+      "tr": {
+        "n": 12,
+        "recall5": 0.9166666666666666,
+        "mrr": 0.8083333333333332,
+        "ctx": 1,
+        "ctxTokensAvg": 9274,
+        "neighborsAvg": 4
+      },
+      "en": {
+        "n": 12,
+        "recall5": 1,
+        "mrr": 0.85,
+        "ctx": 1,
+        "ctxTokensAvg": 9439,
+        "neighborsAvg": 4
+      },
+      "code": {
+        "n": 18,
+        "recall5": 0.9444444444444444,
+        "mrr": 0.7999999999999999,
+        "ctx": 1,
+        "ctxTokensAvg": 9698,
+        "neighborsAvg": 4
+      },
+      "docs": {
+        "n": 6,
+        "recall5": 1,
+        "mrr": 0.9166666666666666,
+        "ctx": 1,
+        "ctxTokensAvg": 8332,
+        "neighborsAvg": 4
+      },
+      "dev": {
+        "n": 24,
+        "recall5": 0.9583333333333334,
+        "mrr": 0.8291666666666666,
+        "ctx": 1,
+        "ctxTokensAvg": 9356,
+        "neighborsAvg": 4
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "axios-adapter-select",
+      "split": "dev",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "lib/adapters/adapters.js",
+        "lib/adapters/fetch.js",
+        "docs/pages/advanced/adapters.md",
+        "docs/pages/advanced/fetch-adapter.md",
+        "lib/adapters/xhr.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 19,
+        "fts": 6,
+        "name": 8
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9978,
+      "ctxNeighbors": 4,
+      "terms": [
+        "axios",
+        "adapter",
+        "http adapter",
+        "xhr",
+        "fetch",
+        "platform detection",
+        "node.js",
+        "browser"
+      ]
+    },
+    {
+      "id": "axios-adapter-select",
+      "split": "dev",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "lib/adapters/adapters.js",
+        "lib/adapters/fetch.js",
+        "docs/pages/advanced/adapters.md",
+        "docs/pages/advanced/fetch-adapter.md",
+        "lib/adapters/xhr.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 22,
+        "fts": 5,
+        "name": 9
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9951,
+      "ctxNeighbors": 4,
+      "terms": [
+        "axios",
+        "adapter",
+        "getDefaultAdapter",
+        "XMLHttpRequest",
+        "fetch",
+        "http",
+        "platform detection"
+      ]
+    },
+    {
+      "id": "axios-speed",
+      "split": "dev",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 3,
+      "recall5": 1,
+      "top5": [
+        "lib/helpers/progressEventReducer.js",
+        "docs/pages/advanced/rate-limiting.md",
+        "lib/helpers/speedometer.js",
+        "lib/helpers/AxiosTransformStream.js",
+        "lib/helpers/estimateDataURLDecodedBytes.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 8,
+        "fts": 24
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9072,
+      "ctxNeighbors": 4,
+      "terms": [
+        "upload speed",
+        "download speed",
+        "bytes per second",
+        "calculate rate",
+        "network throughput",
+        "transfer speed"
+      ]
+    },
+    {
+      "id": "axios-speed",
+      "split": "dev",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "lib/helpers/speedometer.js",
+        "lib/helpers/progressEventReducer.js",
+        "lib/adapters/http.js",
+        "lib/helpers/AxiosTransformStream.js",
+        "lib/helpers/estimateDataURLDecodedBytes.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 8,
+        "fts": 9
+      },
+      "ctxHit": 1,
+      "ctxTokens": 7859,
+      "ctxNeighbors": 4,
+      "terms": [
+        "upload speed calculation",
+        "download speed",
+        "bytes per second",
+        "bandwidth estimation",
+        "throughput measurement",
+        "network performance"
+      ]
+    },
+    {
+      "id": "axios-no-proxy",
+      "split": "dev",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "lib/helpers/shouldBypassProxy.js",
+        "lib/helpers/proxyFromEnv.js",
+        "lib/adapters/http.js",
+        "docs/pages/advanced/request-config.md",
+        "tests/unit/helpers/shouldBypassProxy.test.js"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 7,
+        "fts": 17,
+        "name": 2
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9974,
+      "ctxNeighbors": 4,
+      "terms": [
+        "NO_PROXY",
+        "proxy bypass",
+        "environment variable",
+        "network configuration",
+        "proxy validation"
+      ]
+    },
+    {
+      "id": "axios-no-proxy",
+      "split": "dev",
+      "repo": "axios/axios",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "lib/helpers/shouldBypassProxy.js",
+        "lib/helpers/proxyFromEnv.js",
+        "lib/adapters/http.js",
+        "tests/unit/helpers/shouldBypassProxy.test.js",
+        "README.md"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 7,
+        "fts": 15,
+        "name": 1
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9983,
+      "ctxNeighbors": 4,
+      "terms": [
+        "NO_PROXY",
+        "proxy bypass",
+        "environment variable",
+        "hostname matching",
+        "network proxy"
+      ]
+    },
+    {
+      "id": "axios-retry-docs",
+      "split": "dev",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/pages/advanced/retry.md",
+        "docs/pages/advanced/interceptors.md",
+        "lib/core/Axios.js",
+        "docs/pages/advanced/authentication.md",
+        "README.md"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1,
+        "fts": 9,
+        "name": 3
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9834,
+      "ctxNeighbors": 4,
+      "terms": [
+        "retry",
+        "automatic retry",
+        "failed requests",
+        "http retry strategy",
+        "exponential backoff",
+        "request interceptor"
+      ]
+    },
+    {
+      "id": "axios-retry-docs",
+      "split": "dev",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "lib/core/Axios.js",
+        "docs/pages/advanced/retry.md",
+        "docs/pages/advanced/interceptors.md",
+        "README.md",
+        "MIGRATION_GUIDE.md"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1,
+        "fts": 11,
+        "name": 8
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9896,
+      "ctxNeighbors": 4,
+      "terms": [
+        "retry",
+        "failed requests",
+        "axios-retry",
+        "interceptors",
+        "exponential backoff",
+        "request failure",
+        "http client"
+      ]
+    },
+    {
+      "id": "hono-regexp-router",
+      "split": "dev",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/router/reg-exp-router/router.ts",
+        "src/router/linear-router/router.ts",
+        "src/router/reg-exp-router/matcher.ts",
+        "src/router/pattern-router/router.ts",
+        "src/router.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 1,
+        "fts": 4,
+        "symbol": 2,
+        "name": 13
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9386,
+      "ctxNeighbors": 4,
+      "terms": [
+        "RegExpRouter",
+        "route matching",
+        "regex",
+        "routing",
+        "path matching",
+        "regular expression generator"
+      ]
+    },
+    {
+      "id": "hono-regexp-router",
+      "split": "dev",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/router/reg-exp-router/router.ts",
+        "src/router/linear-router/router.ts",
+        "src/router/reg-exp-router/matcher.ts",
+        "src/router/pattern-router/router.ts",
+        "src/router.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 1,
+        "fts": 11,
+        "symbol": 3,
+        "name": 12
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9423,
+      "ctxNeighbors": 4,
+      "terms": [
+        "RegExpRouter",
+        "route matching",
+        "regular expression construction",
+        "regex optimization",
+        "route compilation",
+        "router implementation"
+      ]
+    },
+    {
+      "id": "hono-cors-preflight",
+      "split": "dev",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/cors/index.ts",
+        "src/utils/headers.ts",
+        "src/middleware/secure-headers/secure-headers.ts",
+        "src/middleware/jwt/jwt.ts",
+        "src/router/reg-exp-router/router.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 1,
+        "symbol": 1,
+        "name": 7
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9863,
+      "ctxNeighbors": 4,
+      "terms": [
+        "CORS",
+        "middleware",
+        "OPTIONS",
+        "preflight",
+        "request handling",
+        "access control"
+      ]
+    },
+    {
+      "id": "hono-cors-preflight",
+      "split": "dev",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "src/middleware/cors/index.ts",
+        "src/request.ts",
+        "src/middleware/method-not-allowed/index.ts",
+        "src/middleware/request-id/request-id.ts",
+        "src/middleware/jwt/jwt.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 1,
+        "symbol": 1,
+        "name": 7
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9894,
+      "ctxNeighbors": 4,
+      "terms": [
+        "CORS",
+        "middleware",
+        "OPTIONS",
+        "preflight",
+        "request handler",
+        "Access-Control-Allow-Methods"
+      ]
+    },
+    {
+      "id": "hono-compose",
+      "split": "dev",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 5,
+      "recall5": 1,
+      "top5": [
+        "src/types.ts",
+        "src/middleware/combine/index.ts",
+        "src/utils/accept.ts",
+        "src/middleware/cache/index.ts",
+        "src/compose.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 16,
+        "fts": 4
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9921,
+      "ctxNeighbors": 4,
+      "terms": [
+        "middleware",
+        "call stack",
+        "chain of responsibility",
+        "express middleware",
+        "next function"
+      ]
+    },
+    {
+      "id": "hono-compose",
+      "split": "dev",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 5,
+      "recall5": 1,
+      "top5": [
+        "src/types.ts",
+        "src/middleware/combine/index.ts",
+        "src/helper/handler/define-middleware.ts",
+        "src/middleware/cache/index.ts",
+        "src/compose.ts"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 18,
+        "fts": 7
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9836,
+      "ctxNeighbors": 4,
+      "terms": [
+        "middleware",
+        "call stack",
+        "request-response cycle",
+        "middleware chain",
+        "execution order",
+        "next function"
+      ]
+    },
+    {
+      "id": "hono-migration-docs",
+      "split": "dev",
+      "repo": "honojs/hono",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/MIGRATION.md",
+        "src/hono.ts",
+        "adapters/bun/README.md",
+        "src/hono-base.ts",
+        "adapters/service-worker/README.md"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 3,
+        "fts": 9,
+        "name": 3
+      },
+      "ctxHit": 1,
+      "ctxTokens": 5001,
+      "ctxNeighbors": 4,
+      "terms": [
+        "Hono",
+        "v5",
+        "breaking changes",
+        "migration guide",
+        "upgrade",
+        "Hono framework"
+      ]
+    },
+    {
+      "id": "hono-migration-docs",
+      "split": "dev",
+      "repo": "honojs/hono",
+      "kind": "docs",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/MIGRATION.md",
+        "src/hono-base.ts",
+        "adapters/aws-lambda/src/handler.ts",
+        "src/hono.ts",
+        "adapters/vercel/src/handler.ts"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1,
+        "fts": 20,
+        "name": 3
+      },
+      "ctxHit": 1,
+      "ctxTokens": 8461,
+      "ctxNeighbors": 4,
+      "terms": [
+        "Hono",
+        "v5",
+        "upgrade",
+        "breaking changes",
+        "migration",
+        "release notes"
+      ]
+    },
+    {
+      "id": "scrapy-retry",
+      "split": "dev",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "scrapy/downloadermiddlewares/retry.py",
+        "tests/utils/bases/download_handlers_http.py",
+        "docs/topics/request-response.rst",
+        "tests/test_http2_client_protocol.py",
+        "docs/topics/downloader-middleware.rst"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 9,
+        "fts": 2,
+        "name": 9
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9978,
+      "ctxNeighbors": 4,
+      "terms": [
+        "retry policy",
+        "request retry count",
+        "max retries",
+        "retry logic",
+        "failed request handling",
+        "http client timeout"
+      ]
+    },
+    {
+      "id": "scrapy-retry",
+      "split": "dev",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "scrapy/downloadermiddlewares/retry.py",
+        "scrapy/spidermiddlewares/httperror.py",
+        "scrapy/core/_http2/protocol.py",
+        "scrapy/utils/httpobj.py",
+        "docs/topics/request-response.rst"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 5,
+        "fts": 2,
+        "name": 9
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9538,
+      "ctxNeighbors": 4,
+      "terms": [
+        "retry policy",
+        "request failure",
+        "maxRetries",
+        "retry attempt",
+        "error handling",
+        "HTTP client retry"
+      ]
+    },
+    {
+      "id": "scrapy-autothrottle",
+      "split": "dev",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 6,
+      "recall5": 0,
+      "top5": [
+        "scrapy/core/downloader/__init__.py",
+        "scrapy/downloadermiddlewares/downloadtimeout.py",
+        "scrapy/core/downloader/_middleware.py",
+        "docs/topics/autothrottle.rst",
+        "scrapy/core/downloader/handlers/_base_streaming.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 14,
+        "fts": 2
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9971,
+      "ctxNeighbors": 4,
+      "terms": [
+        "download delay",
+        "auto adjust",
+        "server response time",
+        "latency",
+        "adaptive delay",
+        "network performance"
+      ]
+    },
+    {
+      "id": "scrapy-autothrottle",
+      "split": "dev",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "scrapy/extensions/throttle.py",
+        "scrapy/core/downloader/__init__.py",
+        "docs/topics/autothrottle.rst",
+        "scrapy/core/downloader/handlers/http11.py",
+        "scrapy/core/downloader/_middleware.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 8,
+        "fts": 2,
+        "name": 5
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9964,
+      "ctxNeighbors": 4,
+      "terms": [
+        "download delay",
+        "latency adaptation",
+        "dynamic delay",
+        "server response time",
+        "network throttling",
+        "auto adjustment"
+      ]
+    },
+    {
+      "id": "scrapy-scheduler-queues",
+      "split": "dev",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "scrapy/core/scheduler.py",
+        "scrapy/squeues.py",
+        "scrapy/pqueues.py",
+        "scrapy/core/downloader/__init__.py",
+        "scrapy/utils/request.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 1,
+        "fts": 2
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9972,
+      "ctxNeighbors": 4,
+      "terms": [
+        "pending requests",
+        "memory queue",
+        "disk queue",
+        "queue processing",
+        "request buffer",
+        "storage hierarchy"
+      ]
+    },
+    {
+      "id": "scrapy-scheduler-queues",
+      "split": "dev",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 2,
+      "recall5": 1,
+      "top5": [
+        "scrapy/http/request/__init__.py",
+        "scrapy/core/scheduler.py",
+        "scrapy/core/_http2/protocol.py",
+        "scrapy/pqueues.py",
+        "scrapy/core/downloader/__init__.py"
+      ],
+      "intent": "code",
+      "lists": {
+        "vector": 2,
+        "fts": 1
+      },
+      "ctxHit": 1,
+      "ctxTokens": 9992,
+      "ctxNeighbors": 4,
+      "terms": [
+        "pending requests",
+        "request queue",
+        "in-memory storage",
+        "disk queue",
+        "FIFO",
+        "queue management",
+        "asynchronous tasks"
+      ]
+    },
+    {
+      "id": "scrapy-install-docs",
+      "split": "dev",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "tr",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/intro/install.rst",
+        "scrapy/__init__.py",
+        "docs/news/1.x.rst",
+        "docs/intro/tutorial.rst",
+        "README.rst"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1,
+        "fts": 2,
+        "name": 6
+      },
+      "ctxHit": 1,
+      "ctxTokens": 8334,
+      "ctxNeighbors": 4,
+      "terms": [
+        "Scrapy",
+        "installation",
+        "pip install scrapy",
+        "supported Python versions",
+        "requirements"
+      ]
+    },
+    {
+      "id": "scrapy-install-docs",
+      "split": "dev",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "lang": "en",
+      "method": "hybrid_priority",
+      "rank": 1,
+      "recall5": 1,
+      "top5": [
+        "docs/intro/install.rst",
+        "scrapy/__init__.py",
+        "docs/news/1.x.rst",
+        "INSTALL.md",
+        "README.rst"
+      ],
+      "intent": "docs",
+      "lists": {
+        "vector": 1,
+        "fts": 2,
+        "name": 6
+      },
+      "ctxHit": 1,
+      "ctxTokens": 8468,
+      "ctxNeighbors": 4,
+      "terms": [
+        "install Scrapy",
+        "Scrapy python support",
+        "pip install scrapy",
+        "supported python versions"
+      ]
+    }
+  ]
+}

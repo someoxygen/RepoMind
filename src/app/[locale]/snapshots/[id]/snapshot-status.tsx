@@ -7,14 +7,14 @@ import { AlertIcon, CheckIcon, CircleIcon, SpinnerIcon } from "@/components/icon
 
 const POLL_MS = 2_000; // spec §5: poll every 2 seconds, no WebSocket
 
-type Load =
+export type SnapshotLoad =
   | { kind: "loading" }
   | { kind: "notFound" }
   | { kind: "ok"; data: SnapshotStatusResponse; pollError: boolean };
 
-export function SnapshotStatusPanel({ id }: { id: string }) {
-  const t = useTranslations("snapshot");
-  const [load, setLoad] = useState<Load>({ kind: "loading" });
+/** Polls the snapshot status every 2 s until it is ready or failed. */
+export function useSnapshotStatus(id: string): SnapshotLoad {
+  const [load, setLoad] = useState<SnapshotLoad>({ kind: "loading" });
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -44,7 +44,11 @@ export function SnapshotStatusPanel({ id }: { id: string }) {
       if (timer) clearTimeout(timer);
     };
   }, [id]);
+  return load;
+}
 
+export function SnapshotStatusPanel({ load }: { load: SnapshotLoad }) {
+  const t = useTranslations("snapshot");
   if (load.kind === "loading") return <StatusSkeleton label={t("loading")} />;
   if (load.kind === "notFound") {
     return (

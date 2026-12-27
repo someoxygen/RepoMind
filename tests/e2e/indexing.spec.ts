@@ -52,7 +52,7 @@ test.beforeAll(async ({ db }) => {
 });
 
 test("ready snapshot shows real counts and skip reasons with examples (EN and TR)", async ({ page }) => {
-  await page.goto(`/en/snapshots/${readyId}`);
+  await page.goto(`/en/snapshots/${readyId}?tab=status`);
   await expect(page.getByTestId("status-ready")).toBeVisible();
   const stats = page.getByTestId("snapshot-stats");
   await expect(stats).toContainText("Indexed files");
@@ -63,18 +63,18 @@ test("ready snapshot shows real counts and skip reasons with examples (EN and TR
   await expect(skipped.locator('[data-reason="dependency_dir"]')).toContainText("node_modules/zod/index.js");
   await expect(skipped.locator('[data-reason="symlink"]')).toContainText("not followed");
 
-  await page.goto(`/tr/snapshots/${readyId}`);
+  await page.goto(`/tr/snapshots/${readyId}?tab=status`);
   await expect(page.getByTestId("skipped-files").locator('[data-reason="secret"]')).toContainText("Gizli bilgi olabilir");
   await expect(page.getByTestId("snapshot-stats")).toContainText("İndekslenen dosya");
 });
 
 test("skipped code pieces are counted and listed with path:line (EN and TR)", async ({ page }) => {
-  await page.goto(`/en/snapshots/${readyId}`);
+  await page.goto(`/en/snapshots/${readyId}?tab=status`);
   const pieces = page.getByTestId("skipped-chunks");
   await expect(pieces).toContainText("Skipped code pieces (1)");
   await pieces.locator('[data-reason="line_too_long"] summary').click();
   await expect(pieces.locator('[data-reason="line_too_long"]')).toContainText("docs/zh.md:4");
-  await page.goto(`/tr/snapshots/${readyId}`);
+  await page.goto(`/tr/snapshots/${readyId}?tab=status`);
   await expect(page.getByTestId("skipped-chunks")).toContainText("Atlanan kod parçaları (1)");
   await expect(page.getByTestId("skipped-chunks").locator('[data-reason="line_too_long"]')).toContainText("Tek bir satır embedding sınırından uzun");
 });
@@ -108,7 +108,7 @@ for (const screen of SCREENS) {
     for (const theme of THEMES) {
       test(`screenshot ${screen.name} ${locale} ${theme}`, async ({ page }, info) => {
         await setTheme(page, theme);
-        await page.goto(`/${locale}/snapshots/${screen.id()}`);
+        await page.goto(`/${locale}/snapshots/${screen.id()}${screen.name === "indexing-ready" ? "?tab=status" : ""}`);
         await page.locator(screen.ready).first().waitFor();
         for (const d of await page.locator("[data-testid=skipped-files] details, [data-testid=skipped-chunks] details").all()) await d.evaluate((el) => el.setAttribute("open", ""));
         await expectNoHorizontalOverflow(page);

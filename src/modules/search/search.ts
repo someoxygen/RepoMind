@@ -15,7 +15,8 @@ import { type QueryIntent, type QueryLang, buildTsQuery, detectQueryIntent, dete
  *     language, else the base/English page);
  *  4. optional kind priority: code questions prefer source files, docs
  *     questions prefer docs, nothing is removed;
- *  5. context: up to 3 chunks per file, import neighbours, token budget.
+ *  5. context (Stage 3B): a tiered token budget, so low-relevance extra
+ *     chunks never displace the top files or their import neighbours.
  */
 
 export const SEARCH_MODES = ["vector", "text", "hybrid", "hybrid_priority"] as const;
@@ -69,9 +70,22 @@ export interface ContextOptions {
   /** Neighbours are taken from the top N files. */
   neighborsFromTop: number;
   budgetTokens: number;
+  /**
+   * "tiered" (Stage 3B): first chunks of the top files, then import
+   * neighbours, then first chunks of the other files, then extra chunks by
+   * relevance. "rank" (Stage 3A): every chunk of file 1, then file 2, ...
+   */
+  allocation: "tiered" | "rank";
+  /** Extra chunks below this share of the best fused chunk score are dropped (tiered only). */
+  minExtraRelevance: number;
 }
 
-export const DEFAULT_CONTEXT: ContextOptions = { maxPerFile: 3, maxFiles: 8, neighbors: 4, neighborsFromTop: 3, budgetTokens: 10_000 };
+/**
+ * Plan §9 limits. Stage 3B (docs/stage-3b/README.md) also tried reserving
+ * context for the top 3 vector files: no gain on dev, worse at small
+ * budgets, so it was removed.
+ */
+export const DEFAULT_CONTEXT: ContextOptions = { maxPerFile: 3, maxFiles: 8, neighbors: 4, neighborsFromTop: 3, budgetTokens: 10_000, allocation: "tiered", minExtraRelevance: 0.25 };
 
 export interface SearchInput {
   text: string;
@@ -79,6 +93,8 @@ export interface SearchInput {
   vector: number[] | null;
   lang?: QueryLang;
   intent?: QueryIntent;
+  /** Extra search terms (query expansion, Stage 3B); only the text lists use them. */
+  extraTerms?: string[];
 }
 
 export interface SearchOptions {
@@ -164,7 +180,7 @@ export async function searchSnapshot(db: Database, snapshotId: string, input: Se
   };
   const started = performance.now();
 
-  const terms = queryTerms(input.text);
+  const terms = queryTerms(input.extraTerms?.length ? `${input.text} ${input.extraTerms.join(" ")}` : input.text);
   const tsq = useText ? await time("terms", () => specificTerms(db, snapshotId, terms.words, tuning.maxTermDf)) : null;
 
   const [fileRows, vectorHits, ftsHits, symbolHits] = await Promise.all([
@@ -395,10 +411,17 @@ type ChunkRow = {
 };
 
 /**
- * Plan §9: up to `maxPerFile` chunks per file in rank order, then import
- * neighbours of the top files (one chunk each), all inside a token budget.
- * Chunks of a file are ordered by their fused chunk score, then by cosine
- * to the query (files found only by name or neighbours), then by line.
+ * Picks the chunks sent to the model, inside a token budget.
+ *
+ * "tiered" (default since Stage 3B) fills the budget in priority order:
+ *   1. the best chunk of each of the top `neighborsFromTop` files;
+ *   2. the best chunk of each import neighbour of those files;
+ *   3. the best chunk of the remaining top files;
+ *   4. extra chunks (up to `maxPerFile` per file) by fused chunk relevance,
+ *      skipping chunks below `minExtraRelevance` of the best score.
+ * So a long, weakly related file can no longer use the budget that the
+ * top files' neighbours needed. The output is ordered by file rank, then
+ * line, so the prompt reads file by file.
  */
 async function selectContext(
   db: Database,
@@ -417,7 +440,7 @@ async function selectContext(
     if (selected.has(n.fileId) || neighbors.some((x) => x.fileId === n.fileId)) continue;
     neighbors.push({ fileId: n.fileId, path: n.path, fromRank: top.findIndex((r) => r.fileId === n.fromFileId) + 1 });
   }
-  const fileIds = [...top.map((r) => r.fileId), ...neighbors.map((n) => n.fileId)];
+  const fileIds = [...selected, ...neighbors.map((n) => n.fileId)];
   if (fileIds.length === 0) return [];
 
   const cos = vector ? sql`1 - (embedding <=> ${vectorLiteral(vector)}::vector)` : sql`NULL::float8`;
@@ -429,29 +452,60 @@ async function selectContext(
   for (const r of rows) (perFile.get(r.file_id) ?? perFile.set(r.file_id, []).get(r.file_id)!).push(r);
   const order = (a: ChunkRow, b: ChunkRow) =>
     (chunkScore.get(b.id)?.score ?? 0) - (chunkScore.get(a.id)?.score ?? 0) || (Number(b.cos ?? 0) - Number(a.cos ?? 0)) || a.start_line - b.start_line;
+  for (const list of perFile.values()) list.sort(order);
 
   const out: ContextChunk[] = [];
+  const taken = new Set<string>();
+  const countPerFile = new Map<string, number>();
   let used = 0;
   const take = (c: ChunkRow, path: string, reason: ContextChunk["reason"], fileRank: number) => {
+    if (taken.has(c.id)) return true;
     const tokens = estimateTokens([c.content]);
     if (used + tokens > opts.budgetTokens) return false;
     used += tokens;
+    taken.add(c.id);
+    countPerFile.set(c.file_id, (countPerFile.get(c.file_id) ?? 0) + 1);
     out.push({ chunkId: c.id, fileId: c.file_id, path, startLine: c.start_line, endLine: c.end_line, symbol: c.symbol_name, content: c.content, tokens, reason, fileRank });
     return true;
   };
-  top.forEach((r, i) => {
-    const chunks = (perFile.get(r.fileId) ?? []).sort(order);
-    let n = 0;
-    for (const c of chunks) {
-      if (n >= opts.maxPerFile) break;
-      if (take(c, r.path, "hit", i + 1)) n++;
-    }
-  });
-  for (const nb of neighbors) {
-    const best = (perFile.get(nb.fileId) ?? []).sort(order);
-    for (const c of best) if (take(c, nb.path, "neighbor", nb.fromRank)) break;
+  /** Best chunk that fits; a file whose best chunk is too large tries its next one. */
+  const takeFirst = (fileId: string, path: string, reason: ContextChunk["reason"], rank: number) => {
+    for (const c of perFile.get(fileId) ?? []) if (take(c, path, reason, rank)) return;
+  };
+
+  if (opts.allocation === "rank") {
+    top.forEach((r, i) => {
+      let n = 0;
+      for (const c of perFile.get(r.fileId) ?? []) {
+        if (n >= opts.maxPerFile) break;
+        if (take(c, r.path, "hit", i + 1)) n++;
+      }
+    });
+    for (const nb of neighbors) takeFirst(nb.fileId, nb.path, "neighbor", nb.fromRank);
+    return out;
   }
-  return out;
+
+  const head = opts.neighborsFromTop;
+  top.slice(0, head).forEach((r, i) => takeFirst(r.fileId, r.path, "hit", i + 1));
+  for (const nb of neighbors) takeFirst(nb.fileId, nb.path, "neighbor", nb.fromRank);
+  top.slice(head).forEach((r, i) => takeFirst(r.fileId, r.path, "hit", head + i + 1));
+
+  // Extra chunks of the top files, most relevant first, across files.
+  const rankOf = new Map<string, { path: string; rank: number; reason: ContextChunk["reason"] }>();
+  top.forEach((r, i) => rankOf.set(r.fileId, { path: r.path, rank: i + 1, reason: "hit" }));
+  const best = Math.max(0, ...[...chunkScore.values()].map((c) => c.score));
+  const extras = [...rankOf.keys()]
+    .flatMap((id) => (perFile.get(id) ?? []).slice(1).map((c) => ({ c, score: chunkScore.get(c.id)?.score ?? 0 })))
+    .filter((x) => best > 0 && x.score >= best * opts.minExtraRelevance)
+    .sort((a, b) => b.score - a.score || rankOf.get(a.c.file_id)!.rank - rankOf.get(b.c.file_id)!.rank || a.c.start_line - b.c.start_line);
+  for (const { c } of extras) {
+    if ((countPerFile.get(c.file_id) ?? 0) >= opts.maxPerFile) continue;
+    const meta = rankOf.get(c.file_id)!;
+    take(c, meta.path, meta.reason, meta.rank);
+  }
+  const fileOrder = new Map<string, number>();
+  out.forEach((c) => fileOrder.set(c.fileId, Math.min(fileOrder.get(c.fileId) ?? Infinity, c.reason === "neighbor" ? 1000 + c.fileRank : c.fileRank)));
+  return out.sort((a, b) => fileOrder.get(a.fileId)! - fileOrder.get(b.fileId)! || (a.fileId < b.fileId ? -1 : a.fileId > b.fileId ? 1 : 0) || a.startLine - b.startLine);
 }
 
 /** Files imported by, or importing, the given files (same snapshot only): nearest rank first, source before tests/config, most edges first. */
