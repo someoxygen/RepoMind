@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-27",
+  "note": "Stage 3B held-out test set. Written and committed before any Stage 3B search run (query expansion, top-vector reservation, context budget). Run once at the end with --split test3b; never used for tuning. Tuning uses the dev split of questions.json. Expected paths were checked against the file list only (no search).",
+  "repos": {
+    "axios/axios": "336118113ba9",
+    "honojs/hono": "e5918fd32b51",
+    "scrapy/scrapy": "7fe6b3c90a27"
+  },
+  "questions": [
+    {
+      "id": "axios-formdata-json",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "expected": ["lib/helpers/formDataToJSON.js"],
+      "tr": "Bir FormData nesnesi, köşeli parantezli alan adlarıyla birlikte iç içe bir JavaScript nesnesine nasıl dönüştürülüyor?",
+      "en": "How is a FormData object with bracketed field names turned into a nested JavaScript object?"
+    },
+    {
+      "id": "axios-cancel-docs",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "expected": ["docs/pages/advanced/cancellation.md"],
+      "tr": "Belgelere göre bir isteği AbortController ile nasıl iptal ederim, CancelToken neden artık önerilmiyor?",
+      "en": "According to the docs, how do I cancel a request with AbortController, and why is CancelToken no longer recommended?"
+    },
+    {
+      "id": "axios-same-origin",
+      "split": "test3b",
+      "repo": "axios/axios",
+      "kind": "code",
+      "expected": ["lib/helpers/isURLSameOrigin.js"],
+      "tr": "Tarayıcıda XSRF başlığını eklemeden önce isteğin aynı kökene gidip gitmediği nasıl kontrol ediliyor?",
+      "en": "In the browser, how does axios check whether a request goes to the same origin before adding the XSRF header?"
+    },
+    {
+      "id": "hono-server-timing",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "expected": ["src/middleware/timing/timing.ts"],
+      "tr": "Server-Timing başlığına ölçümler nasıl ekleniyor ve startTime ile endTime nasıl kullanılıyor?",
+      "en": "How are measurements added to the Server-Timing header, and how are startTime and endTime used?"
+    },
+    {
+      "id": "hono-etag",
+      "split": "test3b",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "expected": ["src/middleware/etag/index.ts"],
+      "tr": "ETag ara katmanı If-None-Match başlığı eşleştiğinde 304 yanıtını nasıl döndürüyor?",
+      "en": "How does the ETag middleware return a 304 response when If-None-Match matches?"
+    },
+    {
+      "id": "scrapy-decompression",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "expected": ["scrapy/downloadermiddlewares/httpcompression.py"],
+      "tr": "Gzip, deflate veya brotli ile sıkıştırılmış yanıtlar hangi ara katmanda açılıyor ve boyut sınırı nasıl uygulanıyor?",
+      "en": "Which middleware decompresses gzip, deflate or brotli responses, and how is the size limit enforced?"
+    },
+    {
+      "id": "scrapy-depth-limit",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "expected": ["scrapy/spidermiddlewares/depth.py"],
+      "tr": "DEPTH_LIMIT aşıldığında istekler nerede düşürülüyor ve derinliğe göre öncelik nasıl ayarlanıyor?",
+      "en": "Where are requests dropped when DEPTH_LIMIT is exceeded, and how is priority adjusted by depth?"
+    },
+    {
+      "id": "scrapy-exporters-docs",
+      "split": "test3b",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "expected": ["docs/topics/exporters.rst"],
+      "tr": "Belgelere göre öğeleri CSV veya JSON Lines olarak dışa aktaran sınıflar hangileri ve kendi dışa aktarıcımı nasıl yazarım?",
+      "en": "According to the docs, which classes export items as CSV or JSON Lines, and how do I write my own exporter?"
+    }
+  ]
+}
