@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-27",
+  "note": "Stage 3A retrieval set. Expected files were chosen by reading the code (file lists, symbols and file heads in the indexed snapshots) before any search was run, and this file was committed before the first search. Tuning uses only the 'dev' split; the 'test' split is run once at the end. The five axios questions of Stage 2 (cancel, interceptors, merge, settle, headers) are not reused. 'kind' is the question type: 'code' asks how something is implemented, 'docs' asks how to use or set something up. A question counts as found when one of its expected files is in the top 5; for docs, a translation of the expected page counts as the same page.",
+  "repos": {
+    "axios/axios": "336118113ba94460b58e93842315e8701163ab9f",
+    "honojs/hono": "e5918fd32b515eae9fdc6660b2213e301ff51aaf",
+    "scrapy/scrapy": "7fe6b3c90a273d1a749fbb363731e9c9361d17bc"
+  },
+  "questions": [
+    {
+      "id": "axios-adapter-select",
+      "split": "dev",
+      "repo": "axios/axios",
+      "kind": "code",
+      "expected": ["lib/adapters/adapters.js"],
+      "tr": "axios, XHR, fetch ve HTTP adaptörleri arasından hangisini kullanacağını nasıl seçiyor?",
+      "en": "How does axios pick which adapter to use among XHR, fetch and HTTP?"
+    },
+    {
+      "id": "axios-speed",
+      "split": "dev",
+      "repo": "axios/axios",
+      "kind": "code",
+      "expected": ["lib/helpers/speedometer.js"],
+      "tr": "Yükleme ve indirme hızı saniyedeki bayt olarak son örneklerden nasıl hesaplanıyor?",
+      "en": "How is the upload and download speed in bytes per second computed from recent samples?"
+    },
+    {
+      "id": "axios-no-proxy",
+      "split": "dev",
+      "repo": "axios/axios",
+      "kind": "code",
+      "expected": ["lib/helpers/shouldBypassProxy.js"],
+      "tr": "NO_PROXY ortam değişkenine göre bir host için proxy'nin atlanıp atlanmayacağına nasıl karar veriliyor?",
+      "en": "How is it decided whether to skip the proxy for a host based on the NO_PROXY environment variable?"
+    },
+    {
+      "id": "axios-retry-docs",
+      "split": "dev",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "expected": ["docs/pages/advanced/retry.md"],
+      "tr": "Başarısız istekleri otomatik olarak yeniden denemek için ne yapmalıyım?",
+      "en": "What should I do to automatically retry failed requests?"
+    },
+    {
+      "id": "hono-regexp-router",
+      "split": "dev",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "expected": ["src/router/reg-exp-router/router.ts"],
+      "tr": "RegExpRouter tüm rotaları eşleştiren tek bir düzenli ifadeyi nasıl oluşturuyor?",
+      "en": "How does the RegExpRouter build a single regular expression that matches all routes?"
+    },
+    {
+      "id": "hono-cors-preflight",
+      "split": "dev",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "expected": ["src/middleware/cors/index.ts"],
+      "tr": "CORS ara katmanı OPTIONS ön kontrol (preflight) isteklerini nasıl yanıtlıyor?",
+      "en": "How does the CORS middleware answer OPTIONS preflight requests?"
+    },
+    {
+      "id": "hono-compose",
+      "split": "dev",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "expected": ["src/compose.ts"],
+      "tr": "Ara katman zinciri nasıl sırayla çalıştırılıyor ve next() çağrısı bir sonrakine nasıl geçiyor?",
+      "en": "How is the middleware chain run in order and how does calling next() move to the following one?"
+    },
+    {
+      "id": "hono-migration-docs",
+      "split": "dev",
+      "repo": "honojs/hono",
+      "kind": "docs",
+      "expected": ["docs/MIGRATION.md"],
+      "tr": "Hono'yu v5'e yükseltirken hangi kırıcı değişiklikleri ele almam gerekiyor?",
+      "en": "Which breaking changes do I need to handle when upgrading Hono to v5?"
+    },
+    {
+      "id": "scrapy-retry",
+      "split": "dev",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "expected": ["scrapy/downloadermiddlewares/retry.py"],
+      "tr": "Başarısız bir istek ne zaman ve en fazla kaç kez yeniden deneniyor?",
+      "en": "When is a failed request retried, and at most how many times?"
+    },
+    {
+      "id": "scrapy-autothrottle",
+      "split": "dev",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "expected": ["scrapy/extensions/throttle.py"],
+      "tr": "İndirme gecikmesi sunucunun yanıt süresine göre otomatik olarak nasıl ayarlanıyor?",
+      "en": "How is the download delay adjusted automatically based on server response latency?"
+    },
+    {
+      "id": "scrapy-scheduler-queues",
+      "split": "dev",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "expected": ["scrapy/core/scheduler.py"],
+      "tr": "Bekleyen istekler bellek kuyruğu ve disk kuyruğu arasında nasıl saklanıp sırayla alınıyor?",
+      "en": "How are pending requests stored in memory and disk queues and taken out in order?"
+    },
+    {
+      "id": "scrapy-install-docs",
+      "split": "dev",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "expected": ["docs/intro/install.rst"],
+      "tr": "Scrapy'yi nasıl kurarım ve hangi Python sürümleri destekleniyor?",
+      "en": "How do I install Scrapy and which Python versions are supported?"
+    },
+    {
+      "id": "axios-build-url",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "code",
+      "expected": ["lib/helpers/buildURL.js"],
+      "tr": "Sorgu parametreleri URL'ye nasıl kodlanıp ekleniyor?",
+      "en": "How are query parameters encoded and appended to the URL?"
+    },
+    {
+      "id": "axios-rate-limit-docs",
+      "split": "test",
+      "repo": "axios/axios",
+      "kind": "docs",
+      "expected": ["docs/pages/advanced/rate-limiting.md"],
+      "tr": "Node.js'te yükleme ve indirme bant genişliğini nasıl sınırlayabilirim?",
+      "en": "How can I limit upload and download bandwidth in Node.js?"
+    },
+    {
+      "id": "hono-jwt",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "expected": ["src/utils/jwt/jwt.ts"],
+      "tr": "JWT token'ları nasıl imzalanıyor ve doğrulanıyor?",
+      "en": "How are JWT tokens signed and verified?"
+    },
+    {
+      "id": "hono-body-limit",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "expected": ["src/middleware/body-limit/index.ts"],
+      "tr": "Gövdesi izin verilen boyuttan büyük istekler nasıl reddediliyor?",
+      "en": "How are requests whose body exceeds the allowed size rejected?"
+    },
+    {
+      "id": "hono-cookie-serialize",
+      "split": "test",
+      "repo": "honojs/hono",
+      "kind": "code",
+      "expected": ["src/utils/cookie.ts"],
+      "tr": "Bir çerez değeri maxAge ve SameSite gibi seçenekleriyle birlikte nasıl Set-Cookie metnine dönüştürülüyor?",
+      "en": "How is a cookie value turned into a Set-Cookie string together with options like maxAge and SameSite?"
+    },
+    {
+      "id": "scrapy-dupefilter",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "expected": ["scrapy/dupefilters.py"],
+      "tr": "Daha önce görülmüş istekler tekrar indirilmesin diye nasıl ayıklanıyor?",
+      "en": "How are already seen requests filtered out so they are not downloaded again?"
+    },
+    {
+      "id": "scrapy-robots",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "code",
+      "expected": ["scrapy/downloadermiddlewares/robotstxt.py"],
+      "tr": "robots.txt kurallarının yasakladığı istekler indirilmeden nasıl engelleniyor?",
+      "en": "How are requests disallowed by robots.txt rules blocked before being downloaded?"
+    },
+    {
+      "id": "scrapy-item-pipeline-docs",
+      "split": "test",
+      "repo": "scrapy/scrapy",
+      "kind": "docs",
+      "expected": ["docs/topics/item-pipeline.rst"],
+      "tr": "Geçersiz öğeleri atan bir item pipeline nasıl yazılır ve hangi metotları içermelidir?",
+      "en": "How do I write an item pipeline that drops invalid items, and which methods must it have?"
+    }
+  ]
+}
