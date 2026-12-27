@@ -164,7 +164,8 @@ Soru başına: 1 LLM isteği, ~9K token (`answer.v2` ile çıktı ortalaması 22
 ## 11. Açık konular
 
 - ~~Hydrogen zincir sırası~~: kullanıcı kararı uygulandı (§12.1).
-- `lib/adapters/xhr.js` abort sorusunda hâlâ bulunamıyor (ilk 30 sonuçta yok); arama tarafı, yeniden indeksleme gerektirmeden çözülmedi.
+- **Bilinen sınırlama (kullanıcı kararı, Aşama 3 onayı):** `lib/adapters/xhr.js` abort sorusunda bulunamıyor (ilk 30 sonuçta yok; vektör, tam metin ve dosya adı listelerinin hiçbirinde üst sıralarda değil). Özel bir kural eklenmedi; yanıt `http.js` ve `composeSignals.js` üzerinden kuruluyor ve tarayıcı adaptörünü anlatmıyor.
+- Aşama 3 onaylandı (2026-12-27); 3.1 Flash-Lite zincirde kalıyor (kullanıcı kararı).
 - 3.1 FL'de geçersiz atıf biçimi (`[[6]]`) görüldü; ayrıştırıcı sildi (§12.5).
 - `x-vercel-ip-country` canlıda doğrulanmadı; `LIVE_ASK_ENABLED=false` kalıyor.
 - 3.1 FL'nin yanıt kalitesi ölçülmedi; RPD değeri geçici.
@@ -206,7 +207,9 @@ Ayar yalnız mevcut 10 soruyla yapıldı (3.5 FL, hepsi `review-answers.md` tabl
 | v2 ilk taslak | 6/6 | 8/8 | 31/31 | 2/2 | 242 |
 | **v2 son** | **6/6** | **8/8** | **31/31** | **2/2** | **224** |
 
-Bağlam düzeltmesi tek başına merge-config sorusunu çözdü; interceptor sorusu prompt'u gerektirdi. İlk v2 taslağı interceptor'lar için "varsayılan LIFO" dedi: doküman öyle anlatıyor, kod (`legacyInterceptorReqResOrdering` kapalıyken `push`) tersini söylüyor. "Kod doğrudur" kuralından sonra son koşu doğru sırayı veriyor.
+Bağlam düzeltmesi tek başına merge-config sorusunu çözdü; interceptor sorusu prompt'u gerektirdi.
+
+> **Düzeltme (Aşama 4 başı, kullanıcının yeniden doğrulama isteğiyle):** Burada ilk teslimde "ilk v2 taslağı 'varsayılan LIFO' dedi, kod tersini söylüyor" yazmıştım. **Bu yanlıştı.** `lib/core/Axios.js:237` `config.transitional || transitionalDefaults` okur ve `lib/defaults/transitional.js:7` `legacyInterceptorReqResOrdering: true` verir; yani varsayılan olarak istek interceptor'ları `unshift` edilir ve **son kaydedilen önce çalışır** (LIFO). Doküman ve ilk v2 taslağı doğruydu; son v2 yanıtı ("legacy etkin değilse push… varsayılan olarak kayıt sırası") yanıltıcı/yanlış. Hatanın nedeni: belirleyici varsayılan değer bağlamda olmayan bir dosyadaydı ve ben yalnız bağlamdaki parçaya bakarak doğruladım. "Kod esas" kuralı genel olarak duruyor; gerekçe örneği yanlıştı. Satır bağlantılı doğrulama: `README.md` → "Example: checking an answer against the code". Diğer metrikler (atıf geçerliliği, kaynak kod atfı) bundan etkilenmez; yanıt içeriğinin doğruluğu ölçülmüyordu.
 
 **Yeni 6 soru** (`evals/answers/questions-holdout.json`, 3 TR + 3 EN, 1 yanıtsız, commit bd00da4, çalıştırmadan önce; her kurulum için bir kez):
 

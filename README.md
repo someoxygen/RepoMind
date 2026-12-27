@@ -47,6 +47,18 @@ LLM_PROVIDER=gemini pnpm eval:answers --injection        # prompt-injection fixt
 pnpm eval:answers --report runA:label,runB --out review   # one Markdown file with every answer and the cited code
 ```
 
+### Example: checking an answer against the code
+
+Answers cite chunks; the claim still has to hold in the code. Stage 3B's review asked how axios orders interceptors. At commit [`336118113ba9`](https://github.com/axios/axios/tree/336118113ba94460b58e93842315e8701163ab9f) the code says:
+
+1. `interceptors.request.use()` and `interceptors.response.use()` append a handler to an `InterceptorManager` ([`lib/core/Axios.js#L61-L64`](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L61-L64), [`lib/core/InterceptorManager.js#L99`](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/InterceptorManager.js#L99)); `forEach` walks the handlers in registration order ([`#L164-L172`](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/InterceptorManager.js#L164-L172)).
+2. For each request interceptor, `_request` reads `config.transitional || transitionalDefaults` and, when `legacyInterceptorReqResOrdering` is set, **unshifts** it onto the chain, otherwise pushes it ([`lib/core/Axios.js#L230-L246`](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L230-L246)).
+3. The default is `legacyInterceptorReqResOrdering: true` ([`lib/defaults/transitional.js#L7`](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/defaults/transitional.js#L7), used as `defaults.transitional` in [`lib/defaults/index.js#L40`](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/defaults/index.js#L40)). So **by default the request interceptor registered last runs first**.
+4. Response interceptors are always pushed, so they run in registration order ([`lib/core/Axios.js#L249-L251`](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L249-L251)); the chain runs front to back ([`#L257-L267`](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L257-L267) for async interceptors, [`#L272-L278`](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L272-L278) for synchronous ones).
+5. With `transitional: { legacyInterceptorReqResOrdering: false }` request interceptors also run in registration order.
+
+The deciding default lives in a file the question does not mention, and it was not in the model's context: one Stage 3B answer got this right from the docs, another (told to prefer code over docs) got it wrong. This is why every citation opens the exact lines, and why answers are reviewed against the code.
+
 ### Search a snapshot (no LLM)
 
 ```bash

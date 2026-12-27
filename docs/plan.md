@@ -494,7 +494,7 @@ Karar:
 |---|---|---|
 | 1 İskelet | pnpm, Compose, Drizzle şema, env Zod, **profil çözücü + sahte sağlayıcılar**, web + worker, sahte iş, i18n, tema, seçiciler, CI, `.env.example` | Temiz kurulum, iki süreç, sahte iş, 4 birleşim |
 | 2 İndeksleme | GitHub, tarball, filtre, tree-sitter, importlar, **Cloudflare bge-m3**, kuyruk + **lease_version**, **devam etme**, **`db:cleanup`**, **arşiv güvenliği testleri**, indeksleme ekranı | Fixture + küçük gerçek repo; satırlar doğru; kesilen iş güvenle tekrar |
-| 3 Arama ve yanıt (3A arama ✅ 2026-12-27; 3B yanıt + arayüz 2026-12-27, düzeltme şartıyla kabul; düzeltmeler uygulandı, onay bekliyor) | FTS (OR) + vektör (TR + EN) + RRF, kanıt yeterliliği, **ModelRouter, kota tabloları, bölge kontrolü, bildirim**, SSE, Sor sekmesi + kod paneli, **prompt injection testleri**, **10 soruluk eval** | TR/EN sorular, geçerli kaynaklı akan yanıt; ModelRouter testleri geçer |
+| 3 Arama ve yanıt ✅ 2026-12-27 (3A arama; 3B yanıt + arayüz, düzeltmelerle onaylandı; 3.1 FL zincirde; `xhr.js` abort sorusu bilinen sınırlama) | FTS (OR) + vektör (TR + EN) + RRF, kanıt yeterliliği, **ModelRouter, kota tabloları, bölge kontrolü, bildirim**, SSE, Sor sekmesi + kod paneli, **prompt injection testleri**, **10 soruluk eval** | TR/EN sorular, geçerli kaynaklı akan yanıt; ModelRouter testleri geçer |
 | 4 Mimari + özet | Gruplama, LLM adlandırma, Mimari sekmesi, **repo özeti ve Özet sekmesi** | Her kenar import satırına izlenebilir |
 | 5 Sağlamlık | **30 soruluk eval**, **Hydrogen ↔ Flash-Lite karşılaştırması**, a11y, kontrast, taşma, görsel testler | Tüm testler geçer, rapor |
 | 6 Yayın | **`demo:publish`**, Vercel + Neon, deploy rehberi, README | README ile başkası çalıştırabilir |

@@ -11,9 +11,12 @@ import type { PromptInput } from "./answer.v1";
  *    answers built from docs while the code was in the context);
  *  - code answers: short result first, then the flow step by step with
  *    function names, about 200-450 tokens; simple questions stay short;
- *  - docs/README/tests that disagree with the code lose (the tuning run had
- *    "LIFO by default" for axios request interceptors from the docs, while
- *    lib/core/Axios.js pushes them unless legacyInterceptorReqResOrdering);
+ *  - docs/README/tests that disagree with the code lose. Correction (Stage 4
+ *    start): the axios case used to motivate this rule was not a conflict.
+ *    lib/defaults/transitional.js sets legacyInterceptorReqResOrdering: true,
+ *    so request interceptors are unshifted (last registered runs first) and
+ *    the docs were right; the deciding default was just not in the context.
+ *    The rule stays (code is the ground truth), the example was wrong;
  *  - docs and overview questions keep v1's freedom.
  */
 export const ANSWER_V2_VERSION = "answer.v2";
