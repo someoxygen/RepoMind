@@ -296,6 +296,8 @@ async function embed(deps: StageDeps, ctx: StageContext): Promise<void> {
       if (reservationId) await commitQuota(db, reservationId);
       await recordUsage(db, deps, ctx, { neurons, tokens, ms: Date.now() - started, status: "ok" });
       missing.forEach((h, i) => vectors.set(h, result.vectors[i]!));
+      // Counts only (no content): lets operators audit embedding calls per job.
+      deps.log.debug("embedding batch", { texts: missing.length, cached: hashes.length - missing.length, neurons });
       counts.apiCalls++;
       counts.embedded += missing.length;
       counts.neurons += neurons;
