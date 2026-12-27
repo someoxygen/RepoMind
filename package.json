@@ -25,7 +25,8 @@
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:integration && pnpm build"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:integration && pnpm build",
+    "inspect:repo": "tsx --env-file-if-exists=.env scripts/inspect-repo.ts"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",

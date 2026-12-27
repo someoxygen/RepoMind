@@ -1,0 +1,111 @@
+{
+  "repo": "axios/axios",
+  "license": "MIT",
+  "branch": "v1.x",
+  "commit": "336118113ba94460b58e93842315e8701163ab9f",
+  "archiveMiB": 1.7,
+  "unpackedMiB": 4.95,
+  "indexedFiles": 505,
+  "codeFiles": 292,
+  "testFiles": 190,
+  "storedTextMiB": 3.33,
+  "languages": {
+    "json": 13,
+    "text": 27,
+    "yaml": 10,
+    "markdown": 163,
+    "typescript": 33,
+    "javascript": 259
+  },
+  "skipped": {
+    "secret": 3,
+    "minified": 1,
+    "binary": 15,
+    "lock_file": 8,
+    "asset": 5,
+    "generated": 1
+  },
+  "skippedExamples": {
+    "secret": [
+      ".npmrc",
+      "tests/unit/adapters/cert.pem",
+      "tests/unit/adapters/key.pem"
+    ],
+    "minified": [
+      "PRE_RELEASE_CHANGELOG.md"
+    ],
+    "binary": [
+      "docs/favicon.ico",
+      "docs/public/android-chrome-192x192.png",
+      "docs/public/android-chrome-512x512.png",
+      "docs/public/apple-touch-icon.png",
+      "docs/public/blog/herodevs-nes-for-axios-v0/cover.webp"
+    ],
+    "lock_file": [
+      "docs/package-lock.json",
+      "package-lock.json",
+      "tests/module/cjs/package-lock.json",
+      "tests/module/esm/package-lock.json",
+      "tests/smoke/bun/bun.lock"
+    ],
+    "asset": [
+      "docs/public/logo-light.svg",
+      "docs/public/logo.svg",
+      "docs/public/sponsors/herodevs.svg",
+      "docs/public/words-light.svg",
+      "docs/public/words.svg"
+    ],
+    "generated": [
+      "lib/env/README.md"
+    ]
+  },
+  "topLevel": {
+    "tests/": 196,
+    "docs/": 167,
+    "lib/": 77,
+    "(root files)": 27,
+    "examples/": 17,
+    ".github/": 14,
+    "sandbox/": 3,
+    "scripts/": 2,
+    ".devcontainer/": 1,
+    ".husky/": 1
+  },
+  "chunks": 2691,
+  "maxChunkChars": 7915,
+  "imports": {
+    "total": 910,
+    "local": 413,
+    "unresolved": 1,
+    "external": 497,
+    "unresolvedLocalRate": 0.002
+  },
+  "unresolvedExamples": [
+    "tests/module/esm/tests/helpers/declaration-consumer.ts:2 ./declarations/index.js"
+  ],
+  "modules": [
+    "root (8)",
+    "docs (9)",
+    "examples (7)",
+    "lib-root (2)",
+    "lib-adapters (4)",
+    "lib-cancel (3)",
+    "lib-core (14)",
+    "lib-defaults (2)",
+    "lib-env (2)",
+    "lib-helpers (37)",
+    "lib-platform (10)",
+    "sandbox (2)",
+    "scripts (2)",
+    "tests (190)"
+  ],
+  "moduleCountWithoutTests": 13,
+  "fits": {
+    "files": true,
+    "modules5to15": true
+  },
+  "ms": {
+    "download": 1307,
+    "total": 2482
+  }
+}

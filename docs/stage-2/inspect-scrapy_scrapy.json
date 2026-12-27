@@ -1,0 +1,105 @@
+{
+  "repo": "scrapy/scrapy",
+  "license": "BSD-3-Clause",
+  "branch": "master",
+  "commit": "7fe6b3c90a273d1a749fbb363731e9c9361d17bc",
+  "archiveMiB": 1.61,
+  "unpackedMiB": 5.89,
+  "indexedFiles": 673,
+  "codeFiles": 539,
+  "testFiles": 327,
+  "storedTextMiB": 5.34,
+  "languages": {
+    "text": 52,
+    "markdown": 70,
+    "yaml": 11,
+    "python": 539,
+    "toml": 1
+  },
+  "skipped": {
+    "asset": 5,
+    "binary": 31,
+    "empty": 19,
+    "secret": 5,
+    "minified": 1
+  },
+  "skippedExamples": {
+    "asset": [
+      "docs/_static/logo.svg",
+      "tests/sample_data/feeds/feed-sample3.csv",
+      "tests/sample_data/feeds/feed-sample4.csv",
+      "tests/sample_data/feeds/feed-sample5.csv",
+      "tests/sample_data/feeds/feed-sample6.csv"
+    ],
+    "binary": [
+      "docs/topics/_images/inspector_01.png",
+      "docs/topics/_images/network_01.png",
+      "docs/topics/_images/network_02.png",
+      "docs/topics/_images/network_03.png",
+      "docs/topics/_images/scrapy_architecture.odg"
+    ],
+    "empty": [
+      "scrapy/core/_http2/__init__.py",
+      "scrapy/downloadermiddlewares/__init__.py",
+      "scrapy/extensions/__init__.py",
+      "scrapy/py.typed",
+      "scrapy/spidermiddlewares/__init__.py"
+    ],
+    "secret": [
+      "tests/keys/example-com.cert.pem",
+      "tests/keys/example-com.key.pem",
+      "tests/keys/localhost.ip.key",
+      "tests/keys/mitmproxy-ca.pem",
+      "tests/keys/mitmproxy-dhparam.pem"
+    ],
+    "minified": [
+      "tests/sample_data/compressed/unexpected-eof-output.txt"
+    ]
+  },
+  "topLevel": {
+    "tests/": 347,
+    "scrapy/": 214,
+    "docs/": 71,
+    "(root files)": 19,
+    ".github/": 12,
+    "extras/": 7,
+    "tests_typing/": 3
+  },
+  "chunks": 7050,
+  "maxChunkChars": 6749,
+  "imports": {
+    "total": 5226,
+    "local": 2510,
+    "unresolved": 0,
+    "external": 2716,
+    "unresolvedLocalRate": 0
+  },
+  "unresolvedExamples": [],
+  "modules": [
+    "docs (4)",
+    "extras (5)",
+    "scrapy-root (32)",
+    "scrapy-commands (17)",
+    "scrapy-core (30)",
+    "scrapy-downloadermiddlewares (15)",
+    "scrapy-extensions (17)",
+    "scrapy-http (13)",
+    "scrapy-pipelines (4)",
+    "scrapy-selector (2)",
+    "scrapy-settings (2)",
+    "scrapy-spidermiddlewares (8)",
+    "scrapy-spiders (4)",
+    "scrapy-utils (58)",
+    "other (1)",
+    "tests (327)"
+  ],
+  "moduleCountWithoutTests": 15,
+  "fits": {
+    "files": true,
+    "modules5to15": true
+  },
+  "ms": {
+    "download": 1357,
+    "total": 3205
+  }
+}

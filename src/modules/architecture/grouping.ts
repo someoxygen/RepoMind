@@ -4,7 +4,7 @@
  * rename modules and propose small moves on top of this result.
  */
 
-export const GROUPING_LIMITS = { min: 5, max: 15 } as const;
+export const GROUPING_LIMITS = { min: 5, max: 15, dominantShare: 0.35 } as const;
 
 export interface ModuleDraft {
   slug: string;
@@ -45,34 +45,37 @@ export function groupByFolders(codeFiles: string[], edges: [from: string, to: st
   };
 
   // Too many: merge the smallest candidate into the one it is most connected to.
-  while (candidates.filter((c) => c.key !== "~tests").length > GROUPING_LIMITS.max) {
-    const owner = moduleOf();
-    const mergeable = candidates.filter((c) => c.key !== "~tests" && c.key !== "~other").sort((a, b) => a.files.length - b.files.length || cmp(a.key, b.key));
-    const smallest = mergeable[0];
-    if (!smallest) break;
-    const links = new Map<string, number>();
-    for (const [a, b] of edges) {
-      const ma = owner.get(a);
-      const mb = owner.get(b);
-      if (!ma || !mb || ma === mb) continue;
-      if (ma === smallest.key && mb !== "~tests") links.set(mb, (links.get(mb) ?? 0) + 1);
-      if (mb === smallest.key && ma !== "~tests") links.set(ma, (links.get(ma) ?? 0) + 1);
-    }
-    const best = [...links.entries()].sort((x, y) => y[1] - x[1] || cmp(x[0], y[0]))[0]?.[0];
-    let target = candidates.find((c) => c.key === best);
-    if (!target) {
-      target = candidates.find((c) => c.key === "~other");
-      if (!target) {
-        target = { key: "~other", label: { tr: "Diğer", en: "Other" }, patterns: [], files: [], splittableDir: null };
-        candidates.push(target);
+  const mergeDown = () => {
+    while (candidates.filter((c) => c.key !== "~tests").length > GROUPING_LIMITS.max) {
+      const owner = moduleOf();
+      const mergeable = candidates.filter((c) => c.key !== "~tests" && c.key !== "~other").sort((a, b) => a.files.length - b.files.length || cmp(a.key, b.key));
+      const smallest = mergeable[0];
+      if (!smallest) break;
+      const links = new Map<string, number>();
+      for (const [a, b] of edges) {
+        const ma = owner.get(a);
+        const mb = owner.get(b);
+        if (!ma || !mb || ma === mb) continue;
+        if (ma === smallest.key && mb !== "~tests") links.set(mb, (links.get(mb) ?? 0) + 1);
+        if (mb === smallest.key && ma !== "~tests") links.set(ma, (links.get(ma) ?? 0) + 1);
       }
+      const best = [...links.entries()].sort((x, y) => y[1] - x[1] || cmp(x[0], y[0]))[0]?.[0];
+      let target = candidates.find((c) => c.key === best);
+      if (!target) {
+        target = candidates.find((c) => c.key === "~other");
+        if (!target) {
+          target = { key: "~other", label: { tr: "Diğer", en: "Other" }, patterns: [], files: [], splittableDir: null };
+          candidates.push(target);
+        }
+      }
+      target.files.push(...smallest.files);
+      target.patterns.push(...smallest.patterns);
+      target.splittableDir = null;
+      candidates = candidates.filter((c) => c !== smallest);
     }
-    target.files.push(...smallest.files);
-    target.patterns.push(...smallest.patterns);
-    target.splittableDir = null;
-    candidates = candidates.filter((c) => c !== smallest);
-  }
+  };
 
+  mergeDown();
   // Too few: split the largest folder into its sub-folders.
   while (candidates.filter((c) => c.key !== "~tests").length < GROUPING_LIMITS.min) {
     const largest = candidates.filter((c) => c.splittableDir !== null).sort((a, b) => b.files.length - a.files.length || cmp(a.key, b.key))[0];
@@ -84,6 +87,21 @@ export function groupByFolders(codeFiles: string[], edges: [from: string, to: st
     }
     candidates = candidates.filter((c) => c !== largest).concat(parts);
   }
+
+  // One folder dominating the code (e.g. hono's src/) says little about the
+  // architecture: split it, then merge back down to the maximum.
+  const nonTestTotal = main.length;
+  for (;;) {
+    const dominant = candidates.find((c) => c.key !== "~tests" && c.splittableDir !== null && c.files.length > nonTestTotal * GROUPING_LIMITS.dominantShare);
+    if (!dominant) break;
+    const parts = folderCandidates(dominant.files, dominant.splittableDir!);
+    if (parts.length <= 1) {
+      dominant.splittableDir = null;
+      continue;
+    }
+    candidates = candidates.filter((c) => c !== dominant).concat(parts);
+  }
+  mergeDown();
 
   const used = new Set<string>();
   return candidates

@@ -1,0 +1,124 @@
+{
+  "repo": "honojs/hono",
+  "license": "MIT",
+  "branch": "main",
+  "commit": "e5918fd32b515eae9fdc6660b2213e301ff51aaf",
+  "archiveMiB": 1.73,
+  "unpackedMiB": 5.02,
+  "indexedFiles": 527,
+  "codeFiles": 418,
+  "testFiles": 154,
+  "storedTextMiB": 3.08,
+  "languages": {
+    "text": 22,
+    "yaml": 16,
+    "markdown": 19,
+    "json": 51,
+    "typescript": 384,
+    "javascript": 2,
+    "tsx": 32,
+    "toml": 1
+  },
+  "skipped": {
+    "binary": 4,
+    "lock_file": 7,
+    "build_output": 17,
+    "asset": 2,
+    "too_large": 2,
+    "empty": 2
+  },
+  "skippedExamples": {
+    "binary": [
+      "adapters/bun/test/favicon.ico",
+      "adapters/deno/test/favicon.ico",
+      "docs/images/hono-logo.png",
+      "docs/images/hono-title.png"
+    ],
+    "lock_file": [
+      "benchmarks/jsx/yarn.lock",
+      "benchmarks/query-param/bun.lockb",
+      "benchmarks/query-param/package-lock.json",
+      "benchmarks/routers-deno/deno.lock",
+      "benchmarks/routers/bun.lock"
+    ],
+    "build_output": [
+      "build/declaration-emit.test.ts",
+      "build/dts-plugins.ts",
+      "build/fixtures/declaration-emit/index.ts",
+      "build/fixtures/declaration-emit/tsconfig.json",
+      "build/fixtures/json-parsed-exact/index.ts"
+    ],
+    "asset": [
+      "docs/images/hono-logo-monochrome.svg",
+      "docs/images/hono-logo.svg"
+    ],
+    "too_large": [
+      "docs/images/hono-logo.pxm",
+      "docs/images/hono-title.pxm"
+    ],
+    "empty": [
+      "perf-measures/bundle-check/generated/.gitkeep",
+      "perf-measures/type-check/generated/.gitkeep"
+    ]
+  },
+  "topLevel": {
+    "src/": 269,
+    "adapters/": 125,
+    "benchmarks/": 67,
+    "runtime-tests/": 21,
+    "(root files)": 16,
+    ".github/": 13,
+    "perf-measures/": 10,
+    "docs/": 4,
+    ".vscode/": 2
+  },
+  "chunks": 3329,
+  "maxChunkChars": 5554,
+  "imports": {
+    "total": 1404,
+    "local": 1144,
+    "unresolved": 11,
+    "external": 260,
+    "unresolvedLocalRate": 0.01
+  },
+  "unresolvedExamples": [
+    "adapters/ant/vite.config.ts:2 ../../build/dts-plugins",
+    "adapters/aws-lambda/vite.config.ts:2 ../../build/dts-plugins",
+    "adapters/bun/vite.config.ts:2 ../../build/dts-plugins",
+    "adapters/cloudflare-workers/vite.config.ts:2 ../../build/dts-plugins",
+    "adapters/deno/vite.config.ts:2 ../../build/dts-plugins",
+    "adapters/lambda-edge/vite.config.ts:2 ../../build/dts-plugins",
+    "adapters/netlify/vite.config.ts:2 ../../build/dts-plugins",
+    "adapters/service-worker/vite.config.ts:2 ../../build/dts-plugins",
+    "adapters/vercel/vite.config.ts:2 ../../build/dts-plugins",
+    "perf-measures/type-check/client.ts:2 ./generated/app",
+    "vite.config.ts:5 ./build/dts-plugins"
+  ],
+  "modules": [
+    "root (2)",
+    "adapters (50)",
+    "benchmarks (48)",
+    "perf-measures (4)",
+    "runtime-tests (4)",
+    "src-root (9)",
+    "src-client (5)",
+    "src-helper (28)",
+    "src-jsx (28)",
+    "src-middleware (36)",
+    "src-preset (2)",
+    "src-request (1)",
+    "src-router (16)",
+    "src-utils (28)",
+    "src-validator (3)",
+    "tests (154)"
+  ],
+  "moduleCountWithoutTests": 15,
+  "fits": {
+    "files": true,
+    "modules5to15": true
+  },
+  "ms": {
+    "download": 1323,
+    "total": 2904
+  }
+}
