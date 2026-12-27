@@ -12,7 +12,7 @@ import { EDGE_THRESHOLDS, connections, defaultThreshold, edgeKey, parseEdgeKey, 
 // React Flow and dagre load only when the diagram is shown.
 const ArchitectureGraph = dynamic(() => import("./architecture-graph").then((m) => m.ArchitectureGraph), {
   ssr: false,
-  loading: () => <div className="h-[620px] animate-pulse rounded-md border border-border bg-surface" />,
+  loading: () => <div className="h-[420px] animate-pulse rounded-md border border-border bg-surface" />,
 });
 
 type Load = { kind: "loading" } | { kind: "error" } | { kind: "ok"; data: ArchitectureResponse };
@@ -164,7 +164,7 @@ export function ArchitecturePanel({
           />
           <div className="rounded-md border border-border bg-surface p-3" aria-live="polite" data-testid="architecture-details">
             {selectedModule ? (
-              <ModuleDetails snapshotId={snapshotId} data={data} module={selectedModule} nameOf={nameOf} onSelectEdge={selectEdge} onOpenFile={onOpenFile} onExplain={onExplain} />
+              <ModuleDetails snapshotId={snapshotId} data={data} module={selectedModule} nameOf={nameOf} onSelectEdge={selectEdge} onOpenFile={onOpenFile} onExplain={onExplain} hiddenTests={!showTests} />
             ) : selectedEdge ? (
               <EdgeDetails snapshotId={snapshotId} edge={selectedEdge} nameOf={nameOf} onOpenFile={onOpenFile} onSelectModule={selectModule} />
             ) : (
@@ -173,7 +173,7 @@ export function ArchitecturePanel({
           </div>
         </>
       ) : (
-        <ModuleList snapshotId={snapshotId} data={data} modules={g.modules} selected={selectedModule?.slug ?? null} selectedEdge={selectedEdge} nameOf={nameOf} onSelectModule={selectModule} onSelectEdge={selectEdge} onOpenFile={onOpenFile} onExplain={onExplain} />
+        <ModuleList hiddenTests={!showTests} snapshotId={snapshotId} data={data} modules={g.modules} selected={selectedModule?.slug ?? null} selectedEdge={selectedEdge} nameOf={nameOf} onSelectModule={selectModule} onSelectEdge={selectEdge} onOpenFile={onOpenFile} onExplain={onExplain} />
       )}
     </section>
   );
@@ -239,10 +239,13 @@ function ModuleDetails({
   onOpenFile,
   onExplain,
   inline,
+  hiddenTests,
 }: {
   snapshotId: string;
   data: ArchitectureResponse;
   module: ArchitectureModule;
+  /** Tests are hidden in the diagram: the test module in these lists gets a "hidden in the diagram" badge. */
+  hiddenTests: boolean;
   nameOf: (s: string) => string;
   onSelectEdge: (from: string, to: string) => void;
   onOpenFile: (path: string, line?: number, end?: number) => void;
@@ -253,12 +256,18 @@ function ModuleDetails({
   const locale = useLocale() as "tr" | "en";
   const c = connections(data, m.slug);
   const [open, setOpen] = useState<string | null>(null);
+  const isHiddenTests = (slug: string) => hiddenTests && data.modules.find((x) => x.slug === slug)?.kind === "tests";
   const edgeRow = (e: ModuleEdge, other: string) => (
     <li key={edgeKey(e.from, e.to)} className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="text-left text-accent hover:underline" onClick={() => (inline ? setOpen(open === edgeKey(e.from, e.to) ? null : edgeKey(e.from, e.to)) : onSelectEdge(e.from, e.to))} aria-expanded={inline ? open === edgeKey(e.from, e.to) : undefined} data-testid="module-edge">
           {nameOf(other)}
         </button>
+        {isHiddenTests(other) && (
+          <span className="rounded border border-border px-1.5 text-xs text-muted" data-testid="hidden-in-diagram">
+            {t("hiddenInDiagram")}
+          </span>
+        )}
         <span className="text-xs text-muted">
           {t("importsCount", { count: e.count })}
           {e.typeOnly > 0 && ` · ${t("typeOnlyCount", { count: e.typeOnly })}`}
@@ -381,6 +390,7 @@ function EdgeLines({ snapshotId, edge, onOpenFile }: { snapshotId: string; edge:
 
 /** Keyboard and screen-reader view with the same information as the diagram (Stage 4 step 13). */
 function ModuleList({
+  hiddenTests,
   snapshotId,
   data,
   modules,
@@ -392,6 +402,7 @@ function ModuleList({
   onOpenFile,
   onExplain,
 }: {
+  hiddenTests: boolean;
   snapshotId: string;
   data: ArchitectureResponse;
   modules: ArchitectureModule[];
@@ -430,7 +441,7 @@ function ModuleList({
               </h2>
               {open && (
                 <div id={`module-${m.slug}`} className="border-t border-border px-3 py-2">
-                  <ModuleDetails snapshotId={snapshotId} data={data} module={m} nameOf={nameOf} onSelectEdge={onSelectEdge} onOpenFile={onOpenFile} onExplain={onExplain} inline />
+                  <ModuleDetails snapshotId={snapshotId} data={data} module={m} nameOf={nameOf} onSelectEdge={onSelectEdge} onOpenFile={onOpenFile} onExplain={onExplain} inline hiddenTests={hiddenTests} />
                 </div>
               )}
             </li>

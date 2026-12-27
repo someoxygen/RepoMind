@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ArchitectureResponse } from "@/contracts/architecture";
-import { MAX_DEFAULT_EDGES, NODE_HEIGHT, NODE_WIDTH, connections, defaultThreshold, edgeKey, layoutGraph, parseEdgeKey, visibleGraph } from "@/app/[locale]/snapshots/[id]/architecture-view";
+import { LABEL_HEIGHT, LABEL_WIDTH, MAX_DEFAULT_EDGES, NODE_HEIGHT, NODE_WIDTH, connections, defaultThreshold, edgeKey, layoutGraph, parseEdgeKey, routePath, visibleGraph } from "@/app/[locale]/snapshots/[id]/architecture-view";
 
 const mod = (slug: string, kind: "code" | "tests" | "other" = "code") => ({ slug, name: { tr: slug, en: slug }, description: null, kind, origin: "folder" as const, pathPatterns: [`${slug}/**`], files: [`${slug}/a.ts`] });
 const edge = (from: string, to: string, count: number) => ({ from, to, count, runtime: count, typeOnly: 0, inCycle: false, mutual: false });
@@ -38,7 +38,7 @@ describe("visibleGraph", () => {
 
 describe("layoutGraph", () => {
   it("places connected modules without overlap and loose modules below them", () => {
-    const pos = layoutGraph([{ slug: "a" }, { slug: "b" }, { slug: "c" }, { slug: "lonely" }], [edge("a", "b", 3), edge("b", "c", 1)]);
+    const pos = layoutGraph([{ slug: "a" }, { slug: "b" }, { slug: "c" }, { slug: "lonely" }], [edge("a", "b", 3), edge("b", "c", 1)]).nodes;
     const boxes = [...pos.entries()];
     for (const [i, [, p]] of boxes.entries())
       for (const [, q] of boxes.slice(i + 1)) expect(Math.abs(p.x - q.x) >= NODE_WIDTH || Math.abs(p.y - q.y) >= NODE_HEIGHT).toBe(true);
@@ -47,6 +47,26 @@ describe("layoutGraph", () => {
     // Left to right: a before b before c.
     expect(pos.get("a")!.x).toBeLessThan(pos.get("b")!.x);
     expect(pos.get("b")!.x).toBeLessThan(pos.get("c")!.x);
+  });
+
+  it("edge labels never overlap a module, also in a dense graph with mutual edges", () => {
+    // 15 modules, 45 edges: a chain, skips, back edges (cycles) and mutual pairs.
+    const mods = Array.from({ length: 15 }, (_, i) => ({ slug: `m${i}` }));
+    const es: ReturnType<typeof edge>[] = [];
+    for (let i = 0; i < 15; i++) for (const d of [1, 3, 7]) if (es.length < 45) es.push(edge(`m${i}`, `m${(i + d) % 15}`, 1 + ((i * d) % 40)));
+    const { nodes, edges: routes } = layoutGraph(mods, es);
+    expect(routes.size).toBe(es.length);
+    const overlaps = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    for (const [key, r] of routes) {
+      const label = { x: r.label.x - LABEL_WIDTH / 2, y: r.label.y - LABEL_HEIGHT / 2, w: LABEL_WIDTH, h: LABEL_HEIGHT };
+      for (const [slug, p] of nodes) expect(overlaps(label, { x: p.x, y: p.y, w: NODE_WIDTH, h: NODE_HEIGHT }), `${key} label on ${slug}`).toBe(false);
+      expect(r.points.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("draws a smooth path through the route points", () => {
+    expect(routePath([{ x: 0, y: 0 }, { x: 10, y: 0 }])).toBe("M0,0 L10,0");
+    expect(routePath([{ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 20, y: 0 }])).toBe("M0,0 Q10,10 15,5 L20,0");
   });
 });
 

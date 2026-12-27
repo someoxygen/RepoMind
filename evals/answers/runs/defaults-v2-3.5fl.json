@@ -1,0 +1,866 @@
+{
+  "createdAt": "2026-12-27T22:13:59.286Z",
+  "prompt": "answer.v2",
+  "context": "current",
+  "questions": "evals/answers/questions-defaults.json",
+  "pinnedModel": "gemini-3.5-flash-lite",
+  "injection": false,
+  "results": [
+    {
+      "id": "axios-validatestatus-en",
+      "lang": "en",
+      "repo": "axios/axios",
+      "answerable": true,
+      "question": "If I don't configure anything, does an axios request reject for a 404 response? Where is that decided?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Yes, an unconfigured axios request rejects for a 404 response because axios resolves only 2xx status codes by default [[c8]]. This behavior is determined by the `validateStatus` configuration option, which defaults to considering only status codes in the 2xx range as successful [[c8]].",
+      "citations": [
+        {
+          "id": "c8",
+          "path": "docs/pages/advanced/response-schema.md",
+          "startLine": 51,
+          "endLine": 102,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/docs/pages/advanced/response-schema.md#L51-L102",
+          "kind": "docs",
+          "valid": true,
+          "code": "\nIn practice you will usually destructure just the parts you need:\n\n```js\nconst { data, status, headers } = await axios.get(\"/api/users/1\");\n\nconsole.log(status);          // 200\nconsole.log(headers[\"content-type\"]); // \"application/json; charset=utf-8\"\nconsole.log(data);            // { id: 1, name: \"Jay\", email: \"jay@example.com\" }\n```\n\n## Response duration\n\n`response.duration` is the elapsed adapter time in milliseconds:\n\n```js\nconst response = await axios.get('/users');\n\nconsole.log(response.duration); // e.g. 128\n```\n\nTiming starts immediately before axios invokes the adapter, after request interceptors and `transformRequest` have run. It stops when the adapter settles, before `transformResponse` and response interceptors run. It therefore includes adapter work such as connection queuing and following redirects.\n\n- For buffered responses, the value includes receiving the response body.\n- For streamed responses (`responseType: \"stream\"` in the HTTP and fetch adapters), it measures only the time until the stream is available. Consuming the stream later, or the stream failing, does not update the value.\n- It is not a DNS, TCP, TLS, or time-to-first-byte breakdown, and it is not server processing time.\n- The value is measured with the monotonic `performance.now()` and rounded to whole milliseconds, so system clock adjustments do not affect it. This also keeps axios usable while Next.js prerenders with Cache Components, which rejects reading `Date.now()`.\n- Runtimes without `performance.now()` fall back to `Date.now()`. There, backward clock adjustments are clamped to `0`, but forward adjustments can inflate the value.\n\naxios sets `duration` on every response produced by an adapter, overwriting any `duration` property a custom adapter already set. The property is optional in the TypeScript declarations so custom adapters and manually constructed responses do not need to provide it. Errors that have no response, such as network errors, timeouts, and cancellations, have no duration; see [Error handling](/pages/advanced/error-handling#response-duration-on-errors).\n\n## Checking the status code\n\naxios resolves the promise for any 2xx response and rejects for anything outside that range by default. You can customise this with the `validateStatus` config option:\n\n```js\nconst response = await axios.get(\"/api/resource\", {\n  validateStatus: (status) => status < 500, // resolve for anything below 500\n});\n```\n\n## Accessing response headers\n\nAll response header names are lower-cased, regardless of how the server sent them:\n\n```js\nconst response = await axios.get(\"/api/resource\");\n\n// These are equivalent\nconst contentType = response.headers[\"content-type\"];\nconst contentType2 = response.headers.get(\"content-type\");\n```"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": false,
+      "expectedInContext": false,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 468,
+      "firstTextMs": 638,
+      "totalMs": 1363,
+      "usage": {
+        "inputTokens": 9187,
+        "outputTokens": 62,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 1,
+        "embeddingNeurons": 1
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "lib/core/Axios.js",
+          "lines": "67-126"
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/Axios.js",
+          "lines": "128-187"
+        },
+        {
+          "id": "c3",
+          "path": "lib/core/Axios.js",
+          "lines": "278-319"
+        },
+        {
+          "id": "c4",
+          "path": "docs/pages/advanced/request-config.md",
+          "lines": "301-360"
+        },
+        {
+          "id": "c5",
+          "path": "lib/adapters/http.js",
+          "lines": "176-242"
+        },
+        {
+          "id": "c6",
+          "path": "lib/adapters/http.js",
+          "lines": "331-333"
+        },
+        {
+          "id": "c7",
+          "path": "lib/adapters/http.js",
+          "lines": "1599-1658"
+        },
+        {
+          "id": "c8",
+          "path": "docs/pages/advanced/response-schema.md",
+          "lines": "51-102"
+        },
+        {
+          "id": "c9",
+          "path": "tests/unit/core/AxiosError.test.js",
+          "lines": "1301-1360"
+        },
+        {
+          "id": "c10",
+          "path": "tests/unit/core/Axios.test.js",
+          "lines": "151-210"
+        },
+        {
+          "id": "c11",
+          "path": "tests/browser/requests.browser.test.js",
+          "lines": "577-636"
+        },
+        {
+          "id": "c12",
+          "path": "tests/unit/core/dispatchRequest.test.js",
+          "lines": "86-145"
+        },
+        {
+          "id": "c13",
+          "path": "lib/core/AxiosHeaders.js",
+          "lines": "216-270"
+        },
+        {
+          "id": "c14",
+          "path": "lib/axios.js",
+          "lines": "46-89"
+        },
+        {
+          "id": "c15",
+          "path": "lib/adapters/adapters.js",
+          "lines": "55-115"
+        },
+        {
+          "id": "c16",
+          "path": "lib/core/AxiosError.js",
+          "lines": "710-726"
+        }
+      ],
+      "settingNames": [],
+      "dropped": [],
+      "expectedCited": false
+    },
+    {
+      "id": "axios-invalid-json-tr",
+      "lang": "tr",
+      "repo": "axios/axios",
+      "answerable": true,
+      "question": "axios'ta sunucu geçersiz bir JSON gövdesi döndürürse ve responseType ayarlamadıysam varsayılan olarak hata alır mıyım?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Axios'ta sunucu geçersiz bir JSON gövdesi döndürürse ve `responseType` ayarlamadıysanız, varsayılan olarak hata almazsınız; ham metin döndürülür [[c4]][[c8]][[c10]].\n\n1. Sunucudan yanıt geldiğinde, `lib/defaults/index.js` içindeki `transformResponse` fonksiyonu çalışır [[c4]].\n2. Fonksiyon, `utils.isResponse(data) || utils.isReadableStream(data)` kontrolü ile verinin akış veya yanıt nesnesi olup olmadığını inceler [[c4]].\n3. `responseType` belirtilmediği ve `forcedJSONParsing` varsayılan olarak açık olduğu durumlarda, `transformResponse` gelen string veriyi `JSON.parse` ile ayrıştırmayı dener [[c4]][[c8]].\n4. Ayrıştırma sırasında bir `SyntaxError` oluşursa, `silentJSONParsing` varsayılan olarak `true` olduğundan Axios bu hatayı sessizce yok sayar ve ham string veriyi döndürür [[c4]][[c8]].\n5. `responseType` açıkça `'json'` olarak ayarlanmadığı sürece geçersiz JSON hatası fırlatılmaz [[c8]].",
+      "citations": [
+        {
+          "id": "c4",
+          "path": "lib/defaults/index.js",
+          "startLine": 89,
+          "endLine": 148,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/defaults/index.js#L89-L148",
+          "kind": "source",
+          "valid": true,
+          "code": "        ) {\n          const env = own(this, 'env');\n          const _FormData = env && env.FormData;\n\n          return toFormData(\n            isFileList ? { 'files[]': data } : data,\n            _FormData && new _FormData(),\n            formSerializer\n          );\n        }\n      }\n\n      if (isObjectPayload || hasJSONContentType) {\n        headers.setContentType('application/json', false);\n        return stringifySafely(data);\n      }\n\n      return data;\n    },\n  ],\n\n  transformResponse: [\n    function transformResponse(data) {\n      const transitional = own(this, 'transitional') || defaults.transitional;\n      const forcedJSONParsing = transitional && transitional.forcedJSONParsing;\n      const responseType = own(this, 'responseType');\n      const JSONRequested = responseType === 'json';\n\n      if (utils.isResponse(data) || utils.isReadableStream(data)) {\n        return data;\n      }\n\n      if (\n        data &&\n        utils.isString(data) &&\n        ((forcedJSONParsing && !responseType) || JSONRequested)\n      ) {\n        const silentJSONParsing = transitional && transitional.silentJSONParsing;\n        const strictJSONParsing = !silentJSONParsing && JSONRequested;\n\n        try {\n          return JSON.parse(data, own(this, 'parseReviver'));\n        } catch (e) {\n          if (strictJSONParsing) {\n            if (e.name === 'SyntaxError') {\n              throw AxiosError.from(e, AxiosError.ERR_BAD_RESPONSE, this, null, own(this, 'response'));\n            }\n            throw e;\n          }\n        }\n      }\n\n      return data;\n    },\n  ],\n\n  /**\n   * A timeout in milliseconds to abort a request. If set to 0 (default) a\n   * timeout is not created.\n   */"
+        },
+        {
+          "id": "c8",
+          "path": "docs/pages/advanced/request-config.md",
+          "startLine": 451,
+          "endLine": 510,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/docs/pages/advanced/request-config.md#L451-L510",
+          "kind": "docs",
+          "valid": true,
+          "code": "The `decompress` property indicates whether or not to automatically decompress the response data. The default value is `true`. The Node.js HTTP adapter supports gzip, deflate, brotli, and zstd when the current Node.js runtime provides the corresponding zlib decompressor.\n\n### `insecureHTTPParser`\n\nIndicates where to use an insecure HTTP parser that accepts invalid HTTP headers. This may allow interoperability with non-conformant HTTP implementations. Using the insecure parser should be avoided.\n\nPlease note that the `insecureHTTPParser` option is only available in Node.js 12.10.0 and later. Please read the [Node.js documentation](https://nodejs.org/en/blog/vulnerability/february-2020-security-releases/#strict-http-header-parsing-none) for more information. See the full set of options [here](https://nodejs.org/dist/latest-v12.x/docs/api/http.html#http_http_request_url_options_callback)\n\n### `transitional`\n\nThe `transitional` property allows you to enable or disable certain transitional features. The following options are available:\n\n- `silentJSONParsing`: If set to `true` _(default)_, axios silently ignores JSON parsing errors and sets `response.data` to `null` when parsing fails. Set to `false` to throw `SyntaxError` instead.\n\n  ::: tip Important\n  This option only takes effect when `responseType` is **explicitly** set to `'json'`. When `responseType` is omitted, axios uses `forcedJSONParsing` to attempt JSON parsing and silently returns the raw string on failure regardless of this setting. To make invalid JSON throw, set both:\n\n  ```js\n  { responseType: 'json', transitional: { silentJSONParsing: false } }\n  ```\n\n  :::\n\n- `forcedJSONParsing`: Forces axios to parse the response string as JSON even if `responseType` is not `'json'`.\n- `clarifyTimeoutError`: Set to `true` to use `ETIMEDOUT` for timeouts in the `http` and `xhr` adapters. They use `ECONNABORTED` by default. The `fetch` adapter uses `ETIMEDOUT` regardless of this setting.\n- `validateStatusUndefinedResolves`: If set to `true` _(default)_, explicit `validateStatus: undefined` resolves every response status for backward compatibility. Set to `false` to treat explicit `undefined` as if `validateStatus` was omitted, so axios uses the configured/default validator. Use `validateStatus: null` or a validator that returns `true` when you intentionally want all statuses to resolve.\n- `advertiseZstdAcceptEncoding`: When set to `true`, axios adds `zstd` to the default `Accept-Encoding` request header when the current Node.js runtime supports zstd decompression. zstd responses are still decompressed automatically when supported and `decompress` is `true`.\n- `legacyInterceptorReqResOrdering`: When set to true we will use the legacy interceptor request/response ordering.\n- `encodeBasicAuthUsername`: When set to `true`, the XHR and fetch adapters encode the `auth.username` as UTF-8 when building the Basic `Authorization` header. Defaults to `false` for compatibility. See [Authentication](/pages/advanced/authentication#utf-8-usernames).\n\n### `env`\n\nThe `env` property allows you to set some configuration options. For example the FormData class which is used to automatically serialize the payload into a FormData object.\n\n- FormData: window?.FormData || global?.FormData\n\n### `formSerializer`\n\nThe `formSerializer` option allows you to configure how plain objects are serialized to `multipart/form-data` when used as request `data`. Available options:\n\n- `visitor` — custom visitor function called recursively for each value\n- `dots` — use dot notation instead of bracket notation\n- `metaTokens` — preserve special key endings such as `{}`\n- `indexes` — control bracket format for array keys (`null` / `false` / `true`)\n- `maxDepth` _(default: `100`)_ — maximum nesting depth before throwing `AxiosError` with code `ERR_FORM_DATA_DEPTH_EXCEEDED`. Set to `Infinity` to disable.\n- `Blob` — Blob constructor used when converting ArrayBuffer-like values for spec-compliant `FormData`.\n\nSee the [multipart/form-data](/pages/advanced/multipart-form-data-format) page for full details, and the full request config example at the end of this page.\n\n### `maxRate` <Badge type=\"warning\" text=\"Node.js only\" />\n\nThe `maxRate` property defines the maximum **bandwidth** (in bytes per second) for upload and/or download. It accepts either a single number (applied to both directions) or a two-element array `[uploadRate, downloadRate]` where each element is a byte-per-second limit. For example, `100 * 1024` means 100 KB/s. See [Rate limiting](/pages/advanced/rate-limiting) for examples.\n\n## Full request config example\n\n```js\n{\n  url: \"/posts\",\n  method: \"get\",\n  baseURL: \"https://jsonplaceholder.typicode.com\","
+        },
+        {
+          "id": "c10",
+          "path": "tests/browser/transform.browser.test.js",
+          "startLine": 128,
+          "endLine": 187,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/tests/browser/transform.browser.test.js#L128-L187",
+          "kind": "test",
+          "valid": true,
+          "code": "\n    expect(thrown).toBeTruthy();\n    expect(thrown.name).toContain('SyntaxError');\n    expect(thrown.code).toBe(AxiosError.ERR_BAD_RESPONSE);\n  });\n\n  it('should send data as JSON if request content-type is application/json', async () => {\n    const responsePromise = axios.post('/foo', 123, {\n      headers: { 'Content-Type': 'application/json' },\n    });\n    const request = getLastRequest();\n\n    request.respondWith({\n      status: 200,\n      responseText: '',\n    });\n\n    const response = await responsePromise;\n\n    expect(response).toBeTruthy();\n    expect(request.requestHeaders['Content-Type']).toBe('application/json');\n    expect(JSON.parse(request.params)).toBe(123);\n  });\n\n  it('should not assume JSON if responseType is not `json`', async () => {\n    const responsePromise = axios.get('/foo', {\n      responseType: 'text',\n      transitional: {\n        forcedJSONParsing: false,\n      },\n    });\n    const request = getLastRequest();\n    const rawData = '{\"x\":1}';\n\n    request.respondWith({\n      status: 200,\n      responseText: rawData,\n    });\n\n    const response = await responsePromise;\n\n    expect(response).toBeTruthy();\n    expect(response.data).toBe(rawData);\n  });\n\n  it('should override default transform', async () => {\n    const responsePromise = axios.post(\n      '/foo',\n      { foo: 'bar' },\n      {\n        transformRequest(data) {\n          return data;\n        },\n      }\n    );\n    const request = getLastRequest();\n\n    expect(typeof request.params).toBe('object');\n\n    request.respondWith();"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": true,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 201,
+      "firstTextMs": 643,
+      "totalMs": 1629,
+      "usage": {
+        "inputTokens": 9328,
+        "outputTokens": 271,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 1,
+        "embeddingNeurons": 1
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "lib/core/AxiosError.js",
+          "lines": "226-238"
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/AxiosError.js",
+          "lines": "312-452"
+        },
+        {
+          "id": "c3",
+          "path": "lib/core/AxiosError.js",
+          "lines": "454-498"
+        },
+        {
+          "id": "c4",
+          "path": "lib/defaults/index.js",
+          "lines": "89-148"
+        },
+        {
+          "id": "c5",
+          "path": "tests/unit/core/AxiosError.test.js",
+          "lines": "1851-1910"
+        },
+        {
+          "id": "c6",
+          "path": "tests/unit/transformResponse.test.js",
+          "lines": "1-60"
+        },
+        {
+          "id": "c7",
+          "path": "README.md",
+          "lines": "901-960"
+        },
+        {
+          "id": "c8",
+          "path": "docs/pages/advanced/request-config.md",
+          "lines": "451-510"
+        },
+        {
+          "id": "c9",
+          "path": "lib/adapters/http.js",
+          "lines": "999-1058"
+        },
+        {
+          "id": "c10",
+          "path": "tests/browser/transform.browser.test.js",
+          "lines": "128-187"
+        },
+        {
+          "id": "c11",
+          "path": "lib/adapters/xhr.js",
+          "lines": "251-310"
+        },
+        {
+          "id": "c12",
+          "path": "lib/adapters/fetch.js",
+          "lines": "294-353"
+        },
+        {
+          "id": "c13",
+          "path": "lib/axios.js",
+          "lines": "46-89"
+        },
+        {
+          "id": "c14",
+          "path": "lib/adapters/adapters.js",
+          "lines": "1-36"
+        }
+      ],
+      "settingNames": [],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "hono-strict-en",
+      "lang": "en",
+      "repo": "honojs/hono",
+      "answerable": true,
+      "question": "By default, does Hono treat /hello and /hello/ as the same route?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "By default, Hono uses the `SmartRouter`, which delegates routing behavior to its underlying routers (such as `RegExpRouter` and `TrieRouter`), where trailing slashes generally make `/hello` and `/hello/` distinct routes [[c4]][[c5]]. \n\nHowever, in routers like `PatternRouter` (used in presets such as tiny), trailing slashes are handled by appending a suffix matcher based on the route path definition [[c10]][[c20]].\n\n1. When adding a route, `PatternRouter.add` checks if the path ends with a slash or wildcard to determine the matching suffix expression [[c10]].\n2. A path ending with `/` gets configured with a trailing slash requirement in its regular expression pattern (`/$/`), meaning `/hello` and `/hello/` are treated differently [[c10]].",
+      "citations": [
+        {
+          "id": "c4",
+          "path": "src/hono.ts",
+          "startLine": 1,
+          "endLine": 6,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/hono.ts#L1-L6",
+          "kind": "source",
+          "valid": true,
+          "code": "import { HonoBase } from './hono-base'\nimport type { HonoOptions } from './hono-base'\nimport { RegExpRouter } from './router/reg-exp-router'\nimport { SmartRouter } from './router/smart-router'\nimport { TrieRouter } from './router/trie-router'\nimport type { BlankEnv, BlankSchema, Env, Schema } from './types'"
+        },
+        {
+          "id": "c5",
+          "path": "src/hono.ts",
+          "startLine": 8,
+          "endLine": 34,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/hono.ts#L8-L34",
+          "kind": "source",
+          "valid": true,
+          "code": "/**\n * The Hono class extends the functionality of the HonoBase class.\n * It sets up routing and allows for custom options to be passed.\n *\n * @template E - The environment type.\n * @template S - The schema type.\n * @template BasePath - The base path type.\n */\nexport class Hono<\n  E extends Env = BlankEnv,\n  S extends Schema = BlankSchema,\n  BasePath extends string = '/',\n> extends HonoBase<E, S, BasePath> {\n  /**\n   * Creates an instance of the Hono class.\n   *\n   * @param options - Optional configuration options for the Hono instance.\n   */\n  constructor(options: HonoOptions<E> = {}) {\n    super(options)\n    this.router =\n      options.router ??\n      new SmartRouter({\n        routers: [new RegExpRouter(), new TrieRouter()],\n      })\n  }\n}"
+        },
+        {
+          "id": "c10",
+          "path": "src/router/pattern-router/router.ts",
+          "startLine": 9,
+          "endLine": 78,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/router/pattern-router/router.ts#L9-L78",
+          "kind": "source",
+          "valid": true,
+          "code": "export class PatternRouter<T> implements Router<T> {\n  name: string = 'PatternRouter'\n  #routes: Route<T>[] = []\n\n  add(method: string, path: string, handler: T) {\n    if (hasProtoParam(path)) {\n      throw new UnsupportedPathError(path)\n    }\n    const routePath = path\n    const suffix = path.endsWith('/*')\n      ? '(?:$|/)'\n      : path.endsWith('*')\n        ? ''\n        : path.endsWith('/')\n          ? '/$'\n          : '$'\n    path = path.replace(/\\*$/, '')\n    if (path.at(-1) === '?') {\n      const parent = path.slice(0, -1).replace(/\\/[^/]+$/, '') || '/'\n      if (parent.endsWith('*')) {\n        // the shorter route would turn the wildcard into a trailing one\n        throw new UnsupportedPathError(path)\n      }\n      path = path.slice(0, -1)\n      this.add(method, parent, handler)\n    }\n\n    const parts = (\n      path.match(/\\/?(:\\w+(?:{(?:(?:{[\\d,]+})|[^}])+})?)|\\/?[^\\/\\?]+|\\/(?=\\/)/g) || []\n    ).map((part) => {\n      const match = part.match(/^\\/:([^{]+)(?:{(.*)})?/)\n      if (\n        match?.[2] &&\n        (match[2].startsWith('^') || /^(?:\\\\.|[^\\\\])*?(?:\\\\[1-9k]|\\(\\?<[^=!])/.test(match[2]))\n      ) {\n        throw new UnsupportedPathError(routePath)\n      }\n      return match\n        ? `/(?<${match[1]}>${match[2] || '[^/]+'})`\n        : part === '/*'\n          ? '/[^/]+'\n          : part.endsWith('*')\n            ? part.slice(0, -1).replace(/[.\\\\+*[^\\]$()]/g, '\\\\$&') + '[^/]*'\n            : part.replace(/[.\\\\+*[^\\]$()]/g, '\\\\$&')\n    })\n\n    try {\n      this.#routes.push([new RegExp(`^${parts.join('')}${suffix}`), method, handler])\n    } catch {\n      throw new UnsupportedPathError(routePath)\n    }\n  }\n\n  match(method: string, path: string): Result<T> {\n    const handlers: [T, Params][] = []\n\n    for (let i = 0, len = this.#routes.length; i < len; i++) {\n      const [pattern, routeMethod, handler] = this.#routes[i]\n\n      if (routeMethod === method || routeMethod === METHOD_NAME_ALL) {\n        const match = pattern.exec(path)\n        if (match) {\n          handlers.push([handler, match.groups || emptyParams])\n        }\n      }\n    }\n\n    return [handlers]\n  }\n}"
+        },
+        {
+          "id": "c20",
+          "path": "src/preset/tiny.ts",
+          "startLine": 11,
+          "endLine": 20,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/preset/tiny.ts#L11-L20",
+          "kind": "source",
+          "valid": true,
+          "code": "export class Hono<\n  E extends Env = BlankEnv,\n  S extends Schema = BlankSchema,\n  BasePath extends string = '/',\n> extends HonoBase<E, S, BasePath> {\n  constructor(options: HonoOptions<E> = {}) {\n    super(options)\n    this.router = new PatternRouter()\n  }\n}"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": true,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 282,
+      "firstTextMs": 568,
+      "totalMs": 1389,
+      "usage": {
+        "inputTokens": 9080,
+        "outputTokens": 177,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 1,
+        "embeddingNeurons": 1
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "src/hono-base.ts",
+          "lines": "104-132"
+        },
+        {
+          "id": "c2",
+          "path": "src/hono-base.ts",
+          "lines": "184-193"
+        },
+        {
+          "id": "c3",
+          "path": "src/hono-base.ts",
+          "lines": "199-250"
+        },
+        {
+          "id": "c4",
+          "path": "src/hono.ts",
+          "lines": "1-6"
+        },
+        {
+          "id": "c5",
+          "path": "src/hono.ts",
+          "lines": "8-34"
+        },
+        {
+          "id": "c6",
+          "path": "src/middleware/method-not-allowed/index.ts",
+          "lines": "1-11"
+        },
+        {
+          "id": "c7",
+          "path": "src/middleware/method-not-allowed/index.ts",
+          "lines": "18-22"
+        },
+        {
+          "id": "c8",
+          "path": "src/middleware/method-not-allowed/index.ts",
+          "lines": "24-141"
+        },
+        {
+          "id": "c9",
+          "path": "src/router/pattern-router/router.ts",
+          "lines": "5-5"
+        },
+        {
+          "id": "c10",
+          "path": "src/router/pattern-router/router.ts",
+          "lines": "9-78"
+        },
+        {
+          "id": "c11",
+          "path": "src/hono.test.ts",
+          "lines": "3101-3160"
+        },
+        {
+          "id": "c12",
+          "path": "src/hono.test.ts",
+          "lines": "3151-3210"
+        },
+        {
+          "id": "c13",
+          "path": "src/hono.test.ts",
+          "lines": "3351-3410"
+        },
+        {
+          "id": "c14",
+          "path": "src/preset/quick.ts",
+          "lines": "13-24"
+        },
+        {
+          "id": "c15",
+          "path": "src/helper/ssg/ssg.ts",
+          "lines": "1-30"
+        },
+        {
+          "id": "c16",
+          "path": "src/helper/ssg/ssg.ts",
+          "lines": "206-218"
+        },
+        {
+          "id": "c17",
+          "path": "src/helper/route/index.test.ts",
+          "lines": "1-60"
+        },
+        {
+          "id": "c18",
+          "path": "src/types.ts",
+          "lines": "750-809"
+        },
+        {
+          "id": "c19",
+          "path": "src/router.ts",
+          "lines": "24-52"
+        },
+        {
+          "id": "c20",
+          "path": "src/preset/tiny.ts",
+          "lines": "11-20"
+        },
+        {
+          "id": "c21",
+          "path": "src/context.ts",
+          "lines": "1-17"
+        }
+      ],
+      "settingNames": [],
+      "dropped": [],
+      "expectedCited": false
+    },
+    {
+      "id": "hono-default-router-tr",
+      "lang": "tr",
+      "repo": "honojs/hono",
+      "answerable": true,
+      "question": "Hono'yu `new Hono()` ile oluşturduğumda varsayılan olarak hangi router kullanılıyor?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Hono'yu `new Hono()` ile oluşturduğumda varsayılan olarak `SmartRouter` kullanılır ve bu router `RegExpRouter` ile `TrieRouter` bileşenlerini içerir [[c4]][[c5]].\n\n1. `Hono` sınıfının `constructor` metodu çağrılır ve argüman olarak opsiyon verilmezse boş bir nesne (`{}`) kullanılır [[c5]].\n2. `super(options)` çağrısı yapılarak `HonoBase` başlatılır [[c5]].\n3. `this.router` özelliği için `options.router` kontrol edilir; eğer sağlanmamışsa `new SmartRouter({ routers: [new RegExpRouter(), new TrieRouter()] })` ile yeni bir `SmartRouter` atanır [[c5]].",
+      "citations": [
+        {
+          "id": "c4",
+          "path": "src/hono.ts",
+          "startLine": 1,
+          "endLine": 6,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/hono.ts#L1-L6",
+          "kind": "source",
+          "valid": true,
+          "code": "import { HonoBase } from './hono-base'\nimport type { HonoOptions } from './hono-base'\nimport { RegExpRouter } from './router/reg-exp-router'\nimport { SmartRouter } from './router/smart-router'\nimport { TrieRouter } from './router/trie-router'\nimport type { BlankEnv, BlankSchema, Env, Schema } from './types'"
+        },
+        {
+          "id": "c5",
+          "path": "src/hono.ts",
+          "startLine": 8,
+          "endLine": 34,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/hono.ts#L8-L34",
+          "kind": "source",
+          "valid": true,
+          "code": "/**\n * The Hono class extends the functionality of the HonoBase class.\n * It sets up routing and allows for custom options to be passed.\n *\n * @template E - The environment type.\n * @template S - The schema type.\n * @template BasePath - The base path type.\n */\nexport class Hono<\n  E extends Env = BlankEnv,\n  S extends Schema = BlankSchema,\n  BasePath extends string = '/',\n> extends HonoBase<E, S, BasePath> {\n  /**\n   * Creates an instance of the Hono class.\n   *\n   * @param options - Optional configuration options for the Hono instance.\n   */\n  constructor(options: HonoOptions<E> = {}) {\n    super(options)\n    this.router =\n      options.router ??\n      new SmartRouter({\n        routers: [new RegExpRouter(), new TrieRouter()],\n      })\n  }\n}"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": true,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 205,
+      "firstTextMs": 565,
+      "totalMs": 1253,
+      "usage": {
+        "inputTokens": 4721,
+        "outputTokens": 165,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 1,
+        "embeddingNeurons": 1
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "src/hono-base.ts",
+          "lines": "104-132"
+        },
+        {
+          "id": "c2",
+          "path": "src/hono-base.ts",
+          "lines": "184-193"
+        },
+        {
+          "id": "c3",
+          "path": "src/hono-base.ts",
+          "lines": "199-250"
+        },
+        {
+          "id": "c4",
+          "path": "src/hono.ts",
+          "lines": "1-6"
+        },
+        {
+          "id": "c5",
+          "path": "src/hono.ts",
+          "lines": "8-34"
+        },
+        {
+          "id": "c6",
+          "path": "src/preset/quick.ts",
+          "lines": "1-11"
+        },
+        {
+          "id": "c7",
+          "path": "src/preset/quick.ts",
+          "lines": "13-24"
+        },
+        {
+          "id": "c8",
+          "path": "src/preset/tiny.ts",
+          "lines": "11-20"
+        },
+        {
+          "id": "c9",
+          "path": "src/router.ts",
+          "lines": "24-52"
+        },
+        {
+          "id": "c10",
+          "path": "src/router/pattern-router/index.ts",
+          "lines": "1-6"
+        },
+        {
+          "id": "c11",
+          "path": "src/helper/ssg/ssg.ts",
+          "lines": "1-30"
+        },
+        {
+          "id": "c12",
+          "path": "src/middleware/mount/index.ts",
+          "lines": "36-108"
+        },
+        {
+          "id": "c13",
+          "path": "src/types.ts",
+          "lines": "57-62"
+        },
+        {
+          "id": "c14",
+          "path": "src/compose.ts",
+          "lines": "7-80"
+        },
+        {
+          "id": "c15",
+          "path": "src/client/types.ts",
+          "lines": "1-6"
+        },
+        {
+          "id": "c16",
+          "path": "src/context.ts",
+          "lines": "416-422"
+        }
+      ],
+      "settingNames": [],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "scrapy-robotstxt-tr",
+      "lang": "tr",
+      "repo": "scrapy/scrapy",
+      "answerable": true,
+      "question": "Scrapy varsayılan olarak robots.txt kurallarına uyuyor mu?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Scrapy, `scrapy startproject` komutuyla oluşturulan `settings.py` dosyalarında `ROBOTSTXT_OBEY` ayarı varsayılan olarak etkinleştirilmiş şekilde gelse de, genel varsayılan ayarlarında bu kural `False` olarak tanımlanmıştır [[c11]][[c13]].\n\n1. Scrapy'nin `scrapy/settings/default_settings.py` dosyasındaki `ROBOTSTXT_OBEY` varsayılan ayarı `False` değerine sahiptir [[c11]].\n2. Ancak, `scrapy startproject` komutu ile oluşturulan projelerin `settings.py` dosyalarında bu seçenek `True` olarak ayarlanır [[c13]].",
+      "citations": [
+        {
+          "id": "c11",
+          "path": "scrapy/settings/default_settings.py",
+          "startLine": 601,
+          "endLine": 660,
+          "url": "https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/settings/default_settings.py#L601-L660",
+          "kind": "source",
+          "valid": true,
+          "code": "    \"twisted.internet.error.ConnectionDone\",\n    \"twisted.internet.error.ConnectError\",\n    \"twisted.internet.error.ConnectionLost\",\n    OSError,\n    \"scrapy.core.downloader.handlers.http11.TunnelError\",\n]\nRETRY_GIVE_UP_LOG_LEVEL = \"ERROR\"\nRETRY_HTTP_CODES = [408, 429, 500, 502, 503, 504, 522, 524]\nRETRY_PRIORITY_ADJUST = -1\nRETRY_TIMES = 2  # initial response + 2 retries = 3 requests\n\nROBOTSTXT_OBEY = False\nROBOTSTXT_PARSER = \"scrapy.robotstxt.ProtegoRobotParser\"\nROBOTSTXT_USER_AGENT = None\n\nSCHEDULER = \"scrapy.core.scheduler.Scheduler\"\nSCHEDULER_DEBUG = False\nSCHEDULER_DISK_QUEUE = \"scrapy.squeues.PickleLifoDiskQueue\"\nSCHEDULER_MEMORY_QUEUE = \"scrapy.squeues.LifoMemoryQueue\"\nSCHEDULER_PRIORITY_QUEUE = \"scrapy.pqueues.DownloaderAwarePriorityQueue\"\nSCHEDULER_START_DISK_QUEUE = \"scrapy.squeues.PickleFifoDiskQueue\"\nSCHEDULER_START_MEMORY_QUEUE = \"scrapy.squeues.FifoMemoryQueue\"\n\nSCRAPER_SLOT_MAX_ACTIVE_SIZE = 5_000_000\nRESPONSE_MAX_ACTIVE_SIZE = 5_000_000\nRESPONSE_ROUGH_SIZE = None\n\nSPIDER_CONTRACTS: dict[str, int] = {}\nSPIDER_CONTRACTS_BASE = {\n    \"scrapy.contracts.default.UrlContract\": 1,\n    \"scrapy.contracts.default.CallbackKeywordArgumentsContract\": 1,\n    \"scrapy.contracts.default.MetadataContract\": 1,\n    \"scrapy.contracts.default.MethodContract\": 1,\n    \"scrapy.contracts.default.BodyContract\": 1,\n    \"scrapy.contracts.default.HeaderContract\": 1,\n    \"scrapy.contracts.default.CookieContract\": 1,\n    \"scrapy.contracts.default.ReturnsContract\": 2,\n    \"scrapy.contracts.default.ScrapesContract\": 3,\n}\n\nSPIDER_LOADER_CLASS = \"scrapy.spiderloader.SpiderLoader\"\nSPIDER_LOADER_WARN_ONLY = False\n\nSPIDER_MIDDLEWARES: dict[str, int] = {}\nSPIDER_MIDDLEWARES_BASE = {\n    # Engine side\n    \"scrapy.spidermiddlewares.start.StartSpiderMiddleware\": 25,\n    \"scrapy.spidermiddlewares.httperror.HttpErrorMiddleware\": 50,\n    \"scrapy.spidermiddlewares.referer.RefererMiddleware\": 700,\n    \"scrapy.spidermiddlewares.urllength.UrlLengthMiddleware\": 800,\n    \"scrapy.spidermiddlewares.depth.DepthMiddleware\": 900,\n    \"scrapy.spidermiddlewares.metacopy.MetaCopyDetectionMiddleware\": 999,\n    \"scrapy.spidermiddlewares.stickymeta.StickyMetaParamsMiddleware\": 1000,\n    # Spider side\n}\n\nSPIDER_MODULES: list[str] = []\n\nSTATS_CLASS = \"scrapy.statscollectors.MemoryStatsCollector\"\nSTATS_DUMP = True"
+        },
+        {
+          "id": "c13",
+          "path": "docs/topics/settings.rst",
+          "startLine": 2251,
+          "endLine": 2310,
+          "url": "https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/docs/topics/settings.rst#L2251-L2310",
+          "kind": "docs",
+          "valid": true,
+          "code": ":stat:`response_max_active_size/bypass_count` stat increases. Scrapy logs a\nwarning the first time it does.\n\nScrapy logs an info-level message the first time the limit is reached. To see\nhow long Scrapy stopped taking requests from the scheduler because of it over a\nwhole crawl, check the :stat:`request_backout_seconds/response_max_active_size`\nstat.\n\n.. caution::\n\n    Responses that your code keeps a strong reference to, e.g. in the\n    :attr:`.Request.meta` of a scheduled request or in a component attribute,\n    count toward this limit until that reference is gone, so accumulating them\n    slows down a crawl. So do responses in a reference cycle, until Python's\n    garbage collector frees them. To find out whether your crawl keeps\n    responses alive, see :ref:`topics-leaks`.\n\n.. setting:: RESPONSE_ROUGH_SIZE\n\nRESPONSE_ROUGH_SIZE\n-------------------\n\n.. versionadded:: 2.20.0\n\nDefault: ``None``\n\nEstimated size (in bytes) to count toward :setting:`RESPONSE_MAX_ACTIVE_SIZE`\nfor each request being downloaded, whose actual response size is not known yet.\n\n``None`` lets Scrapy choose a value. ``0`` counts only responses.\n\n.. setting:: ROBOTSTXT_OBEY\n\nROBOTSTXT_OBEY\n--------------\n\nDefault: ``True`` (:ref:`fallback <default-settings>`: ``False``)\n\nIf enabled, Scrapy will respect robots.txt policies. For more information see\n:ref:`topics-dlmw-robots`.\n\n.. note::\n\n    While the default value is ``False`` for historical reasons,\n    this option is enabled by default in settings.py file generated\n    by ``scrapy startproject`` command.\n\n.. setting:: ROBOTSTXT_PARSER\n\nROBOTSTXT_PARSER\n----------------\n\nDefault: ``'scrapy.robotstxt.ProtegoRobotParser'``\n\nThe parser backend to use for parsing ``robots.txt`` files. For more information see\n:ref:`topics-dlmw-robots`.\n\n.. setting:: ROBOTSTXT_USER_AGENT\n\nROBOTSTXT_USER_AGENT"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": true,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 322,
+      "firstTextMs": 525,
+      "totalMs": 1281,
+      "usage": {
+        "inputTokens": 8460,
+        "outputTokens": 153,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 1,
+        "embeddingNeurons": 1
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "scrapy/downloadermiddlewares/robotstxt.py",
+          "lines": "34-66"
+        },
+        {
+          "id": "c2",
+          "path": "scrapy/downloadermiddlewares/robotstxt.py",
+          "lines": "67-91"
+        },
+        {
+          "id": "c3",
+          "path": "scrapy/downloadermiddlewares/robotstxt.py",
+          "lines": "177-215"
+        },
+        {
+          "id": "c4",
+          "path": "scrapy/robotstxt.py",
+          "lines": "20-39"
+        },
+        {
+          "id": "c5",
+          "path": "scrapy/robotstxt.py",
+          "lines": "42-83"
+        },
+        {
+          "id": "c6",
+          "path": "scrapy/robotstxt.py",
+          "lines": "108-132"
+        },
+        {
+          "id": "c7",
+          "path": "extras/scrapy.1",
+          "lines": "1-60"
+        },
+        {
+          "id": "c8",
+          "path": "extras/scrapy.1",
+          "lines": "51-74"
+        },
+        {
+          "id": "c9",
+          "path": "scrapy/settings/default_settings.py",
+          "lines": "201-260"
+        },
+        {
+          "id": "c10",
+          "path": "scrapy/settings/default_settings.py",
+          "lines": "451-510"
+        },
+        {
+          "id": "c11",
+          "path": "scrapy/settings/default_settings.py",
+          "lines": "601-660"
+        },
+        {
+          "id": "c12",
+          "path": "scrapy/utils/_sitemap.py",
+          "lines": "106-119"
+        },
+        {
+          "id": "c13",
+          "path": "docs/topics/settings.rst",
+          "lines": "2251-2310"
+        },
+        {
+          "id": "c14",
+          "path": "docs/topics/downloader-middleware.rst",
+          "lines": "1301-1360"
+        },
+        {
+          "id": "c15",
+          "path": "scrapy/exceptions.py",
+          "lines": "37-37"
+        },
+        {
+          "id": "c16",
+          "path": "scrapy/__init__.py",
+          "lines": "1-41"
+        },
+        {
+          "id": "c17",
+          "path": "scrapy/crawler.py",
+          "lines": "118-140"
+        },
+        {
+          "id": "c18",
+          "path": "scrapy/http/__init__.py",
+          "lines": "1-32"
+        },
+        {
+          "id": "c19",
+          "path": "scrapy/http/request/__init__.py",
+          "lines": "139-213"
+        }
+      ],
+      "settingNames": [],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "scrapy-concurrency-en",
+      "lang": "en",
+      "repo": "scrapy/scrapy",
+      "answerable": true,
+      "question": "Without changing any settings, how many requests does Scrapy send to the same domain at the same time, and does it wait between requests?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Without changing any settings, Scrapy performs a maximum of 8 concurrent requests to any single domain by default (using the fallback value for `CONCURRENT_REQUESTS_PER_DOMAIN`) [[c8]].\n\n1. Scrapy checks the limit configured in `CONCURRENT_REQUESTS_PER_DOMAIN`, which defaults to ``1`` with a fallback of ``8`` in default settings [[c8]].\n2. The downloader dispatches requests concurrently up to this limit for a given domain [[c8]].",
+      "citations": [
+        {
+          "id": "c8",
+          "path": "docs/topics/settings.rst",
+          "startLine": 651,
+          "endLine": 710,
+          "url": "https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/docs/topics/settings.rst#L651-L710",
+          "kind": "docs",
+          "valid": true,
+          "code": "Each download handler applies this limit on its own, so a crawl of both\n``http://`` and ``https://`` URLs may open up to twice as many connections.\n:class:`~scrapy.core.downloader.handlers._httpx.HttpxDownloadHandler`\nadditionally applies it once per proxy, since httpx `cannot use a different\nproxy per request <https://github.com/pydantic/httpx2/issues/818>`_.\n\nHTTP/2 multiplexes requests over a single connection per remote, so\n:class:`~scrapy.core.downloader.handlers.http2.H2DownloadHandler` reaches this\nlimit only after as many remotes, regardless of concurrency, and it keeps a\nconnection that is serving requests even if that leaves it over the limit.\n\nHow the limit is reached also depends on the handler: some close the connection\nthat has been idle the longest to make room for a new one, others make requests\nwait for a connection to free up. Either way, a value below\n:setting:`CONCURRENT_REQUESTS` keeps the crawl from reaching the configured\nconcurrency, and logs a warning.\n\n.. setting:: CONCURRENT_ITEMS\n\nCONCURRENT_ITEMS\n----------------\n\nDefault: ``100``\n\nMaximum number of concurrent items (per response) to process in parallel in\n:ref:`item pipelines <topics-item-pipeline>`.\n\n.. setting:: CONCURRENT_REQUESTS\n\nCONCURRENT_REQUESTS\n-------------------\n\nDefault: ``16``\n\nThe maximum number of concurrent (i.e. simultaneous) requests that will be\nperformed by the Scrapy downloader. Use ``0`` for no limit.\n\nHigh values may exceed the limit that your operating system sets on the number\nof open file descriptors per process, causing errors. Some systems allow that\nlimit to be raised or removed, e.g. with the `ulimit`_ shell built-in or, for\nservices, with systemd’s `LimitNOFILE`_; otherwise, lower this setting.\n\n.. setting:: CONCURRENT_REQUESTS_PER_DOMAIN\n\nCONCURRENT_REQUESTS_PER_DOMAIN\n------------------------------\n\nDefault: ``1`` (:ref:`fallback <default-settings>`: ``8``)\n\nThe maximum number of concurrent (i.e. simultaneous) requests that will be\nperformed to any single domain.\n\nSee also: :ref:`topics-autothrottle` and its\n:setting:`AUTOTHROTTLE_TARGET_CONCURRENCY` option.\n\nIt is possible to change this setting per domain by using\n:setting:`DOWNLOAD_SLOTS`.\n\n.. setting:: CONNECTION_KEEPALIVE_TIMEOUT\n"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": false,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 223,
+      "firstTextMs": 578,
+      "totalMs": 1097,
+      "usage": {
+        "inputTokens": 9595,
+        "outputTokens": 104,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 1,
+        "embeddingNeurons": 1
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "scrapy/http/request/__init__.py",
+          "lines": "214-348"
+        },
+        {
+          "id": "c2",
+          "path": "scrapy/http/request/__init__.py",
+          "lines": "442-443"
+        },
+        {
+          "id": "c3",
+          "path": "scrapy/http/request/__init__.py",
+          "lines": "445-468"
+        },
+        {
+          "id": "c4",
+          "path": "scrapy/settings/default_settings.py",
+          "lines": "551-610"
+        },
+        {
+          "id": "c5",
+          "path": "scrapy/settings/default_settings.py",
+          "lines": "601-660"
+        },
+        {
+          "id": "c6",
+          "path": "scrapy/core/_http2/protocol.py",
+          "lines": "86-87"
+        },
+        {
+          "id": "c7",
+          "path": "scrapy/core/_http2/protocol.py",
+          "lines": "258-273"
+        },
+        {
+          "id": "c8",
+          "path": "docs/topics/settings.rst",
+          "lines": "651-710"
+        },
+        {
+          "id": "c9",
+          "path": "scrapy/core/scheduler.py",
+          "lines": "176-307"
+        },
+        {
+          "id": "c10",
+          "path": "scrapy/templates/project/module/settings.py.tmpl",
+          "lines": "51-89"
+        },
+        {
+          "id": "c11",
+          "path": "extras/scrapy.1",
+          "lines": "1-60"
+        },
+        {
+          "id": "c12",
+          "path": "scrapy/spiders/__init__.py",
+          "lines": "30-126"
+        },
+        {
+          "id": "c13",
+          "path": "scrapy/__init__.py",
+          "lines": "1-41"
+        },
+        {
+          "id": "c14",
+          "path": "scrapy/http/response/__init__.py",
+          "lines": "62-85"
+        },
+        {
+          "id": "c15",
+          "path": "scrapy/http/__init__.py",
+          "lines": "1-32"
+        },
+        {
+          "id": "c16",
+          "path": "scrapy/utils/request.py",
+          "lines": "247-282"
+        }
+      ],
+      "settingNames": [],
+      "dropped": [],
+      "expectedCited": false
+    }
+  ]
+}

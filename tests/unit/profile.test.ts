@@ -14,9 +14,9 @@ describe("profiles", () => {
     expect(providers.profile).toBe("fake");
     expect(providers.llm.id).toBe("fake");
     expect(providers.embeddings.dimensions).toBe(1024);
-    // Stage 3B review: live answers are Flash-Lite only; Hydrogen stays first for repo analysis.
+    // Stage 3B review: live answers are Flash-Lite only. After Stage 4: analysis too (Hydrogen opt-in via env).
     expect(providers.chains.answer).toEqual(["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]);
-    expect(providers.chains.analyze[0]).toBe("gemini-4-hydrogen");
+    expect(providers.chains.analyze).toEqual(["gemini-3.5-flash-lite"]);
   });
 
   it("the free allowlist contains only the approved Gemini models", () => {

@@ -13,11 +13,13 @@ import { getRepoSummaryForPrompt } from "@/modules/architecture";
 import { classifyFile } from "@/modules/indexing";
 import { ANSWER_PROMPT_VERSION, type PromptSource, answerSystem, answerUserMessage } from "./prompts/answer.v1";
 import { ANSWER_V2_VERSION, type SourceKind, answerSystemV2, answerUserMessageV2 } from "./prompts/answer.v2";
+import { ANSWER_V3_VERSION, answerSystemV3, answerUserMessageV3 } from "./prompts/answer.v3";
+import { settingDefaults } from "./defaults";
 
-export const ANSWER_PROMPTS = [ANSWER_PROMPT_VERSION, ANSWER_V2_VERSION] as const;
+export const ANSWER_PROMPTS = [ANSWER_PROMPT_VERSION, ANSWER_V2_VERSION, ANSWER_V3_VERSION] as const;
 export type AnswerPromptVersion = (typeof ANSWER_PROMPTS)[number];
 /** Default for live answers. */
-export const CURRENT_ANSWER_PROMPT: AnswerPromptVersion = ANSWER_V2_VERSION;
+export const CURRENT_ANSWER_PROMPT: AnswerPromptVersion = ANSWER_V3_VERSION;
 
 /** Plan §9.3: at most 6 turns and 4K tokens of history reach the prompt. */
 export const HISTORY_MAX_TURNS = 6;
@@ -62,10 +64,12 @@ export interface AnswerTrace {
   overview: boolean;
   intent: "code" | "docs" | "overview";
   prompt: AnswerPromptVersion;
-  sources: (PromptSource & { kind: SourceKind })[];
+  sources: (PromptSource & { kind: SourceKind; defines?: string[] })[];
   dropped: string[];
   system: string;
   user: string;
+  /** answer.v3: option/setting names whose assignments were looked up. */
+  settingNames: string[];
 }
 
 /**
@@ -205,19 +209,33 @@ export async function* answerQuestion(deps: AnswerDeps, input: AnswerInput, trac
   const ctxOpts: ContextOptions = { ...DEFAULT_CONTEXT, ...deps.context };
   const readmeTokens = readme.reduce((n, c) => n + c.tokens, 0);
   const result = await searchSnapshot(db, input.snapshot.id, { text: searchText, vector, extraTerms }, { mode: "hybrid_priority", context: { ...ctxOpts, budgetTokens: ctxOpts.budgetTokens - readmeTokens } });
-  const chunks = [...readme, ...result.context.filter((c) => !readme.some((r) => r.chunkId === c.chunkId))];
+  let chunks: (ContextChunk & { defines?: string[] })[] = [...readme, ...result.context.filter((c) => !readme.some((r) => r.chunkId === c.chunkId))];
+  const promptVersion = deps.prompt ?? CURRENT_ANSWER_PROMPT;
+  // answer.v3: add the chunks that assign the options/settings the code in the context reads.
+  // They replace the lowest-ranked chunks so the context stays within its budget.
+  let settingNames: string[] = [];
+  if (promptVersion === ANSWER_V3_VERSION && !overview) {
+    const found = await settingDefaults(db, input.snapshot.id, chunks, input.question, (p) => classifyFile(p).kind);
+    settingNames = found.names;
+    if (found.chunks.length) {
+      const extra = found.chunks.reduce((n, c) => n + c.tokens, 0);
+      let total = chunks.reduce((n, c) => n + c.tokens, 0);
+      const kept = [...chunks];
+      while (kept.length > 1 && total + extra > ctxOpts.budgetTokens) total -= kept.pop()!.tokens;
+      chunks = [...kept, ...found.chunks];
+    }
+  }
   const searchMs = Math.round(performance.now() - started);
 
-  const sources: (PromptSource & { kind: SourceKind })[] = chunks.map((c, i) => ({ id: `c${i + 1}`, path: c.path, startLine: c.startLine, endLine: c.endLine, content: c.content, kind: classifyFile(c.path).kind }));
-  const promptVersion = deps.prompt ?? CURRENT_ANSWER_PROMPT;
+  const sources: (PromptSource & { kind: SourceKind; defines?: string[] })[] = chunks.map((c, i) => ({ id: `c${i + 1}`, path: c.path, startLine: c.startLine, endLine: c.endLine, content: c.content, kind: classifyFile(c.path).kind, ...(c.defines ? { defines: c.defines } : {}) }));
   const intent = overview ? "overview" : result.intent;
   const byId = new Map(sources.map((s) => [s.id, s]));
   const repo = `${input.snapshot.owner}/${input.snapshot.name}`;
   const promptInput = { repo, commitSha: input.snapshot.commitSha, lang, question: input.question, sources, layout, history: history.map(({ role, content }) => ({ role, content })), intent } as const;
-  const system = promptVersion === ANSWER_V2_VERSION ? answerSystemV2(promptInput) : answerSystem(promptInput);
-  const user = promptVersion === ANSWER_V2_VERSION ? answerUserMessageV2({ ...promptInput, sources }) : answerUserMessage(promptInput);
+  const system = promptVersion === ANSWER_V3_VERSION ? answerSystemV3(promptInput) : promptVersion === ANSWER_V2_VERSION ? answerSystemV2(promptInput) : answerSystem(promptInput);
+  const user = promptVersion === ANSWER_V3_VERSION ? answerUserMessageV3({ ...promptInput, sources }) : promptVersion === ANSWER_V2_VERSION ? answerUserMessageV2({ ...promptInput, sources }) : answerUserMessage(promptInput);
   const parser = new CitationParser(new Set(byId.keys()));
-  const traceOut = () => trace?.({ lang, searchText, overview, intent, prompt: promptVersion, sources, dropped: parser.dropped, system, user });
+  const traceOut = () => trace?.({ lang, searchText, overview, intent, prompt: promptVersion, sources, dropped: parser.dropped, system, user, settingNames });
 
   const toEvents = function* (pieces: ReturnType<CitationParser["push"]>): Generator<AskEvent> {
     let text = "";

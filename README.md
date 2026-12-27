@@ -1,10 +1,14 @@
 # RepoMind
 
+[![CI](https://github.com/someoxygen/RepoMind/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/someoxygen/RepoMind/actions/workflows/ci.yml)
+
 > Understand any repo, with answers grounded in real code.
+
+Repository: <https://github.com/someoxygen/RepoMind>
 
 RepoMind indexes a public GitHub repository, draws its architecture from real imports and answers questions with file and line citations. Portfolio project; not affiliated with GitHub or GitHub Next's Repo Mind.
 
-**Status: Stage 3B (answers) review fixes done, awaiting approval.** Repositories are downloaded as archives (never executed), filtered, chunked with tree-sitter, linked by their imports, embedded with Cloudflare Workers AI (`@cf/baai/bge-m3`, 1024 dimensions) and grouped into folder modules. Search combines exact vector search, full-text search, symbol and file-name matches with RRF and picks context with a tiered token budget. The Ask tab streams answers from the Gemini free tier (gemini-3.5-flash-lite, then gemini-3.1-flash-lite, then saved answers) through a model router (per-model quotas, cooldowns, a 55 s request deadline, region check) with citations that open the cited lines in a code panel, pinned to the commit. Answers to code questions rest on the source code and explain the flow step by step. Measurements: [`docs/stage-2/README.md`](docs/stage-2/README.md), [`docs/stage-3a/README.md`](docs/stage-3a/README.md), [`docs/stage-3b/README.md`](docs/stage-3b/README.md); plan: [`docs/plan.md`](docs/plan.md).
+**Status: Stages 1-4 approved (Stage 4: repo analysis, Summary and Architecture tabs); Stage 5 not started.** Repositories are downloaded as archives (never executed), filtered, chunked with tree-sitter, linked by their imports, embedded with Cloudflare Workers AI (`@cf/baai/bge-m3`, 1024 dimensions) and grouped into folder modules. Search combines exact vector search, full-text search, symbol and file-name matches with RRF and picks context with a tiered token budget. The Ask tab streams answers from the Gemini free tier (gemini-3.5-flash-lite, then gemini-3.1-flash-lite, then saved answers) through a model router (per-model quotas, cooldowns, a 55 s request deadline, region check) with citations that open the cited lines in a code panel, pinned to the commit. Answers to code questions rest on the source code and explain the flow step by step; when the behaviour depends on an option or setting, the code that sets its default is added to the context and the answer never guesses a default it cannot see (prompt `answer.v3`). Measurements: [`docs/stage-2/README.md`](docs/stage-2/README.md), [`docs/stage-3a/README.md`](docs/stage-3a/README.md), [`docs/stage-3b/README.md`](docs/stage-3b/README.md); plan: [`docs/plan.md`](docs/plan.md).
 
 ## Requirements
 
@@ -37,7 +41,7 @@ Resubmitting a repository whose snapshot failed requeues it (it resumes where it
 
 ### Summary and architecture
 
-The analyzing step reads the technologies, entry points, languages and license from the manifests (`package.json`, `pyproject.toml`, `setup.cfg`, `requirements*.txt`, LICENSE), groups code files into 5-15 folder modules and builds the module graph from the resolved imports (type-only imports are marked). With `LLM_PROVIDER=gemini` the analyze chain (`gemini-4-hydrogen`, then `gemini-3.5-flash-lite`) names and describes the modules in Turkish and English and writes the summary and a reading order; every file path in its output is checked against the snapshot. The Summary tab shows the result with links to the source lines; the Architecture tab shows the diagram (React Flow + dagre) or an accessible list view (default on mobile).
+The analyzing step reads the technologies, entry points, languages and license from the manifests (`package.json`, `pyproject.toml`, `setup.cfg`, `requirements*.txt`, LICENSE), groups code files into 5-15 folder modules and builds the module graph from the resolved imports (type-only imports are marked). With `LLM_PROVIDER=gemini` the analyze chain (`gemini-3.5-flash-lite` by default; `gemini-4-hydrogen` only when set in `LLM_CHAIN_ANALYZE`) names and describes the modules in Turkish and English and writes the summary and a reading order; every file path in its output is checked against the snapshot. The Summary tab shows the result with links to the source lines; the Architecture tab shows the diagram (React Flow + dagre) or an accessible list view (default on mobile).
 
 ```bash
 pnpm analysis:rerun <snapshotId>                    # queue only the analyzing step (no embeddings)
@@ -69,6 +73,8 @@ Answers cite chunks; the claim still has to hold in the code. Stage 3B's review 
 5. With `transitional: { legacyInterceptorReqResOrdering: false }` request interceptors also run in registration order.
 
 The deciding default lives in a file the question does not mention, and it was not in the model's context: one Stage 3B answer got this right from the docs, another (told to prefer code over docs) got it wrong. This is why every citation opens the exact lines, and why answers are reviewed against the code.
+
+Running axios 1.23.0 (its `lib/core/Axios.js`, `InterceptorManager.js` and `defaults/transitional.js` are byte-identical to the indexed commit) with two request and two response interceptors and a stub adapter confirms it: `request B (2nd) -> request A (1st) -> adapter -> response A -> response B` by default, and registration order for both with `legacyInterceptorReqResOrdering: false`. The fix is general, not an axios rule: `answer.v3` adds the chunks that assign the options and settings the code in the context reads (`name: value`, `NAME = value`, parameter defaults; never docs or tests) and tells the model not to guess a default it cannot see.
 
 ### Search a snapshot (no LLM)
 

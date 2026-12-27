@@ -1,0 +1,1493 @@
+{
+  "createdAt": "2026-12-27T22:15:12.062Z",
+  "prompt": "answer.v3",
+  "context": "current",
+  "questions": "evals/answers/questions.json",
+  "pinnedModel": "gemini-3.5-flash-lite",
+  "injection": false,
+  "results": [
+    {
+      "id": "axios-interceptors-tr",
+      "lang": "tr",
+      "repo": "axios/axios",
+      "answerable": true,
+      "question": "axios'ta istek ve yanıt interceptor'ları nasıl kaydediliyor ve bir istekte hangi sırayla çalışıyor?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Axios'ta istek ve yanıt interceptor'ları `InterceptorManager.prototype.use` yöntemiyle kaydedilir ve varsayılan olarak istek interceptor'ları ters sırada (LIFO), yanıt interceptor'ları ise kayıt sırasıyla (FIFO) çalıştırılır [[c3]][[c4]][[c12]].\n\nİşleyiş adımları şu şekildedir:\n\n1. `InterceptorManager.prototype.use` yöntemi çağrılarak `fulfilled`, `rejected` fonksiyonları ve `options` nesnesi ile yeni bir interceptor handler oluşturulur ve `this.handlers` dizisine eklenir [[c12]].\n2. İstek sırasında `Axios` sınıfı içerisindeki kod, `this.interceptors.request.forEach` döngüsünü kullanarak kayıtlı istek interceptor'larını dolaşır [[c2]][[c3]].\n3. `transitional.legacyInterceptorReqResOrdering` ayarına bağlı olarak (bu ayarın varsayılan değeri `true` değeridir), istek interceptor'ları istek zincirine eklenir [[c3]][[c18]].\n4. Kayıt sırasına göre, `legacyInterceptorReqResOrdering` değeri `true` olduğunda `unshift` yöntemiyle zincirin başına eklenerek ters sırada (LIFO), `false` olduğunda ise `push` yöntemiyle eklenerek kayıt sırasıyla çalıştırılırlar [[c3]][[c5]][[c6]].\n5. `this.interceptors.response.forEach` döngüsü ile yanıt interceptor'ları `responseInterceptorChain` dizisine eklenir ve her biri `push` kullanılarak kayıt sırasına (FIFO) göre çalıştırılır [[c3]][[c4]][[c8]].\n\nÇıkarım: İstek interceptor'larının çalıştırılma sırası, `transitional.legacyInterceptorReqResOrdering` ayarının `true` veya `false` olmasına göre değişiklik gösterir [[c3]][[c18]].",
+      "citations": [
+        {
+          "id": "c3",
+          "path": "lib/core/Axios.js",
+          "startLine": 228,
+          "endLine": 287,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L228-L287",
+          "kind": "source",
+          "valid": true,
+          "code": "    const requestInterceptorChain = [];\n    let synchronousRequestInterceptors = true;\n    this.interceptors.request.forEach(function unshiftRequestInterceptors(interceptor) {\n      if (typeof interceptor.runWhen === 'function' && interceptor.runWhen(config) === false) {\n        return;\n      }\n\n      synchronousRequestInterceptors = synchronousRequestInterceptors && interceptor.synchronous;\n\n      const transitional = config.transitional || transitionalDefaults;\n      const legacyInterceptorReqResOrdering =\n        transitional && transitional.legacyInterceptorReqResOrdering;\n\n      if (legacyInterceptorReqResOrdering) {\n        requestInterceptorChain.unshift(interceptor.fulfilled, interceptor.rejected);\n      } else {\n        requestInterceptorChain.push(interceptor.fulfilled, interceptor.rejected);\n      }\n    });\n\n    const responseInterceptorChain = [];\n    this.interceptors.response.forEach(function pushResponseInterceptors(interceptor) {\n      responseInterceptorChain.push(interceptor.fulfilled, interceptor.rejected);\n    });\n\n    let promise;\n    let i = 0;\n    let len;\n\n    if (!synchronousRequestInterceptors) {\n      const chain = [dispatchRequest.bind(this), undefined];\n      chain.unshift(...requestInterceptorChain);\n      chain.push(...responseInterceptorChain);\n      len = chain.length;\n\n      promise = Promise.resolve(config);\n\n      while (i < len) {\n        promise = promise.then(chain[i++], chain[i++]);\n      }\n\n      return promise;\n    }\n\n    len = requestInterceptorChain.length;\n\n    let newConfig = config;\n\n    while (i < len) {\n      const onFulfilled = requestInterceptorChain[i++];\n      const onRejected = requestInterceptorChain[i++];\n      try {\n        newConfig = onFulfilled ? onFulfilled(newConfig) : newConfig;\n      } catch (error) {\n        if (!onRejected) {\n          promise = Promise.reject(error);\n          break;\n        }\n\n        try {"
+        },
+        {
+          "id": "c4",
+          "path": "docs/pages/advanced/interceptors.md",
+          "startLine": 201,
+          "endLine": 245,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/docs/pages/advanced/interceptors.md#L201-L245",
+          "kind": "docs",
+          "valid": true,
+          "code": "\nThe following example shows the full execution order for three request interceptors and three response interceptors:\n\n```js\nconst instance = axios.create();\n\nconst interceptor = (id) => (base) => {\n  console.log(id);\n  return base;\n};\n\ninstance.interceptors.request.use(interceptor(\"Request Interceptor 1\"));\ninstance.interceptors.request.use(interceptor(\"Request Interceptor 2\"));\ninstance.interceptors.request.use(interceptor(\"Request Interceptor 3\"));\ninstance.interceptors.response.use(interceptor(\"Response Interceptor 1\"));\ninstance.interceptors.response.use(interceptor(\"Response Interceptor 2\"));\ninstance.interceptors.response.use(interceptor(\"Response Interceptor 3\"));\n\n// Console output:\n// Request Interceptor 3\n// Request Interceptor 2\n// Request Interceptor 1\n// [HTTP request is made]\n// Response Interceptor 1\n// Response Interceptor 2\n// Response Interceptor 3\n```\n\n## Multiple interceptors\n\nYou may add multiple interceptors to the same request or response. The following will hold true for multiple interceptors in the same chain in the order below:\n\n- Each interceptor is executed\n- Request interceptors are executed in reverse order (LIFO).\n- Response interceptors are executed in the order they were added (FIFO).\n- only the last interceptor's result is returned\n- every interceptor receives the result of its predecessor\n- when the fulfilment-interceptor throws\n  - the following fulfilment-interceptor is not called\n  - the following rejection-interceptor is called\n  - once caught, another following fulfil-interceptor is called again (just like in a promise chain).\n\n::: tip\nTo gain an in-depth understanding of how interceptors work, you can read the test cases over [here](https://github.com/axios/axios/blob/v1.x/tests/browser/interceptors.browser.test.js).\n:::"
+        },
+        {
+          "id": "c12",
+          "path": "lib/core/InterceptorManager.js",
+          "startLine": 56,
+          "endLine": 185,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/InterceptorManager.js#L56-L185",
+          "kind": "source",
+          "valid": true,
+          "code": "class InterceptorManager {\n  constructor() {\n    this.handlers = [];\n    this[$internals] = {\n      handlersRef: this.handlers,\n      handlersLength: this.handlers.length,\n      handlerEntries: new Map(),\n      iterationDepth: 0,\n      nextId: 0,\n    };\n  }\n\n  /**\n   * Add a new interceptor to the stack\n   *\n   * @param {Function} fulfilled The function to handle `then` for a `Promise`\n   * @param {Function} rejected The function to handle `reject` for a `Promise`\n   * @param {Object} options The options for the interceptor, synchronous and runWhen\n   *\n   * @return {Number} An ID used to remove interceptor later\n   */\n  use(fulfilled, rejected, options) {\n    const handler = {\n      fulfilled,\n      rejected,\n      // Options from a class or template object are read as usual; a value\n      // only inherited from Object.prototype is ignored.\n      synchronous:\n        options && utils.hasOwnInPrototypeChain(options, 'synchronous')\n          ? options.synchronous\n          : false,\n      runWhen: options && utils.hasOwnInPrototypeChain(options, 'runWhen') ? options.runWhen : null,\n    };\n    const internals = this[$internals];\n\n    if (this.handlers == null) {\n      this.handlers = [];\n    }\n\n    syncHandlerEntries(this, internals);\n\n    const id = internals.nextId++;\n\n    this.handlers.push(handler);\n    internals.handlerEntries.set(id, {\n      handler,\n      index: this.handlers.length - 1,\n    });\n    internals.handlersLength = this.handlers.length;\n\n    return id;\n  }\n\n  /**\n   * Remove an interceptor from the stack\n   *\n   * @param {Number} id The ID that was returned by `use`\n   *\n   * @returns {void}\n   */\n  eject(id) {\n    const internals = this[$internals];\n\n    syncHandlerEntries(this, internals);\n\n    const handlerId = normalizeHandlerId(id);\n    const entry = internals.handlerEntries.get(handlerId);\n\n    if (entry) {\n      internals.handlerEntries.delete(handlerId);\n\n      // Ignore IDs invalidated by clear or direct replacement of handlers.\n      if (this.handlers[entry.index] !== entry.handler) {\n        return;\n      }\n\n      this.handlers[entry.index] = null;\n\n      // Do not reuse an index while forEach is walking its length snapshot.\n      if (!internals.iterationDepth) {\n        trimHandlers(this.handlers);\n        internals.handlersLength = this.handlers.length;\n      }\n    }\n  }\n\n  /**\n   * Clear all interceptors from the stack\n   *\n   * @returns {void}\n   */\n  clear() {\n    if (this.handlers) {\n      this.handlers = [];\n      syncHandlerEntries(this, this[$internals]);\n    }\n  }\n\n  /**\n   * Iterate over all the registered interceptors\n   *\n   * This method is particularly useful for skipping over any\n   * interceptors that may have become `null` calling `eject`.\n   *\n   * @param {Function} fn The function to call for each interceptor\n   *\n   * @returns {void}\n   */\n  forEach(fn) {\n    const internals = this[$internals];\n\n    syncHandlerEntries(this, internals);\n\n    internals.iterationDepth++;\n\n    try {\n      utils.forEach(this.handlers, function forEachHandler(h) {\n        if (h !== null) {\n          fn(h);\n        }\n      });\n    } finally {\n      if (!--internals.iterationDepth) {\n        syncHandlerEntries(this, internals);\n        trimHandlers(this.handlers);\n        internals.handlersLength = countHandlers(this.handlers);\n      }\n    }\n  }\n}"
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/Axios.js",
+          "startLine": 178,
+          "endLine": 237,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L178-L237",
+          "kind": "source",
+          "valid": true,
+          "code": "\n    // Set config.allowAbsoluteUrls\n    if (config.allowAbsoluteUrls !== undefined) {\n      // do nothing\n    } else if (\n      utils.hasOwnProp(this.defaults, 'allowAbsoluteUrls') &&\n      this.defaults.allowAbsoluteUrls !== undefined\n    ) {\n      config.allowAbsoluteUrls = this.defaults.allowAbsoluteUrls;\n    } else {\n      config.allowAbsoluteUrls = true;\n    }\n\n    validator.assertOptions(\n      config,\n      {\n        baseUrl: validators.spelling('baseURL'),\n        withXsrfToken: validators.spelling('withXSRFToken'),\n        serializeErrorResponse: validators.boolean,\n      },\n      true\n    );\n\n    // Set config.method\n    config.method = (\n      utils.getSafeProp(config, 'method') ||\n      utils.getSafeProp(this.defaults, 'method') ||\n      'get'\n    ).toLowerCase();\n\n    // Flatten header defaults without consuming literal method-named headers.\n    const commonHeaders = utils.getSafeProp(headers, 'common');\n    const methodHeaders = utils.getSafeProp(headers, config.method);\n    const contextHeaders =\n      headers &&\n      utils.merge(\n        isHeadersBucket(commonHeaders) ? commonHeaders : undefined,\n        isHeadersBucket(methodHeaders) ? methodHeaders : undefined\n      );\n\n    headers &&\n      utils.forEach(methodList.concat('common'), (method) => {\n        if (isHeadersBucket(utils.getSafeProp(headers, method))) {\n          delete headers[method];\n        }\n      });\n\n    config.headers = AxiosHeaders.concat(contextHeaders, headers);\n\n    // filter out skipped interceptors\n    const requestInterceptorChain = [];\n    let synchronousRequestInterceptors = true;\n    this.interceptors.request.forEach(function unshiftRequestInterceptors(interceptor) {\n      if (typeof interceptor.runWhen === 'function' && interceptor.runWhen(config) === false) {\n        return;\n      }\n\n      synchronousRequestInterceptors = synchronousRequestInterceptors && interceptor.synchronous;\n\n      const transitional = config.transitional || transitionalDefaults;"
+        },
+        {
+          "id": "c18",
+          "path": "lib/defaults/transitional.js",
+          "startLine": 1,
+          "endLine": 11,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/defaults/transitional.js#L1-L11",
+          "kind": "source",
+          "valid": true,
+          "code": "'use strict';\n\nexport default {\n  silentJSONParsing: true,\n  forcedJSONParsing: true,\n  clarifyTimeoutError: false,\n  legacyInterceptorReqResOrdering: true,\n  advertiseZstdAcceptEncoding: false,\n  validateStatusUndefinedResolves: true,\n  encodeBasicAuthUsername: false,\n};"
+        },
+        {
+          "id": "c5",
+          "path": "tests/browser/interceptors.browser.test.js",
+          "startLine": 223,
+          "endLine": 282,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/tests/browser/interceptors.browser.test.js#L223-L282",
+          "kind": "test",
+          "valid": true,
+          "code": "\n    const responsePromise = axios('/foo');\n    asyncFlag = true;\n\n    const request = await waitForRequest();\n    expect(request.requestHeaders.foo).toBe('uh oh, async');\n    expect(request.requestHeaders.test).toBe('added by synchronous interceptor');\n    request.respondWith();\n    await responsePromise;\n  });\n\n  it('should execute request interceptor in legacy order', async () => {\n    let sequence = '';\n\n    axios.interceptors.request.use((config) => {\n      sequence += '1';\n      return config;\n    });\n\n    axios.interceptors.request.use((config) => {\n      sequence += '2';\n      return config;\n    });\n\n    axios.interceptors.request.use((config) => {\n      sequence += '3';\n      return config;\n    });\n\n    const responsePromise = axios({ url: '/foo' });\n    const request = await waitForRequest();\n\n    expect(sequence).toBe('321');\n    request.respondWith();\n    await responsePromise;\n  });\n\n  it('should execute request interceptor in order', async () => {\n    let sequence = '';\n\n    axios.interceptors.request.use((config) => {\n      sequence += '1';\n      return config;\n    });\n\n    axios.interceptors.request.use((config) => {\n      sequence += '2';\n      return config;\n    });\n\n    axios.interceptors.request.use((config) => {\n      sequence += '3';\n      return config;\n    });\n\n    const responsePromise = axios({\n      url: '/foo',\n      transitional: {\n        legacyInterceptorReqResOrdering: false,\n      },"
+        },
+        {
+          "id": "c6",
+          "path": "tests/browser/interceptors.browser.test.js",
+          "startLine": 273,
+          "endLine": 332,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/tests/browser/interceptors.browser.test.js#L273-L332",
+          "kind": "test",
+          "valid": true,
+          "code": "    axios.interceptors.request.use((config) => {\n      sequence += '3';\n      return config;\n    });\n\n    const responsePromise = axios({\n      url: '/foo',\n      transitional: {\n        legacyInterceptorReqResOrdering: false,\n      },\n    });\n    const request = await waitForRequest();\n\n    expect(sequence).toBe('123');\n    request.respondWith();\n    await responsePromise;\n  });\n\n  it('runs the interceptor if runWhen function is provided and resolves to true', async () => {\n    const onGetCall = (config) => config.method === 'get';\n\n    axios.interceptors.request.use(\n      (config) => {\n        config.headers.test = 'special get headers';\n        return config;\n      },\n      null,\n      { runWhen: onGetCall }\n    );\n\n    const responsePromise = axios('/foo');\n    const request = await waitForRequest();\n\n    expect(request.requestHeaders.test).toBe('special get headers');\n    request.respondWith();\n    await responsePromise;\n  });\n\n  it('does not run the interceptor if runWhen function is provided and resolves to false', async () => {\n    const onPostCall = (config) => config.method === 'post';\n\n    axios.interceptors.request.use(\n      (config) => {\n        config.headers.test = 'special get headers';\n        return config;\n      },\n      null,\n      { runWhen: onPostCall }\n    );\n\n    const responsePromise = axios('/foo');\n    const request = await waitForRequest();\n\n    expect(request.requestHeaders.test).toBeUndefined();\n    request.respondWith();\n    await responsePromise;\n  });\n\n  it('does not run async interceptor if runWhen resolves to false (and runs synchronously)', async () => {\n    let asyncFlag = false;"
+        },
+        {
+          "id": "c8",
+          "path": "README.md",
+          "startLine": 1501,
+          "endLine": 1560,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/README.md#L1501-L1560",
+          "kind": "docs",
+          "valid": true,
+          "code": "\n```js\nconst instance = axios.create();\n\nconst interceptor = (id) => (base) => {\n  console.log(id);\n  return base;\n};\n\ninstance.interceptors.request.use(interceptor('Request Interceptor 1'));\ninstance.interceptors.request.use(interceptor('Request Interceptor 2'));\ninstance.interceptors.request.use(interceptor('Request Interceptor 3'));\ninstance.interceptors.response.use(interceptor('Response Interceptor 1'));\ninstance.interceptors.response.use(interceptor('Response Interceptor 2'));\ninstance.interceptors.response.use(interceptor('Response Interceptor 3'));\n\nawait instance.get('/user');\n\n// Console output for a successful request with the default ordering:\n// Request Interceptor 3\n// Request Interceptor 2\n// Request Interceptor 1\n// Response Interceptor 1\n// Response Interceptor 2\n// Response Interceptor 3\n```\n\n### Multiple interceptors\n\nWhen a response is fulfilled and multiple response interceptors are registered:\n\n- Each interceptor runs in registration order.\n- Each interceptor receives the result from the previous interceptor.\n- The chain returns the result from the last interceptor.\n- If a fulfillment interceptor throws, Axios skips the next fulfillment interceptor and calls the next rejection interceptor.\n- After the error is caught, later fulfillment interceptors run again, just like in a promise chain.\n\nRead [the interceptor tests](./tests/browser/interceptors.browser.test.js) to see all this in code.\n\n## Error types\n\nAxios error messages include details that can help you debug the request.\n\nAxios errors use this structure:\n| Property | Definition |\n| -------- | ---------- |\n| message | A quick summary of the error message and the status it failed with. |\n| name | The error name: usually `AxiosError`, `CanceledError` for cancellations, or the original name of a wrapped error. Use `axios.isAxiosError(error)` to identify Axios errors and `axios.isCancel(error)` to detect cancellations. |\n| stack | Stack trace for the error. |\n| config | An axios config object with specific instance configurations defined by the user from when the request was made |\n| code | Axios error code. The table below lists internal Axios error codes. |\n| status | HTTP response status code. See [here](https://en.wikipedia.org/wiki/List_of_HTTP_status_codes) for common HTTP response status code meanings.\n\nThese are the internal Axios error codes:\n\n| Code                      | Definition                                                                                                                                                                                                                                                                                                                                                                                     |\n| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| ERR_BAD_OPTION_VALUE      | Invalid value provided in axios configuration.                                                                                                                                                                                                                                                                                                                                                 |\n| ERR_BAD_OPTION            | Invalid option provided in axios configuration.                                                                                                                                                                                                                                                                                                                                                |\n| ERR_NOT_SUPPORT           | Feature or method not supported in the current axios environment.                                                                                                                                                                                                                                                                                                                              |"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": true,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 214,
+      "firstTextMs": 760,
+      "totalMs": 2164,
+      "usage": {
+        "inputTokens": 9089,
+        "outputTokens": 421,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "lib/core/Axios.js",
+          "lines": "59-65"
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/Axios.js",
+          "lines": "178-237"
+        },
+        {
+          "id": "c3",
+          "path": "lib/core/Axios.js",
+          "lines": "228-287"
+        },
+        {
+          "id": "c4",
+          "path": "docs/pages/advanced/interceptors.md",
+          "lines": "201-245"
+        },
+        {
+          "id": "c5",
+          "path": "tests/browser/interceptors.browser.test.js",
+          "lines": "223-282"
+        },
+        {
+          "id": "c6",
+          "path": "tests/browser/interceptors.browser.test.js",
+          "lines": "273-332"
+        },
+        {
+          "id": "c7",
+          "path": "tests/browser/interceptors.browser.test.js",
+          "lines": "623-682"
+        },
+        {
+          "id": "c8",
+          "path": "README.md",
+          "lines": "1501-1560"
+        },
+        {
+          "id": "c9",
+          "path": "tests/smoke/esm/tests/interceptors.smoke.test.js",
+          "lines": "42-101"
+        },
+        {
+          "id": "c10",
+          "path": "tests/smoke/esm/tests/interceptors.smoke.test.js",
+          "lines": "92-149"
+        },
+        {
+          "id": "c11",
+          "path": "tests/smoke/cjs/tests/interceptors.smoke.test.cjs",
+          "lines": "92-149"
+        },
+        {
+          "id": "c12",
+          "path": "lib/core/InterceptorManager.js",
+          "lines": "56-185"
+        },
+        {
+          "id": "c13",
+          "path": "tests/smoke/bun/tests/interceptors.smoke.test.ts",
+          "lines": "29-65"
+        },
+        {
+          "id": "c14",
+          "path": "lib/core/AxiosHeaders.js",
+          "lines": "431-437"
+        },
+        {
+          "id": "c15",
+          "path": "lib/axios.js",
+          "lines": "46-89"
+        },
+        {
+          "id": "c16",
+          "path": "lib/adapters/adapters.js",
+          "lines": "55-115"
+        },
+        {
+          "id": "c17",
+          "path": "lib/core/AxiosError.js",
+          "lines": "1-29"
+        },
+        {
+          "id": "c18",
+          "path": "lib/defaults/transitional.js",
+          "lines": "1-11",
+          "defines": [
+            "legacyInterceptorReqResOrdering"
+          ]
+        }
+      ],
+      "settingNames": [
+        "legacyInterceptorReqResOrdering"
+      ],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "axios-merge-config-en",
+      "lang": "en",
+      "repo": "axios/axios",
+      "answerable": true,
+      "question": "How does axios merge the default config with the config passed to a single request? Are headers merged differently?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Axios merges default configurations and request configurations by calling `mergeConfig`, and handles headers specifically through `mergeHeaders` in the merge map [[c3]][[c4]][[c6]].\n\n1. When a request is made, `Axios.prototype._request` merges `this.defaults` with the request-specific configuration (`configOrUrl` or `config`) using `mergeConfigs` [[c3]][[c6]].\n2. The function `mergeConfigs` creates a new null-prototype object and iterates over the enumerable keys of both configuration objects [[c6]].\n3. For each property key, it looks up a merging strategy in `mergeMap` [[c4]][[c6]]. If a specific strategy is not found in `mergeMap`, it defaults to `mergeDeepProperties` [[c6]].\n4. For the `headers` property, `mergeMap` specifies `mergeHeaders` [[c4]].\n5. Inference: The sources do not show the full implementation details of `mergeHeaders`, but it is used as the strategy specifically mapped to `headers` to combine default and request headers [[c4]][[c6]].",
+      "citations": [
+        {
+          "id": "c3",
+          "path": "lib/core/Axios.js",
+          "startLine": 128,
+          "endLine": 187,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L128-L187",
+          "kind": "source",
+          "valid": true,
+          "code": "  _request(configOrUrl, config) {\n    /*eslint no-param-reassign:0*/\n    // Allow for axios('example/url'[, config]) a la fetch API\n    if (typeof configOrUrl === 'string') {\n      // The url goes on the freshly merged config, never on the caller's\n      // config, which may be shared between requests or frozen. The caller's\n      // own `url` is not read, since the url argument replaces it.\n      config = mergeConfigWithUrl(\n        this.defaults,\n        utils.isObject(config) || utils.isFunction(config) ? config : {},\n        configOrUrl\n      );\n    } else {\n      config = mergeConfig(this.defaults, configOrUrl || {});\n    }\n\n    const { transitional, paramsSerializer, headers } = config;\n\n    if (transitional !== undefined) {\n      validator.assertOptions(\n        transitional,\n        {\n          silentJSONParsing: validators.transitional(validators.boolean),\n          forcedJSONParsing: validators.transitional(validators.boolean),\n          clarifyTimeoutError: validators.transitional(validators.boolean),\n          legacyInterceptorReqResOrdering: validators.transitional(validators.boolean),\n          advertiseZstdAcceptEncoding: validators.transitional(validators.boolean),\n          validateStatusUndefinedResolves: validators.transitional(validators.boolean),\n          encodeBasicAuthUsername: validators.transitional(validators.boolean),\n        },\n        false\n      );\n    }\n\n    if (paramsSerializer != null) {\n      if (utils.isFunction(paramsSerializer)) {\n        config.paramsSerializer = {\n          serialize: paramsSerializer,\n        };\n      } else {\n        validator.assertOptions(\n          paramsSerializer,\n          {\n            encode: validators.function,\n            serialize: validators.function,\n          },\n          true\n        );\n      }\n    }\n\n    // Set config.allowAbsoluteUrls\n    if (config.allowAbsoluteUrls !== undefined) {\n      // do nothing\n    } else if (\n      utils.hasOwnProp(this.defaults, 'allowAbsoluteUrls') &&\n      this.defaults.allowAbsoluteUrls !== undefined\n    ) {\n      config.allowAbsoluteUrls = this.defaults.allowAbsoluteUrls;\n    } else {"
+        },
+        {
+          "id": "c4",
+          "path": "lib/core/mergeConfig.js",
+          "startLine": 161,
+          "endLine": 207,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/mergeConfig.js#L161-L207",
+          "kind": "source",
+          "valid": true,
+          "code": "// Null-proto, frozen descriptor so a polluted Object.prototype.get cannot turn\n// this data descriptor into an accessor descriptor on the way in.\n// defineProperty only reads it, so one shared instance serves every call.\nconst hasOwnPropertyDescriptor = Object.freeze({\n  __proto__: null,\n  value: Object.prototype.hasOwnProperty,\n  enumerable: false,\n  writable: true,\n  configurable: true,\n});\n\n// The strategy table and the strategies above are stateless, so they are\n// built once at module load instead of on every call: mergeConfig runs at\n// most twice per request (once from a method alias, once from `_request`).\nconst mergeMap = {\n  url: valueFromConfig2,\n  method: valueFromConfig2,\n  data: valueFromConfig2,\n  baseURL: defaultToConfig2,\n  transformRequest: defaultToConfig2,\n  transformResponse: defaultToConfig2,\n  params: mergeParams,\n  paramsSerializer: defaultToConfig2,\n  timeout: defaultToConfig2,\n  timeoutErrorMessage: defaultToConfig2,\n  withCredentials: defaultToConfig2,\n  withXSRFToken: defaultToConfig2,\n  adapter: defaultToConfig2,\n  responseType: defaultToConfig2,\n  xsrfCookieName: defaultToConfig2,\n  xsrfHeaderName: defaultToConfig2,\n  onUploadProgress: defaultToConfig2,\n  onDownloadProgress: defaultToConfig2,\n  decompress: defaultToConfig2,\n  maxContentLength: defaultToConfig2,\n  maxBodyLength: defaultToConfig2,\n  beforeRedirect: defaultToConfig2,\n  transport: defaultToConfig2,\n  httpAgent: defaultToConfig2,\n  httpsAgent: defaultToConfig2,\n  cancelToken: defaultToConfig2,\n  socketPath: defaultToConfig2,\n  allowedSocketPaths: defaultToConfig2,\n  responseEncoding: defaultToConfig2,\n  validateStatus: mergeDirectKeys,\n  headers: mergeHeaders,\n};"
+        },
+        {
+          "id": "c6",
+          "path": "lib/core/mergeConfig.js",
+          "startLine": 240,
+          "endLine": 279,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/mergeConfig.js#L240-L279",
+          "kind": "source",
+          "valid": true,
+          "code": "function mergeConfigs(config1, config2, skipUrl) {\n  // eslint-disable-next-line no-param-reassign\n  config1 = config1 || {};\n  config2 = config2 || {};\n\n  // Use a null-prototype object so that downstream reads such as `config.auth`\n  // or `config.baseURL` cannot inherit polluted values from Object.prototype.\n  // `hasOwnProperty` is restored as a non-enumerable own slot to preserve\n  // ergonomics for user code that relies on it.\n  const config = Object.create(null);\n  Object.defineProperty(config, 'hasOwnProperty', hasOwnPropertyDescriptor);\n\n  const keys = ownEnumerableKeysOfBoth(config1, config2);\n\n  for (let i = 0, len = keys.length; i < len; i++) {\n    const prop = keys[i];\n    if (prop === '__proto__' || prop === 'constructor' || prop === 'prototype') continue;\n    if (skipUrl && prop === 'url') continue;\n    const merge = utils.hasOwnProp(mergeMap, prop) ? mergeMap[prop] : mergeDeepProperties;\n    const a = utils.hasOwnProp(config1, prop) ? config1[prop] : undefined;\n    const b = utils.hasOwnProp(config2, prop) ? config2[prop] : undefined;\n    const configValue =\n      merge === mergeDirectKeys ? merge(a, b, prop, config1, config2) : merge(a, b, prop);\n    (utils.isUndefined(configValue) && merge !== mergeDirectKeys) || (config[prop] = configValue);\n  }\n\n  if (\n    utils.hasOwnProp(config2, 'validateStatus') &&\n    utils.isUndefined(config2.validateStatus) &&\n    getMergedTransitionalOption(config1, config2, 'validateStatusUndefinedResolves') === false\n  ) {\n    if (utils.hasOwnProp(config1, 'validateStatus')) {\n      config.validateStatus = getMergedValue(undefined, config1.validateStatus);\n    } else {\n      delete config.validateStatus;\n    }\n  }\n\n  return config;\n}"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": true,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 185,
+      "firstTextMs": 718,
+      "totalMs": 1516,
+      "usage": {
+        "inputTokens": 9432,
+        "outputTokens": 235,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "lib/core/Axios.js",
+          "lines": "1-18"
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/Axios.js",
+          "lines": "67-126"
+        },
+        {
+          "id": "c3",
+          "path": "lib/core/Axios.js",
+          "lines": "128-187"
+        },
+        {
+          "id": "c4",
+          "path": "lib/core/mergeConfig.js",
+          "lines": "161-207"
+        },
+        {
+          "id": "c5",
+          "path": "lib/core/mergeConfig.js",
+          "lines": "222-238"
+        },
+        {
+          "id": "c6",
+          "path": "lib/core/mergeConfig.js",
+          "lines": "240-279"
+        },
+        {
+          "id": "c7",
+          "path": "docs/pages/advanced/config-defaults.md",
+          "lines": "1-60"
+        },
+        {
+          "id": "c8",
+          "path": "scripts/benchmark-merge-config.js",
+          "lines": "33-92"
+        },
+        {
+          "id": "c9",
+          "path": "docs/pages/advanced/request-config.md",
+          "lines": "1-60"
+        },
+        {
+          "id": "c10",
+          "path": "tests/unit/core/mergeConfig.test.js",
+          "lines": "1-60"
+        },
+        {
+          "id": "c11",
+          "path": "lib/utils.js",
+          "lines": "569-662"
+        },
+        {
+          "id": "c12",
+          "path": "lib/core/dispatchRequest.js",
+          "lines": "60-145"
+        },
+        {
+          "id": "c13",
+          "path": "lib/core/AxiosHeaders.js",
+          "lines": "439-462"
+        },
+        {
+          "id": "c14",
+          "path": "lib/axios.js",
+          "lines": "21-44"
+        },
+        {
+          "id": "c15",
+          "path": "lib/defaults/index.js",
+          "lines": "39-98",
+          "defines": [
+            "transformRequest"
+          ]
+        },
+        {
+          "id": "c16",
+          "path": "scripts/axios-build-instance.js",
+          "lines": "1-28",
+          "defines": [
+            "transformRequest"
+          ]
+        }
+      ],
+      "settingNames": [
+        "transformRequest"
+      ],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "axios-abort-en",
+      "lang": "en",
+      "repo": "axios/axios",
+      "answerable": true,
+      "question": "When an AbortSignal passed in the request config is aborted, how does axios stop the request and what error does the caller get?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "When an `AbortSignal` passed in the request config is aborted, axios sets up an event listener to trigger an `abort` event, which aborts the underlying request stream or connection and rejects the request promise with a cancellation or timeout error.\n\n1. In `lib/adapters/http.js`, an `abortEmitter` is created, and the `AbortSignal` is checked: if it is already aborted, `abort()` is invoked immediately; otherwise, an event listener is added for the `abort` event [[c4]][[c5]].\n2. The `abort` function emits the `'abort'` event on `abortEmitter`, passing a `CanceledError` when triggered by a cancellation reason [[c4]].\n3. Subscribed listeners on `abortEmitter` handle the rejection, and if the network request or response stream is active, it gets destroyed with the error [[c4]][[c6]].\n4. If a timeout also applies or signals are composed, `lib/helpers/composeSignals.js` uses `controller.abort()` to reject with an `AxiosError` (such as `ETIMEDOUT`) or a `CanceledError` [[c11]].",
+      "citations": [
+        {
+          "id": "c4",
+          "path": "lib/adapters/http.js",
+          "startLine": 849,
+          "endLine": 908,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/adapters/http.js#L849-L908",
+          "kind": "source",
+          "valid": true,
+          "code": "      if (httpVersion !== 1 && httpVersion !== 2) {\n        throw new AxiosError(\n          `Unsupported protocol version '${httpVersion}'`,\n          AxiosError.ERR_BAD_OPTION_VALUE,\n          config\n        );\n      }\n\n      const isHttp2 = httpVersion === 2;\n\n      if (lookup) {\n        lookup = normalizeLookup(lookup);\n      }\n\n      const abortEmitter = new EventEmitter();\n\n      function abort(reason) {\n        try {\n          abortEmitter.emit(\n            'abort',\n            !reason || reason.type ? new CanceledError(null, config, req) : reason\n          );\n        } catch (err) {\n          // ignore emit errors\n        }\n      }\n\n      function clearConnectPhaseTimer() {\n        if (connectPhaseTimer) {\n          clearTimeout(connectPhaseTimer);\n          connectPhaseTimer = null;\n        }\n      }\n\n      function createTimeoutError(configTimeout = own('timeout')) {\n        let timeoutErrorMessage = configTimeout\n          ? 'timeout of ' + configTimeout + 'ms exceeded'\n          : 'timeout exceeded';\n        const configTimeoutErrorMessage = own('timeoutErrorMessage');\n        if (configTimeoutErrorMessage) {\n          timeoutErrorMessage = configTimeoutErrorMessage;\n        }\n        return new AxiosError(\n          timeoutErrorMessage,\n          transitional.clarifyTimeoutError ? AxiosError.ETIMEDOUT : AxiosError.ECONNABORTED,\n          config,\n          req\n        );\n      }\n\n      abortEmitter.once('abort', reject);\n\n      const onFinished = () => {\n        clearConnectPhaseTimer();\n\n        if (config.cancelToken) {\n          config.cancelToken.unsubscribe(abort);\n        }\n\n        if (config.signal) {"
+        },
+        {
+          "id": "c5",
+          "path": "lib/adapters/http.js",
+          "startLine": 899,
+          "endLine": 958,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/adapters/http.js#L899-L958",
+          "kind": "source",
+          "valid": true,
+          "code": "      abortEmitter.once('abort', reject);\n\n      const onFinished = () => {\n        clearConnectPhaseTimer();\n\n        if (config.cancelToken) {\n          config.cancelToken.unsubscribe(abort);\n        }\n\n        if (config.signal) {\n          config.signal.removeEventListener('abort', abort);\n        }\n\n        abortEmitter.removeAllListeners();\n      };\n\n      if (config.cancelToken || config.signal) {\n        config.cancelToken && config.cancelToken.subscribe(abort);\n        if (config.signal) {\n          config.signal.aborted ? abort() : config.signal.addEventListener('abort', abort);\n        }\n      }\n\n      onDone((response, isRejected) => {\n        isDone = true;\n        clearConnectPhaseTimer();\n\n        if (isRejected) {\n          rejected = true;\n          onFinished();\n          return;\n        }\n\n        const { data } = response;\n\n        if (data instanceof stream.Readable || data instanceof stream.Duplex) {\n          const offListeners = stream.finished(data, () => {\n            offListeners();\n            onFinished();\n          });\n        } else {\n          onFinished();\n        }\n      });\n\n      // Parse url\n      const fullPath = buildFullPath(own('baseURL'), own('url'), own('allowAbsoluteUrls'), config);\n      // Unix-socket requests (own socketPath) commonly pass a path-only url\n      // like '/foo'; supply a synthetic base so new URL() can still parse it.\n      // Use the own-property value (not config.socketPath) so a polluted\n      // prototype cannot influence URL base selection.\n      const urlBase = socketPath\n        ? 'http://localhost'\n        : platform.hasBrowserEnv\n          ? platform.origin\n          : undefined;\n      const parsed = new URL(fullPath, urlBase);\n      const protocol = parsed.protocol || supportedProtocols[0];\n\n      if (protocol === 'data:') {"
+        },
+        {
+          "id": "c6",
+          "path": "lib/adapters/http.js",
+          "startLine": 1599,
+          "endLine": 1658,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/adapters/http.js#L1599-L1658",
+          "kind": "source",
+          "valid": true,
+          "code": "            }\n          });\n\n          responseStream.on('aborted', function handlerStreamAborted() {\n            if (rejected) {\n              return;\n            }\n\n            const err = new AxiosError(\n              'stream has been aborted',\n              AxiosError.ERR_BAD_RESPONSE,\n              config,\n              lastRequest,\n              response\n            );\n            responseStream.destroy(err);\n            reject(err);\n          });\n\n          responseStream.on('error', function handleStreamError(err) {\n            if (rejected) return;\n            reject(AxiosError.from(err, null, config, lastRequest, response));\n          });\n\n          responseStream.on('end', function handleStreamEnd() {\n            try {\n              let responseData =\n                responseBuffer.length === 1 ? responseBuffer[0] : Buffer.concat(responseBuffer);\n              if (responseType !== 'arraybuffer') {\n                responseData = responseData.toString(responseEncoding);\n                if (!responseEncoding || responseEncoding === 'utf8') {\n                  responseData = utils.stripBOM(responseData);\n                }\n              }\n              response.data = responseData;\n            } catch (err) {\n              return reject(AxiosError.from(err, null, config, response.request, response));\n            }\n            settle(resolve, reject, response);\n          });\n        }\n\n        abortEmitter.once('abort', (err) => {\n          if (!responseStream.destroyed) {\n            responseStream.emit('error', err);\n            responseStream.destroy();\n          }\n        });\n      });\n\n      abortEmitter.once('abort', (err) => {\n        if (req.close) {\n          req.close();\n        } else {\n          req.destroy(err);\n        }\n      });\n\n      // Handle errors\n      req.on('error', function handleRequestError(err) {"
+        },
+        {
+          "id": "c11",
+          "path": "lib/helpers/composeSignals.js",
+          "startLine": 5,
+          "endLine": 69,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/helpers/composeSignals.js#L5-L69",
+          "kind": "source",
+          "valid": true,
+          "code": "const composeSignals = (signals, timeout) => {\n  signals = signals ? signals.filter(Boolean) : [];\n\n  if (!timeout && !signals.length) {\n    return;\n  }\n\n  const controller = new AbortController();\n\n  let aborted = false;\n\n  const onabort = function (reason) {\n    if (!aborted) {\n      aborted = true;\n      unsubscribe();\n      const err = reason instanceof Error ? reason : this.reason;\n      controller.abort(\n        err instanceof AxiosError\n          ? err\n          : new CanceledError(err instanceof Error ? err.message : err)\n      );\n    }\n  };\n\n  let timer =\n    timeout &&\n    setTimeout(() => {\n      timer = null;\n      onabort(new AxiosError(`timeout of ${timeout}ms exceeded`, AxiosError.ETIMEDOUT));\n    }, timeout);\n\n  const unsubscribe = () => {\n    if (!signals) {\n      return;\n    }\n    timer && clearTimeout(timer);\n    timer = null;\n    signals.forEach((signal) => {\n      const unsubscribeSignal = utils.getSafeProp(signal, 'unsubscribe');\n      utils.isFunction(unsubscribeSignal)\n        ? unsubscribeSignal.call(signal, onabort)\n        : signal.removeEventListener('abort', onabort);\n    });\n    signals = null;\n  };\n\n  signals.forEach((signal) => {\n    if (aborted) {\n      return;\n    }\n\n    if (signal.aborted) {\n      onabort.call(signal);\n      return;\n    }\n\n    signal.addEventListener('abort', onabort, { once: true });\n  });\n\n  const { signal } = controller;\n\n  signal.unsubscribe = () => utils.asap(unsubscribe);\n\n  return signal;\n};"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": true,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 332,
+      "firstTextMs": 694,
+      "totalMs": 1672,
+      "usage": {
+        "inputTokens": 9294,
+        "outputTokens": 246,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "lib/core/Axios.js",
+          "lines": "67-126"
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/Axios.js",
+          "lines": "128-187"
+        },
+        {
+          "id": "c3",
+          "path": "lib/core/Axios.js",
+          "lines": "228-287"
+        },
+        {
+          "id": "c4",
+          "path": "lib/adapters/http.js",
+          "lines": "849-908"
+        },
+        {
+          "id": "c5",
+          "path": "lib/adapters/http.js",
+          "lines": "899-958"
+        },
+        {
+          "id": "c6",
+          "path": "lib/adapters/http.js",
+          "lines": "1599-1658"
+        },
+        {
+          "id": "c7",
+          "path": "examples/abort-controller/index.html",
+          "lines": "51-110"
+        },
+        {
+          "id": "c8",
+          "path": "docs/pages/advanced/request-config.md",
+          "lines": "401-460"
+        },
+        {
+          "id": "c9",
+          "path": "index.d.cts",
+          "lines": "693-752"
+        },
+        {
+          "id": "c10",
+          "path": "tests/unit/core/AxiosError.test.js",
+          "lines": "1501-1560"
+        },
+        {
+          "id": "c11",
+          "path": "lib/helpers/composeSignals.js",
+          "lines": "5-69"
+        },
+        {
+          "id": "c12",
+          "path": "tests/browser/cancel.browser.test.js",
+          "lines": "136-195"
+        },
+        {
+          "id": "c13",
+          "path": "lib/core/AxiosHeaders.js",
+          "lines": "463-488"
+        },
+        {
+          "id": "c14",
+          "path": "lib/axios.js",
+          "lines": "46-89"
+        },
+        {
+          "id": "c15",
+          "path": "lib/adapters/adapters.js",
+          "lines": "55-115"
+        },
+        {
+          "id": "c16",
+          "path": "lib/core/AxiosError.js",
+          "lines": "710-726"
+        },
+        {
+          "id": "c17",
+          "path": "lib/defaults/transitional.js",
+          "lines": "1-11",
+          "defines": [
+            "legacyInterceptorReqResOrdering",
+            "clarifyTimeoutError"
+          ]
+        }
+      ],
+      "settingNames": [
+        "legacyInterceptorReqResOrdering",
+        "clarifyTimeoutError",
+        "signal"
+      ],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "hono-context-json-tr",
+      "lang": "tr",
+      "repo": "honojs/hono",
+      "answerable": true,
+      "question": "Hono'da c.json() yanıtı nasıl oluşturuyor ve Content-Type başlığını nerede ayarlıyor?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Hono, `.json()` metodunu çağırarak gelen nesneyi JSON dizgesine dönüştürür ve `application/json` içerik türüyle yeni bir yanıt nesnesi oluşturur [[c6]].\n\n1. `Context` sınıfı içerisindeki `json` getter metodu çağrılır [[c6]].\n2. `JSON.stringify(object)` kullanılarak `body` değeri hazırlanır; eğer sonuç `undefined` ise bir `TypeError` fırlatılır [[c6]].\n3. `setDefaultContentType('application/json', headers)` fonksiyonu çağrılarak `Content-Type` başlığının `application/json` olarak ayarlanması sağlanır [[c6]].\n4. Son olarak `this.#newResponse(body, arg, ...)` metodu çağrılarak nihai `Response` nesnesi döndürülür [[c6]].",
+      "citations": [
+        {
+          "id": "c6",
+          "path": "src/context.ts",
+          "startLine": 785,
+          "endLine": 816,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/context.ts#L785-L816",
+          "kind": "source",
+          "valid": true,
+          "code": "  /**\n   * `.json()` can render JSON as `Content-Type:application/json`.\n   *\n   * @see {@link https://hono.dev/docs/api/context#json}\n   *\n   * @example\n   * ```ts\n   * app.get('/api', (c) => {\n   *   return c.json({ message: 'Hello!' })\n   * })\n   * ```\n   */\n  get json(): JSONRespond {\n    return <\n      T extends JSONValue | {} | InvalidJSONValue,\n      U extends ContentfulStatusCode = ContentfulStatusCode,\n    >(\n      object: T,\n      arg?: U | ResponseOrInit<U>,\n      headers?: HeaderRecord\n    ): JSONRespondReturn<T, U> => {\n      const body = JSON.stringify(object)\n      if (body === undefined) {\n        throw new TypeError('Value is not JSON serializable')\n      }\n      return this.#newResponse(\n        body,\n        arg,\n        setDefaultContentType('application/json', headers)\n      ) /* eslint-disable @typescript-eslint/no-explicit-any */ as any\n    }\n  }"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": true,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 180,
+      "firstTextMs": 613,
+      "totalMs": 1275,
+      "usage": {
+        "inputTokens": 7955,
+        "outputTokens": 184,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "src/middleware/pretty-json/index.ts",
+          "lines": "1-6"
+        },
+        {
+          "id": "c2",
+          "path": "src/middleware/pretty-json/index.ts",
+          "lines": "28-28"
+        },
+        {
+          "id": "c3",
+          "path": "src/middleware/pretty-json/index.ts",
+          "lines": "30-69"
+        },
+        {
+          "id": "c4",
+          "path": "src/context.ts",
+          "lines": "209-230"
+        },
+        {
+          "id": "c5",
+          "path": "src/context.ts",
+          "lines": "240-249"
+        },
+        {
+          "id": "c6",
+          "path": "src/context.ts",
+          "lines": "785-816"
+        },
+        {
+          "id": "c7",
+          "path": "src/hono-base.ts",
+          "lines": "104-132"
+        },
+        {
+          "id": "c8",
+          "path": "src/hono-base.ts",
+          "lines": "341-406"
+        },
+        {
+          "id": "c9",
+          "path": "src/hono-base.ts",
+          "lines": "427-457"
+        },
+        {
+          "id": "c10",
+          "path": "src/request.ts",
+          "lines": "254-268"
+        },
+        {
+          "id": "c11",
+          "path": "src/middleware/compress/index.ts",
+          "lines": "48-137"
+        },
+        {
+          "id": "c12",
+          "path": "src/client/fetch-result-please.ts",
+          "lines": "85-100"
+        },
+        {
+          "id": "c13",
+          "path": "src/helper/handler/define-handler.ts",
+          "lines": "103-103"
+        },
+        {
+          "id": "c14",
+          "path": "src/middleware/pretty-json/index.test.ts",
+          "lines": "51-110"
+        },
+        {
+          "id": "c15",
+          "path": "src/middleware/pretty-json/index.test.ts",
+          "lines": "101-160"
+        },
+        {
+          "id": "c16",
+          "path": "src/middleware/pretty-json/index.test.ts",
+          "lines": "151-210"
+        },
+        {
+          "id": "c17",
+          "path": "src/types.ts",
+          "lines": "1-24"
+        },
+        {
+          "id": "c18",
+          "path": "src/index.ts",
+          "lines": "1-53"
+        },
+        {
+          "id": "c19",
+          "path": "src/helper/streaming/text.ts",
+          "lines": "6-15"
+        },
+        {
+          "id": "c20",
+          "path": "src/middleware/jwk/jwk.ts",
+          "lines": "176-196"
+        }
+      ],
+      "settingNames": [
+        "contentTypeFilter"
+      ],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "hono-basic-auth-en",
+      "lang": "en",
+      "repo": "honojs/hono",
+      "answerable": true,
+      "question": "How does Hono's basic auth middleware check the username and password, and does it protect against timing attacks?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Hono's basic auth middleware checks credentials by comparing the request credentials against configured options or additional users, and it protects against timing attacks using `timingSafeEqual`.\n\n1. The middleware is created by `basicAuth`, which validates the options and sets default values for `realm` as `\"Secure Area\"` and `invalidUserMessage` as `\"Unauthorized\"` if they are not provided [[c3]].\n2. When a request arrives, `basicAuth` calls `auth(ctx.req.raw)` to extract the request's username and password [[c3]].\n3. If `verifyUser` is provided in the options, it directly invokes `options.verifyUser(requestUser.username, requestUser.password, ctx)` [[c3]].\n4. Otherwise, it iterates through the list of users and calls `timingSafeEqual` for both the username and the password fields [[c3]].\n5. Inside `timingSafeEqual`, Hono computes hashes using `hashFunction` (which defaults to `sha256` if not supplied) and compares both the resulting hashes and the original strings using constant-time string comparisons [[c15]].",
+      "citations": [
+        {
+          "id": "c3",
+          "path": "src/middleware/basic-auth/index.ts",
+          "startLine": 32,
+          "endLine": 161,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/middleware/basic-auth/index.ts#L32-L161",
+          "kind": "source",
+          "valid": true,
+          "code": "/**\n * Basic Auth Middleware for Hono.\n *\n * @see {@link https://hono.dev/docs/middleware/builtin/basic-auth}\n *\n * @param {BasicAuthOptions} options - The options for the basic authentication middleware.\n * @param {string} options.username - The username for authentication.\n * @param {string} options.password - The password for authentication.\n * @param {string} [options.realm=\"Secure Area\"] - The realm attribute for the WWW-Authenticate header.\n * @param {StringHashFunction} [options.hashFunction] - The hash function used for secure comparison.\n * @param {Function} [options.verifyUser] - The function to verify user credentials.\n * @param {string | object | MessageFunction} [options.invalidUserMessage=\"Unauthorized\"] - The invalid user message.\n * @param {Function} [options.onAuthSuccess] - Callback function called on successful authentication.\n * @param {...{ username: string; password: string }} [users] - Additional user credentials.\n * @returns {MiddlewareHandler} The middleware handler function.\n * @throws {HTTPException} If neither \"username and password\" nor \"verifyUser\" options are provided.\n *\n * @example\n * ```ts\n * const app = new Hono()\n *\n * app.use(\n *   '/auth/*',\n *   basicAuth({\n *     username: 'hono',\n *     password: 'ahotproject',\n *   })\n * )\n *\n * app.get('/auth/page', (c) => {\n *   return c.text('You are authorized')\n * })\n * ```\n *\n * @example\n * ```ts\n * // With onAuthSuccess callback\n * app.use(\n *   '/auth/*',\n *   basicAuth({\n *     username: 'hono',\n *     password: 'ahotproject',\n *     onAuthSuccess: (c, username) => {\n *       c.set('user', { name: username, role: 'admin' })\n *       console.log(`User ${username} authenticated`)\n *     },\n *   })\n * )\n * ```\n */\nexport const basicAuth = (\n  options: BasicAuthOptions,\n  ...users: { username: string; password: string }[]\n): MiddlewareHandler => {\n  const usernamePasswordInOptions = 'username' in options && 'password' in options\n  const verifyUserInOptions = 'verifyUser' in options\n\n  if (!(usernamePasswordInOptions || verifyUserInOptions)) {\n    throw new Error(\n      'basic auth middleware requires options for \"username and password\" or \"verifyUser\"'\n    )\n  }\n\n  if (!options.realm) {\n    options.realm = 'Secure Area'\n  }\n\n  if (!options.invalidUserMessage) {\n    options.invalidUserMessage = 'Unauthorized'\n  }\n\n  if (usernamePasswordInOptions) {\n    users.unshift({ username: options.username, password: options.password })\n  }\n\n  for (const user of users) {\n    if (typeof user.username !== 'string' || typeof user.password !== 'string') {\n      throw new Error('basic auth middleware requires \"username\" and \"password\" to be strings')\n    }\n  }\n\n  return async function basicAuth(ctx, next) {\n    const requestUser = auth(ctx.req.raw)\n    if (requestUser) {\n      if (verifyUserInOptions) {\n        if (await options.verifyUser(requestUser.username, requestUser.password, ctx)) {\n          if (options.onAuthSuccess) {\n            await options.onAuthSuccess(ctx, requestUser.username)\n          }\n          await next()\n          return\n        }\n      } else {\n        for (const user of users) {\n          const [usernameEqual, passwordEqual] = await Promise.all([\n            timingSafeEqual(user.username, requestUser.username, options.hashFunction),\n            timingSafeEqual(user.password, requestUser.password, options.hashFunction),\n          ])\n          if (usernameEqual && passwordEqual) {\n            if (options.onAuthSuccess) {\n              await options.onAuthSuccess(ctx, requestUser.username)\n            }\n            await next()\n            return\n          }\n        }\n      }\n    }\n    // Invalid user.\n    const status = 401\n    const headers = {\n      'WWW-Authenticate': 'Basic realm=\"' + options.realm?.replace(/[\\\\\"]/g, '\\\\$&') + '\"',\n    }\n    const responseMessage =\n      typeof options.invalidUserMessage === 'function'\n        ? await options.invalidUserMessage(ctx)\n        : options.invalidUserMessage\n    const res =\n      typeof responseMessage === 'string'\n        ? new Response(responseMessage, { status, headers })\n        : new Response(JSON.stringify(responseMessage), {\n            status,\n            headers: {\n              ...headers,\n              'content-type': 'application/json',\n            },\n          })\n    throw new HTTPException(status, { res })\n  }\n}"
+        },
+        {
+          "id": "c15",
+          "path": "src/utils/buffer.ts",
+          "startLine": 44,
+          "endLine": 63,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/utils/buffer.ts#L44-L63",
+          "kind": "source",
+          "valid": true,
+          "code": "export const timingSafeEqual = async (\n  a: string,\n  b: string,\n  hashFunction?: StringHashFunction\n): Promise<boolean> => {\n  if (!hashFunction) {\n    hashFunction = sha256\n  }\n\n  const [sa, sb] = await Promise.all([hashFunction(a), hashFunction(b)])\n\n  if (sa == null || sb == null || typeof sa !== 'string' || typeof sb !== 'string') {\n    return false\n  }\n\n  const hashEqual = constantTimeEqualString(sa, sb)\n  const originalEqual = constantTimeEqualString(a, b)\n\n  return hashEqual && originalEqual\n}"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": true,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 528,
+      "firstTextMs": 565,
+      "totalMs": 1695,
+      "usage": {
+        "inputTokens": 10453,
+        "outputTokens": 239,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "src/middleware/basic-auth/index.ts",
+          "lines": "1-11"
+        },
+        {
+          "id": "c2",
+          "path": "src/middleware/basic-auth/index.ts",
+          "lines": "15-30"
+        },
+        {
+          "id": "c3",
+          "path": "src/middleware/basic-auth/index.ts",
+          "lines": "32-161"
+        },
+        {
+          "id": "c4",
+          "path": "src/middleware/bearer-auth/index.ts",
+          "lines": "1-15"
+        },
+        {
+          "id": "c5",
+          "path": "src/middleware/bearer-auth/index.ts",
+          "lines": "17-17"
+        },
+        {
+          "id": "c6",
+          "path": "src/middleware/bearer-auth/index.ts",
+          "lines": "46-105"
+        },
+        {
+          "id": "c7",
+          "path": "src/middleware/jwk/jwk.ts",
+          "lines": "1-47"
+        },
+        {
+          "id": "c8",
+          "path": "src/middleware/jwt/jwt.ts",
+          "lines": "22-163"
+        },
+        {
+          "id": "c9",
+          "path": "src/middleware/csrf/index.ts",
+          "lines": "32-151"
+        },
+        {
+          "id": "c10",
+          "path": "src/middleware/basic-auth/index.test.ts",
+          "lines": "1-60"
+        },
+        {
+          "id": "c11",
+          "path": "runtime-tests/deno/middleware.test.tsx",
+          "lines": "1-60"
+        },
+        {
+          "id": "c12",
+          "path": "src/middleware/bearer-auth/index.test.ts",
+          "lines": "1-60"
+        },
+        {
+          "id": "c13",
+          "path": "src/http-exception.ts",
+          "lines": "20-78"
+        },
+        {
+          "id": "c14",
+          "path": "src/types.ts",
+          "lines": "1350-1409"
+        },
+        {
+          "id": "c15",
+          "path": "src/utils/buffer.ts",
+          "lines": "44-63"
+        },
+        {
+          "id": "c16",
+          "path": "src/context.ts",
+          "lines": "29-55"
+        }
+      ],
+      "settingNames": [
+        "username",
+        "password",
+        "invalidUserMessage",
+        "onAuthSuccess"
+      ],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "hono-overview-tr",
+      "lang": "tr",
+      "repo": "honojs/hono",
+      "answerable": true,
+      "question": "Bu proje ne işe yarıyor ve ana modülleri neler?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Hono, Web Standartları üzerine inşa edilmiş, hafif ve son derece hızlı bir web çatısıdır [[c1]]. Node.js, Cloudflare Workers, Fastly Compute, Deno, Bun, Vercel, AWS Lambda ve Lambda@Edge dahil olmak üzere herhangi bir JavaScript çalışma ortamında çalışabilir [[c1]].\n\nProjenin ana modülleri ve dizin yapısı şunlardır:\n\n* **Çalışma Ortamı Adaptörleri (`adapters`):** Farklı JavaScript çalışma ortamları ve sunucular için entegrasyon adaptörleri sağlar.\n* **RPC İstemcisi (`src-client`):** Hono uygulamaları ile uçtan uca tip güvenli iletişim kuran RPC istemcisini sunar.\n* **Yardımcı Araçlar (`src-helper`):** Çerez, akış, HTML ve çatı yardımcı fonksiyonlarını içerir.\n* **JSX Motoru (`src-jsx`):** Hono'nun dahili hafif JSX şablon motorunu ve DOM bileşenlerini sağlar.\n* **HTTP Ara Yazılımları (`src-middleware`):** CORS, kimlik doğrulama, sıkıştırma ve önbellekleme gibi yerleşik ara yazılımları barındırır.\n* **Hazır Ayarlar (`src-preset`):** Farklı boyut ve kullanım senaryoları için önceden yapılandırılmış Hono sürümlerini sunar.\n* **Çekirdek Uygulama Mantığı (`src-root`):** Hono web çatısının temel sınıflarını, istek ve bağlam yönetimini sağlar.\n* **Yönlendirme Algoritmaları (`src-router`):** `RegExpRouter` ve `TrieRouter` gibi hızlı URL eşleştirme algoritmalarını uygular.\n* **Temel Yardımcılar (`src-utils`):** URL, başlık, şifreleme ve dize işleme gibi düşük seviyeli yardımcı fonksiyonları içerir.\n* **Doğrulama Modülü (`src-validator`):** İstek parametreleri ve gövdeleri için doğrulama yardımcılarını sağlar.",
+      "citations": [
+        {
+          "id": "c1",
+          "path": "README.md",
+          "startLine": 1,
+          "endLine": 60,
+          "url": "https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/README.md#L1-L60",
+          "kind": "docs",
+          "valid": true,
+          "code": "<div align=\"center\">\n  <a href=\"https://hono.dev\">\n    <img src=\"https://raw.githubusercontent.com/honojs/hono/main/docs/images/hono-title.png\" width=\"500\" height=\"auto\" alt=\"Hono\"/>\n  </a>\n</div>\n\n<hr />\n\n[![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/honojs/hono/ci.yml?branch=main)](https://github.com/honojs/hono/actions)\n[![GitHub](https://img.shields.io/github/license/honojs/hono)](https://github.com/honojs/hono/blob/main/LICENSE)\n[![npm](https://img.shields.io/npm/v/hono)](https://www.npmjs.com/package/hono)\n[![npm](https://img.shields.io/npm/dm/hono)](https://www.npmjs.com/package/hono)\n[![JSR](https://jsr.io/badges/@hono/hono)](https://jsr.io/@hono/hono)\n[![Bundle Size](https://img.shields.io/bundlephobia/min/hono)](https://bundlephobia.com/result?p=hono)\n[![Bundle Size](https://img.shields.io/bundlephobia/minzip/hono)](https://bundlephobia.com/result?p=hono)\n[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/honojs/hono)](https://github.com/honojs/hono/pulse)\n[![GitHub last commit](https://img.shields.io/github/last-commit/honojs/hono)](https://github.com/honojs/hono/commits/main)\n[![codecov](https://codecov.io/github/honojs/hono/graph/badge.svg)](https://codecov.io/github/honojs/hono)\n[![Discord badge](https://img.shields.io/discord/1011308539819597844?label=Discord&logo=Discord)](https://discord.gg/KMh2eNSdxV)\n\nHono - _**means flame🔥 in Japanese**_ - is a small, simple, and ultrafast web framework built on Web Standards. It works on any JavaScript runtime: Cloudflare Workers, Fastly Compute, Deno, Bun, Vercel, AWS Lambda, Lambda@Edge, and Node.js.\n\nFast, but not only fast.\n\n```ts\nimport { Hono } from 'hono'\nconst app = new Hono()\n\napp.get('/', (c) => c.text('Hono!'))\n\nexport default app\n```\n\n## Quick Start\n\n```bash\nnpm create hono@latest\n```\n\n## Features\n\n- **Ultrafast** 🚀 - The router `RegExpRouter` is really fast. Not using linear loops. Fast.\n- **Lightweight** 🪶 - The `hono/tiny` preset is under 12kB. Hono has zero dependencies and uses only the Web Standard API.\n- **Multi-runtime** 🌍 - Works on Cloudflare Workers, Fastly Compute, Deno, Bun, AWS Lambda, Lambda@Edge, or Node.js. The same code runs on all platforms.\n- **Batteries Included** 🔋 - Hono has built-in middleware, custom middleware, and third-party middleware. Batteries included.\n- **Delightful DX** 😃 - Super clean APIs. First-class TypeScript support. Now, we've got \"Types\".\n\n## Documentation\n\nThe documentation is available on [hono.dev](https://hono.dev).\n\n## Migration\n\nThe migration guide is available on [docs/MIGRATION.md](docs/MIGRATION.md).\n\n## Communication\n\n[X](https://x.com/honojs) and [Discord channel](https://discord.gg/KMh2eNSdxV) are available.\n\n## Contributing"
+        }
+      ],
+      "intent": "overview",
+      "sourceInContext": null,
+      "sourceCited": null,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 82,
+      "firstTextMs": 585,
+      "totalMs": 1514,
+      "usage": {
+        "inputTokens": 11805,
+        "outputTokens": 458,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "README.md",
+          "lines": "1-60"
+        },
+        {
+          "id": "c2",
+          "path": "README.md",
+          "lines": "51-84"
+        },
+        {
+          "id": "c3",
+          "path": "docs/CONTRIBUTING.md",
+          "lines": "1-37"
+        },
+        {
+          "id": "c4",
+          "path": "src/router/reg-exp-router/router.ts",
+          "lines": "1-16"
+        },
+        {
+          "id": "c5",
+          "path": "src/router/reg-exp-router/router.ts",
+          "lines": "25-38"
+        },
+        {
+          "id": "c6",
+          "path": "src/router/reg-exp-router/router.ts",
+          "lines": "40-149"
+        },
+        {
+          "id": "c7",
+          "path": "src/jsx/dom/render.ts",
+          "lines": "44-69"
+        },
+        {
+          "id": "c8",
+          "path": "src/jsx/dom/render.ts",
+          "lines": "482-591"
+        },
+        {
+          "id": "c9",
+          "path": "src/jsx/dom/render.ts",
+          "lines": "620-679"
+        },
+        {
+          "id": "c10",
+          "path": "src/router/reg-exp-router/prepared-router.ts",
+          "lines": "9-93"
+        },
+        {
+          "id": "c11",
+          "path": "src/hono-base.ts",
+          "lines": "1-29"
+        },
+        {
+          "id": "c12",
+          "path": "src/middleware/cors/index.ts",
+          "lines": "24-164"
+        },
+        {
+          "id": "c13",
+          "path": "src/types.ts",
+          "lines": "1800-1859"
+        },
+        {
+          "id": "c14",
+          "path": "src/helper/ssg/ssg.ts",
+          "lines": "32-51"
+        },
+        {
+          "id": "c15",
+          "path": "src/router.ts",
+          "lines": "1-22"
+        },
+        {
+          "id": "c16",
+          "path": "src/router/reg-exp-router/index.ts",
+          "lines": "1-7"
+        },
+        {
+          "id": "c17",
+          "path": "src/router/reg-exp-router/matcher.ts",
+          "lines": "10-33"
+        },
+        {
+          "id": "c18",
+          "path": "src/router/reg-exp-router/node.ts",
+          "lines": "1-8"
+        }
+      ],
+      "settingNames": [],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "scrapy-httperror-tr",
+      "lang": "tr",
+      "repo": "scrapy/scrapy",
+      "answerable": true,
+      "question": "Scrapy'de HttpErrorMiddleware hangi yanıtları spider'a göndermeden eliyor ve buna nasıl izin verebilirim?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Scrapy'de `HttpErrorMiddleware`, HTTP durum kodu 200 ile 300 (dahil değil) aralığında olmayan başarısız yanıtları filtreleyerek spider'a ulaşmasını engeller [[c1]][[c4]]. \n\nBu yanıtları elemek yerine spider'ınızın işlemesine izin vermek için şu yöntemleri kullanabilirsiniz:\n\n* Belirli durum kodlarını spider'ınızın doğrudan ele alabilmesi için `HANDLE_HTTP_CODES` ayarını kullanabilirsiniz [[c4]].\n* Tekil istekler için ise `handle_http_codes` istek meta anahtarını (request meta key) kullanarak hangi durum kodlarına izin verileceğini belirtebilirsiniz [[c4]].",
+      "citations": [
+        {
+          "id": "c1",
+          "path": "scrapy/spidermiddlewares/httperror.py",
+          "startLine": 45,
+          "endLine": 117,
+          "url": "https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/spidermiddlewares/httperror.py#L45-L117",
+          "kind": "source",
+          "valid": true,
+          "code": "class HttpErrorMiddleware:\n    \"\"\"Filter out unsuccessful (erroneous) HTTP responses so that spiders don't\n    have to deal with them, which (most of the time) imposes an overhead,\n    consumes more resources, and makes the spider logic more complex.\"\"\"\n\n    crawler: Crawler\n\n    def __init__(self, settings: BaseSettings):\n        self._status_handling = StatusHandling(settings, legacy_settings=True)\n\n    @property\n    def handle_httpstatus_all(self) -> bool:\n        _warn_deprecated_attribute(\"handle_httpstatus_all\")\n        return self._status_handling._settings_value is True\n\n    @handle_httpstatus_all.setter\n    def handle_httpstatus_all(self, value: bool) -> None:\n        _warn_deprecated_attribute(\"handle_httpstatus_all\")\n        if value:\n            self._status_handling._settings_value = True\n        elif self._status_handling._settings_value is True:\n            self._status_handling._settings_value = False\n\n    @property\n    def handle_httpstatus_list(self) -> Container[int]:\n        _warn_deprecated_attribute(\"handle_httpstatus_list\")\n        value = self._status_handling._settings_value\n        return [] if isinstance(value, bool) else value\n\n    @handle_httpstatus_list.setter\n    def handle_httpstatus_list(self, value: Container[int]) -> None:\n        _warn_deprecated_attribute(\"handle_httpstatus_list\")\n        # As before, handle_httpstatus_all takes precedence.\n        if self._status_handling._settings_value is not True:\n            self._status_handling._settings_value = normalize(value)\n\n    @classmethod\n    def from_crawler(cls, crawler: Crawler) -> Self:\n        o = cls(crawler.settings)\n        o.crawler = crawler\n        crawler.signals.connect(o.spider_opened, signal=signals.spider_opened)\n        return o\n\n    def spider_opened(self, spider: Spider) -> None:\n        self._status_handling.spider_opened(spider)\n\n    @_warn_spider_arg\n    def process_spider_input(\n        self, response: Response, spider: Spider | None = None\n    ) -> None:\n        if 200 <= response.status < 300:  # common case\n            return\n        if self._status_handling.handles(response.status, response.meta):\n            return\n        raise HttpError(response, \"Ignoring non-200 response\")\n\n    @_warn_spider_arg\n    def process_spider_exception(\n        self, response: Response, exception: Exception, spider: Spider | None = None\n    ) -> Iterable[Any] | None:\n        if isinstance(exception, HttpError):\n            stats = self.crawler.stats\n            stats.inc_value(\"httperror/response_ignored_count\")\n            stats.inc_value(\n                f\"httperror/response_ignored_status_count/{response.status}\"\n            )\n            logger.info(\n                \"Ignoring response %(response)r: HTTP status code is not handled or not allowed\",\n                {\"response\": response},\n                extra={\"spider\": self.crawler.spider},\n            )\n            return ()\n        return None"
+        },
+        {
+          "id": "c4",
+          "path": "docs/topics/spider-middleware.rst",
+          "startLine": 201,
+          "endLine": 260,
+          "url": "https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/docs/topics/spider-middleware.rst#L201-L260",
+          "kind": "docs",
+          "valid": true,
+          "code": "\nFor example:\n\n.. code-block:: python\n\n    class UniversalSpiderMiddleware:\n        async def process_spider_output_async(self, response, result):\n            async for r in result:\n                # ... do something with r\n                yield r\n\n        def process_spider_output(self, response, result):\n            for r in result:\n                # ... do something with r\n                yield r\n\n.. currentmodule:: None\n\nBase class for custom spider middlewares\n----------------------------------------\n\nScrapy provides a base class for custom spider middlewares. It's not required\nto use it but it can help with simplifying middleware implementations.\n\n.. autoclass:: scrapy.spidermiddlewares.base.BaseSpiderMiddleware\n   :members:\n\n.. _topics-spider-middleware-ref:\n\nBuilt-in spider middleware reference\n====================================\n\nThis page describes all spider middleware components that come with Scrapy. For\ninformation on how to use them and how to write your own spider middleware, see\nthe :ref:`spider middleware usage guide <topics-spider-middleware>`.\n\nFor a list of the components enabled by default (and their orders) see the\n:setting:`SPIDER_MIDDLEWARES_BASE` setting.\n\nDepthMiddleware\n---------------\n\n.. reqmeta:: depth\n\n.. autoclass:: scrapy.spidermiddlewares.depth.DepthMiddleware\n\nHttpErrorMiddleware\n-------------------\n\n.. autoclass:: scrapy.spidermiddlewares.httperror.HttpErrorMiddleware\n\nAccording to the `HTTP standard`_, successful responses are those whose\nstatus codes are in the 200-300 range.\n\n.. _HTTP standard: https://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html\n\nIf you still want to process response codes outside that range, use the\n:setting:`HANDLE_HTTP_CODES` setting or the :reqmeta:`handle_http_codes`\nrequest meta key to declare which status codes your spider handles itself.\n"
+        }
+      ],
+      "intent": "docs",
+      "sourceInContext": null,
+      "sourceCited": null,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 195,
+      "firstTextMs": 623,
+      "totalMs": 1286,
+      "usage": {
+        "inputTokens": 8955,
+        "outputTokens": 151,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "scrapy/spidermiddlewares/httperror.py",
+          "lines": "45-117"
+        },
+        {
+          "id": "c2",
+          "path": "docs/topics/spider-middleware.rst",
+          "lines": "1-60"
+        },
+        {
+          "id": "c3",
+          "path": "docs/topics/spider-middleware.rst",
+          "lines": "51-110"
+        },
+        {
+          "id": "c4",
+          "path": "docs/topics/spider-middleware.rst",
+          "lines": "201-260"
+        },
+        {
+          "id": "c5",
+          "path": "scrapy/downloadermiddlewares/httpauth.py",
+          "lines": "52-119"
+        },
+        {
+          "id": "c6",
+          "path": "docs/topics/downloader-middleware.rst",
+          "lines": "651-710"
+        },
+        {
+          "id": "c7",
+          "path": "docs/topics/downloader-middleware.rst",
+          "lines": "951-1010"
+        },
+        {
+          "id": "c8",
+          "path": "scrapy/_middleware.py",
+          "lines": "32-162"
+        },
+        {
+          "id": "c9",
+          "path": "docs/topics/settings.rst",
+          "lines": "2501-2560"
+        },
+        {
+          "id": "c10",
+          "path": "scrapy/downloadermiddlewares/redirect.py",
+          "lines": "201-270"
+        },
+        {
+          "id": "c11",
+          "path": "scrapy/core/downloader/_middleware.py",
+          "lines": "303-335"
+        },
+        {
+          "id": "c12",
+          "path": "scrapy/__init__.py",
+          "lines": "1-41"
+        },
+        {
+          "id": "c13",
+          "path": "scrapy/settings/default_settings.py",
+          "lines": "451-510",
+          "defines": [
+            "HTTPAUTH_USER",
+            "HTTPAUTH_PASS",
+            "HTTPAUTH_DOMAIN"
+          ]
+        }
+      ],
+      "settingNames": [
+        "HTTPAUTH_USER",
+        "HTTPAUTH_PASS",
+        "HTTPAUTH_DOMAIN"
+      ],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "scrapy-closespider-en",
+      "lang": "en",
+      "repo": "scrapy/scrapy",
+      "answerable": true,
+      "question": "How does the CloseSpider extension stop a crawl after a given number of items or pages?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "The `CloseSpider` extension stops a crawl when the item count or page count reaches thresholds configured in spider settings [[c2]].\n\n1. The `CloseSpider.__init__` method initializes the closing thresholds from crawler settings, looking up `CLOSESPIDER_ITEMCOUNT`, `CLOSESPIDER_PAGECOUNT`, and other options [[c2]]. It raises `NotConfigured` if none of these settings are enabled [[c2]].\n2. Depending on which thresholds are set, `CloseSpider.__init__` connects signals to handler methods: `crawler.signals.connect(self.page_count, signal=signals.response_received)` is connected if `pagecount` is set, and `crawler.signals.connect(self.item_scraped, signal=signals.item_scraped)` is connected if `itemcount` is set [[c2]].\n3. When a response is received, `CloseSpider.page_count` increments `self.counter[\"pagecount\"]` and compares it against `self.close_on[\"pagecount\"]` [[c2]]. If they match, it calls `self._close_spider(\"closespider_pagecount\")` [[c2]].\n4. When an item is scraped, `CloseSpider.item_scraped` increments `self.counter[\"itemcount\"]` and compares it against `self.close_on[\"itemcount\"]` [[c2]]. If they match, it calls `self._close_spider(\"closespider_itemcount\")` [[c2]].\n5. The `CloseSpider._close_spider` method schedules the engine to close the spider asynchronously by calling `self.crawler.engine.close_spider_async(reason=reason, error=error)` through `_schedule_coro` [[c2]].",
+      "citations": [
+        {
+          "id": "c2",
+          "path": "scrapy/extensions/closespider.py",
+          "startLine": 34,
+          "endLine": 147,
+          "url": "https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/extensions/closespider.py#L34-L147",
+          "kind": "source",
+          "valid": true,
+          "code": "class CloseSpider:\n    def __init__(self, crawler: Crawler):\n        self.crawler: Crawler = crawler\n\n        # for CLOSESPIDER_TIMEOUT\n        self.task: CallLaterResult | None = None\n\n        # for CLOSESPIDER_TIMEOUT_NO_ITEM\n        self.task_no_item: AsyncioLoopingCall[[], None] | LoopingCall | None = None\n\n        self.close_on: dict[str, Any] = {\n            \"timeout\": crawler.settings.getfloat(\"CLOSESPIDER_TIMEOUT\"),\n            \"itemcount\": crawler.settings.getint(\"CLOSESPIDER_ITEMCOUNT\"),\n            \"pagecount\": crawler.settings.getint(\"CLOSESPIDER_PAGECOUNT\"),\n            \"errorcount\": crawler.settings.getint(\"CLOSESPIDER_ERRORCOUNT\"),\n            \"timeout_no_item\": crawler.settings.getint(\"CLOSESPIDER_TIMEOUT_NO_ITEM\"),\n            \"pagecount_no_item\": crawler.settings.getint(\n                \"CLOSESPIDER_PAGECOUNT_NO_ITEM\"\n            ),\n        }\n\n        if not any(self.close_on.values()):\n            raise NotConfigured\n\n        self.counter: defaultdict[str, int] = defaultdict(int)\n\n        if self.close_on.get(\"errorcount\"):\n            crawler.signals.connect(self.error_count, signal=signals.spider_error)\n        if self.close_on.get(\"pagecount\") or self.close_on.get(\"pagecount_no_item\"):\n            crawler.signals.connect(self.page_count, signal=signals.response_received)\n        if self.close_on.get(\"timeout\"):\n            crawler.signals.connect(self.spider_opened, signal=signals.spider_opened)\n        if self.close_on.get(\"itemcount\") or self.close_on.get(\"pagecount_no_item\"):\n            crawler.signals.connect(self.item_scraped, signal=signals.item_scraped)\n        if self.close_on.get(\"timeout_no_item\"):\n            self.timeout_no_item: int = self.close_on[\"timeout_no_item\"]\n            self.items_in_period: int = 0\n            crawler.signals.connect(\n                self.spider_opened_no_item, signal=signals.spider_opened\n            )\n            crawler.signals.connect(\n                self.item_scraped_no_item, signal=signals.item_scraped\n            )\n\n        crawler.signals.connect(self.spider_closed, signal=signals.spider_closed)\n\n    @classmethod\n    def from_crawler(cls, crawler: Crawler) -> Self:\n        return cls(crawler)\n\n    def error_count(self, failure: Failure, response: Response, spider: Spider) -> None:\n        self.counter[\"errorcount\"] += 1\n        if self.counter[\"errorcount\"] == self.close_on[\"errorcount\"]:\n            self._close_spider(\"closespider_errorcount\", error=True)\n\n    def page_count(self, response: Response, request: Request, spider: Spider) -> None:\n        self.counter[\"pagecount\"] += 1\n        self.counter[\"pagecount_since_last_item\"] += 1\n        if self.counter[\"pagecount\"] == self.close_on[\"pagecount\"]:\n            self._close_spider(\"closespider_pagecount\")\n            return\n        if self.close_on[\"pagecount_no_item\"] and (\n            self.counter[\"pagecount_since_last_item\"]\n            >= self.close_on[\"pagecount_no_item\"]\n        ):\n            self._close_spider(\"closespider_pagecount_no_item\")\n\n    def spider_opened(self, spider: Spider) -> None:\n        self.task = call_later(\n            self.close_on[\"timeout\"], self._close_spider, \"closespider_timeout\"\n        )\n\n    def item_scraped(self, item: Any, spider: Spider) -> None:\n        self.counter[\"itemcount\"] += 1\n        self.counter[\"pagecount_since_last_item\"] = 0\n        if self.counter[\"itemcount\"] == self.close_on[\"itemcount\"]:\n            self._close_spider(\"closespider_itemcount\")\n\n    def spider_closed(self, spider: Spider) -> None:\n        if self.task:\n            self.task.cancel()\n            self.task = None\n\n        if self.task_no_item:\n            if self.task_no_item.running:  # pragma: no branch\n                self.task_no_item.stop()\n            self.task_no_item = None\n\n    def spider_opened_no_item(self, spider: Spider) -> None:\n        self.task_no_item = create_looping_call(self._count_items_produced)\n        self.task_no_item.start(self.timeout_no_item, now=False)\n\n        logger.info(\n            f\"Spider will stop when no items are produced after \"\n            f\"{self.timeout_no_item} seconds.\"\n        )\n\n    def item_scraped_no_item(self, item: Any, spider: Spider) -> None:\n        self.items_in_period += 1\n\n    def _count_items_produced(self) -> None:\n        if self.items_in_period >= 1:\n            self.items_in_period = 0\n        else:\n            logger.info(\n                f\"Closing spider since no items were produced in the last \"\n                f\"{self.timeout_no_item} seconds.\"\n            )\n            self._close_spider(\"closespider_timeout_no_item\")\n\n    def _close_spider(self, reason: str, *, error: bool = False) -> None:\n        _schedule_coro(\n            self.crawler.engine.close_spider_async(reason=reason, error=error)\n        )"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": true,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 230,
+      "firstTextMs": 579,
+      "totalMs": 1623,
+      "usage": {
+        "inputTokens": 9469,
+        "outputTokens": 379,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "scrapy/extensions/closespider.py",
+          "lines": "1-31"
+        },
+        {
+          "id": "c2",
+          "path": "scrapy/extensions/closespider.py",
+          "lines": "34-147"
+        },
+        {
+          "id": "c3",
+          "path": "scrapy/crawler.py",
+          "lines": "311-345"
+        },
+        {
+          "id": "c4",
+          "path": "scrapy/crawler.py",
+          "lines": "384-391"
+        },
+        {
+          "id": "c5",
+          "path": "scrapy/crawler.py",
+          "lines": "393-429"
+        },
+        {
+          "id": "c6",
+          "path": "scrapy/core/engine.py",
+          "lines": "411-419"
+        },
+        {
+          "id": "c7",
+          "path": "scrapy/core/engine.py",
+          "lines": "435-441"
+        },
+        {
+          "id": "c8",
+          "path": "scrapy/core/engine.py",
+          "lines": "943-1002"
+        },
+        {
+          "id": "c9",
+          "path": "scrapy/exceptions.py",
+          "lines": "58-88"
+        },
+        {
+          "id": "c10",
+          "path": "scrapy/item.py",
+          "lines": "69-154"
+        },
+        {
+          "id": "c11",
+          "path": "docs/topics/extensions.rst",
+          "lines": "251-310"
+        },
+        {
+          "id": "c12",
+          "path": "docs/topics/spiders.rst",
+          "lines": "351-410"
+        },
+        {
+          "id": "c13",
+          "path": "scrapy/spiders/crawl.py",
+          "lines": "166-209"
+        },
+        {
+          "id": "c14",
+          "path": "scrapy/__init__.py",
+          "lines": "1-41"
+        },
+        {
+          "id": "c15",
+          "path": "scrapy/utils/asyncio.py",
+          "lines": "123-154"
+        },
+        {
+          "id": "c16",
+          "path": "scrapy/http/__init__.py",
+          "lines": "1-32"
+        },
+        {
+          "id": "c17",
+          "path": "scrapy/signals.py",
+          "lines": "1-60"
+        },
+        {
+          "id": "c18",
+          "path": "scrapy/settings/default_settings.py",
+          "lines": "251-310",
+          "defines": [
+            "CLOSESPIDER_PAGECOUNT_NO_ITEM"
+          ]
+        }
+      ],
+      "settingNames": [
+        "CLOSESPIDER_PAGECOUNT_NO_ITEM"
+      ],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "axios-graphql-ws-tr",
+      "lang": "tr",
+      "repo": "axios/axios",
+      "answerable": false,
+      "question": "axios'ta GraphQL abonelikleri (subscriptions) WebSocket üzerinden nasıl yönetiliyor?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Kaynaklarda axios'un WebSocket üzerinden GraphQL aboneliklerini (subscriptions) yönettiğine dair herhangi bir bilgi bulunmamaktadır.",
+      "citations": [],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": false,
+      "expectedInContext": null,
+      "noEvidence": true,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 582,
+      "firstTextMs": 743,
+      "totalMs": 1423,
+      "usage": {
+        "inputTokens": 9376,
+        "outputTokens": 29,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "lib/core/AxiosError.js",
+          "lines": "1-29"
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/AxiosError.js",
+          "lines": "105-123"
+        },
+        {
+          "id": "c3",
+          "path": "lib/core/AxiosError.js",
+          "lines": "244-247"
+        },
+        {
+          "id": "c4",
+          "path": "lib/core/Axios.js",
+          "lines": "128-187"
+        },
+        {
+          "id": "c5",
+          "path": "lib/core/Axios.js",
+          "lines": "178-237"
+        },
+        {
+          "id": "c6",
+          "path": "lib/adapters/http.js",
+          "lines": "250-252"
+        },
+        {
+          "id": "c7",
+          "path": "lib/adapters/http.js",
+          "lines": "1649-1708"
+        },
+        {
+          "id": "c8",
+          "path": "docs/pages/advanced/request-config.md",
+          "lines": "351-410"
+        },
+        {
+          "id": "c9",
+          "path": "docs/scripts/process-sponsors.js",
+          "lines": "51-110"
+        },
+        {
+          "id": "c10",
+          "path": "tests/unit/core/AxiosError.test.js",
+          "lines": "2101-2160"
+        },
+        {
+          "id": "c11",
+          "path": "tests/unit/adapters/http.test.js",
+          "lines": "7766-7825"
+        },
+        {
+          "id": "c12",
+          "path": "docs/data/partners.json",
+          "lines": "1-60"
+        },
+        {
+          "id": "c13",
+          "path": "lib/adapters/xhr.js",
+          "lines": "1-60"
+        },
+        {
+          "id": "c14",
+          "path": "lib/adapters/fetch.js",
+          "lines": "694-753"
+        },
+        {
+          "id": "c15",
+          "path": "lib/axios.js",
+          "lines": "1-19"
+        },
+        {
+          "id": "c16",
+          "path": "lib/adapters/adapters.js",
+          "lines": "1-36"
+        }
+      ],
+      "settingNames": [
+        "httpAgent",
+        "httpsAgent",
+        "paramsSerializer",
+        "allowAbsoluteUrls"
+      ],
+      "dropped": [],
+      "expectedCited": null
+    },
+    {
+      "id": "scrapy-postgres-en",
+      "lang": "en",
+      "repo": "scrapy/scrapy",
+      "answerable": false,
+      "question": "Which built-in Scrapy component writes scraped items into a PostgreSQL database, and how is its connection pool configured?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "The provided sources do not contain a built-in Scrapy component that writes scraped items into a PostgreSQL database, nor do they specify how such a component's connection pool is configured.",
+      "citations": [],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": false,
+      "expectedInContext": null,
+      "noEvidence": true,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 405,
+      "firstTextMs": 1177,
+      "totalMs": 1714,
+      "usage": {
+        "inputTokens": 8883,
+        "outputTokens": 41,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "scrapy/item.py",
+          "lines": "1-18"
+        },
+        {
+          "id": "c2",
+          "path": "scrapy/item.py",
+          "lines": "21-22"
+        },
+        {
+          "id": "c3",
+          "path": "scrapy/item.py",
+          "lines": "69-154"
+        },
+        {
+          "id": "c4",
+          "path": "scrapy/core/_scraper.py",
+          "lines": "1-58"
+        },
+        {
+          "id": "c5",
+          "path": "scrapy/core/_scraper.py",
+          "lines": "497-500"
+        },
+        {
+          "id": "c6",
+          "path": "scrapy/core/_scraper.py",
+          "lines": "519-584"
+        },
+        {
+          "id": "c7",
+          "path": "extras/scrapy.1",
+          "lines": "1-60"
+        },
+        {
+          "id": "c8",
+          "path": "extras/scrapy.1",
+          "lines": "51-74"
+        },
+        {
+          "id": "c9",
+          "path": "docs/topics/items.rst",
+          "lines": "1-60"
+        },
+        {
+          "id": "c10",
+          "path": "docs/topics/components.rst",
+          "lines": "1-60"
+        },
+        {
+          "id": "c11",
+          "path": "scrapy/__init__.py",
+          "lines": "1-41"
+        },
+        {
+          "id": "c12",
+          "path": "scrapy/exporters.py",
+          "lines": "46-185"
+        },
+        {
+          "id": "c13",
+          "path": "scrapy/commands/parse.py",
+          "lines": "285-311"
+        },
+        {
+          "id": "c14",
+          "path": "scrapy/loader/__init__.py",
+          "lines": "1-17"
+        },
+        {
+          "id": "c15",
+          "path": "tests/spiders.py",
+          "lines": "1-33"
+        },
+        {
+          "id": "c16",
+          "path": "scrapy/utils/trackref.py",
+          "lines": "1-24"
+        },
+        {
+          "id": "c17",
+          "path": "scrapy/utils/misc.py",
+          "lines": "1-34"
+        },
+        {
+          "id": "c18",
+          "path": "scrapy/exporters.py",
+          "lines": "242-305",
+          "defines": [
+            "depth"
+          ]
+        }
+      ],
+      "settingNames": [
+        "pipelines",
+        "output",
+        "depth"
+      ],
+      "dropped": [],
+      "expectedCited": null
+    }
+  ],
+  "mergedAt": "2026-12-27T22:18:09.068Z"
+}

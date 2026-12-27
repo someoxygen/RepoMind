@@ -63,12 +63,13 @@ const fileLines = async (path: string) => {
 };
 
 describe("answer prompt versions (Stage 3B review)", () => {
-  it("answer.v2 is the default: sources carry their kind; code questions get the code-first rule and the step-by-step shape", async () => {
+  it("answer.v3 is the default (v2 rules plus setting defaults): sources carry their kind; code questions get the code-first rule and the step-by-step shape", async () => {
     const r = await ask(new FakeLlmProvider(), "How are failed jobs retried with backoff?");
-    expect(r.trace!.prompt).toBe("answer.v2");
+    expect(r.trace!.prompt).toBe("answer.v3");
+    expect(r.trace!.system).toContain("10. Options and settings");
     expect(r.trace!.intent).toBe("code");
     expect(r.trace!.system).toContain('kind="source"');
-    expect(r.trace!.system).toContain("the source code is right");
+    expect(r.trace!.system).toContain("the source code is right for what it shows");
     expect(r.trace!.system).toMatch(/200 to 450 tokens/);
     expect(r.trace!.user).toMatch(/<source id="c1" kind="(source|test|docs|config)"/);
     for (const s of r.trace!.sources) expect(r.trace!.user).toContain(`kind="${s.kind}" path="${s.path}"`);

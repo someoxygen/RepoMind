@@ -303,6 +303,7 @@
     "zoomOut": "Uzaklaştır",
     "fit": "Ekrana sığdır",
     "mutualPairs": "{count, plural, one {# modül çifti birbirini import ediyor} other {# modül çifti birbirini import ediyor}}",
-    "legendTypeCount": "import sayısı, parantezde yalnızca tip olanlar"
+    "legendTypeCount": "import sayısı, parantezde yalnızca tip olanlar",
+    "hiddenInDiagram": "diyagramda gizli"
   }
 }

@@ -6,4 +6,6 @@ export { CitationParser, stripMarkers, type ParsedPiece } from "./citations";
 export { ANSWER_PROMPT_VERSION, answerSystem, answerUserMessage, type PromptSource } from "./prompts/answer.v1";
 export { EXPAND_PROMPT_VERSION } from "./prompts/expand.v1";
 export { ANSWER_V2_VERSION, answerSystemV2, answerUserMessageV2 } from "./prompts/answer.v2";
+export { ANSWER_V3_VERSION, answerSystemV3, answerUserMessageV3 } from "./prompts/answer.v3";
+export { settingReads, rankSettings, assignsPattern, definedIn, settingDefaults, nameWords } from "./defaults";
 export { getSnapshotFile, getAnswerSnapshot, getSavedAnswers } from "./files";

@@ -207,8 +207,14 @@ describe("ModelRouter quotas (plan §5)", () => {
   it("the live answer chain from the env defaults never contains Hydrogen", () => {
     const env = parseEnv({ DATABASE_URL: "postgres://u:p@127.0.0.1:5432/x" });
     expect(env.LLM_CHAIN_ANSWER).toEqual([F5, F1]);
-    expect(env.LLM_CHAIN_ANALYZE[0]).toBe(H);
     expect(env.QUOTA_GEMINI_4_HYDROGEN_SHARE_ANALYZE).toBe(16);
+  });
+
+  it("repo analysis defaults to 3.5 Flash-Lite; Hydrogen is only chosen through the env", () => {
+    expect(parseEnv({ DATABASE_URL: "postgres://u:p@127.0.0.1:5432/x" }).LLM_CHAIN_ANALYZE).toEqual([F5]);
+    const opted = parseEnv({ DATABASE_URL: "postgres://u:p@127.0.0.1:5432/x", LLM_CHAIN_ANALYZE: "gemini-4-hydrogen,gemini-3.5-flash-lite" });
+    expect(opted.LLM_CHAIN_ANALYZE).toEqual([H, F5]);
+    expect(() => router(new FakeLlmProvider(), { chains: { answer: [F5, F1], analyze: opted.LLM_CHAIN_ANALYZE, expand: [F1] } })).not.toThrow();
   });
 
   it("deadline: the first-text timer is cut at the request deadline -> DEADLINE, no cooldown, no fallback", async () => {

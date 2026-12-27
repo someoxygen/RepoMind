@@ -178,3 +178,41 @@ Her dosya kod panelinde açılır. Teknoloji, giriş noktası ve lisans, okunduk
 - Hydrogen yalnızca analizde kullanılıyor.
 - Ücretli model veya servis yok; push yok.
 - Şema değişikliği: `drizzle/0004_stage4_analysis.sql`. Eklenenler: `snapshots.analysis`, `modules.kind`, `file_dependencies.type_only`.
+
+## 7. Onay sonrası düzeltmeler (2026-12-28)
+
+Aşama 4 onaylandı; Aşama 5'e geçmeden yapılanlar.
+
+### 7.1 Interceptor hatasının kökü (B)
+
+- **Mevcut yanıt (v2, 3.5 FL):** TR ve EN yanıt LIFO dedi, ama `lib/defaults/transitional.js` bağlamda yoktu. TR gerekçe belirsizdi; EN "varsayılan olarak falsy → `push`" dedi, yani varsayılanı yanlış tahmin etti.
+- **Doğrulama:**
+  - Kod: `legacyInterceptorReqResOrdering: true` (`lib/defaults/transitional.js:7`) ve `unshift` (`lib/core/Axios.js:238-244`).
+  - Davranış: axios 1.23.0 geçici bir klasöre kuruldu. `Axios.js`, `InterceptorManager.js` ve `transitional.js` indekslenen commit'le bayt bayt aynı. İki istek ve iki yanıt interceptor'ı ile taklit adaptörlü betik şu sırayı verdi: `request B (2.) -> request A (1.) -> adapter -> response A -> response B`. `legacyInterceptorReqResOrdering: false` ile ikisi de kayıt sırasında çalıştı.
+- **Genel çözüm (`answer.v3`, `src/modules/answer/defaults.ts`; axios'a özel kural yok):**
+  - **Ad toplama:** bağlamdaki kaynak ve config parçalarında okunan ayar adları toplanır: `config.x`, `options.x`, `transitional.x`, `{ x } = options`, `settings.getbool("X")`, `settings["X"]`.
+  - **Sıralama:** dalı bu ada bağlı olanlar (`if`, `?`, `&&`, `??`) ve soruyla kelime ortaklığı olanlar öne alınır; yalnız en üst kademe tutulur, en fazla 4 ad.
+  - **Tanım arama:** bağlamda bu adın değerini gösteren kod yoksa, snapshot'ta adı bir değerle atayan parçalar aranır. Değer sayılanlar: değişmez, fonksiyon ya da `?? değer` geri dönüşü. `name: validators.x()` gibi çağrılar, değişkenler, tip bildirimleri ve yorumlar sayılmaz. Doküman ve test dosyaları hiç kullanılmaz.
+  - **Ekleme:** bulunan en fazla 4 parça (1.600 token) `defines="x"` ile eklenir; bütçe için en alt sıradaki parçalar çıkarılır.
+  - **Prompt kural 10:** varsayılan yalnızca bir kaynak gösteriyorsa söylenir. Göstermiyorsa davranışın bu ayara bağlı olduğu söylenir, iki değerin ne yaptığı anlatılır ve varsayılanın kaynaklarda olmadığı belirtilir. Proje şablonu veya örnek config varsayılan değildir; ikisi de görünüyorsa ikisi de söylenir.
+  - **Prompt kural 11:** doküman kodla çelişiyor görünürse önce farkın bir ayardan gelip gelmediğine bakılır. "Kod esas" hükmü yalnızca varsayılan değerle çalışan kod yolu görünüyorsa verilir.
+- **Hata ve düzeltme:** v3'ün ilk koşusunda TR interceptor yanıtı yine yanlıştı. Bağlamdaki doküman örneği (`legacyInterceptorReqResOrdering: false`) "zaten tanımlı" sayılmıştı. Düzeltme: yalnızca kaynak ve config parçaları tanım sayılır. Sonra iki dilde de yanıt doğru ve `transitional.js` atıflı.
+- **Ölçüm** (`docs/stage-4/review-defaults.md`, atıf yapılan kodla):
+  - Interceptor vakası: v2'de 0/2 doğru gerekçe, v3'te 2/2.
+  - Tutulan 6 varsayılan sorusu (1b00fab'de commit edildi, her sürüm bir kez koşuldu, v3 düzeltmeden önce): iyileşme yok. Doğru yanıt v2'de 4, v3'te 3; v3'ün `validateStatus` gerekçesi daha kötü. Kalan sorunlar aramadan: `hono-base.ts:181` ve `default_settings.py` bağlama hiç girmedi, ayarı okuyan kod bağlamda olmayınca varsayılan da aranamıyor.
+  - Mevcut 16 soru (aynı gün v2 ve v3): durumlar aynı (13 yanıt, 3 doğru ret), hata 0, kalan atıfların hepsi geçerli, beklenen dosyalar atıflı. Ayrıştırıcının sildiği geçersiz atıf: v2'de 15, v3'te 0.
+- **Canlı prompt:** `CURRENT_ANSWER_PROMPT = answer.v3`. v1 ve v2 seçilebilir kalıyor.
+- **Geliştirme şeffaflığı:** ayar aramasının (LLM'siz) ilk denemesinde tutulan sorulardan ikisi (scrapy robots, hono strict) de kullanıldı. Hiçbir ayar onlara göre değiştirilmedi; değişiklikler interceptor vakasından ve birim testlerinden geldi.
+- **Eval:** 15 RPM sınırına takılan sorular `--pace 5000 --merge` ile yalnızca bir kez yeniden koşuldu.
+
+### 7.2 Küçük işler (C)
+
+- **Analiz modeli:** varsayılan zincir yalnızca `gemini-3.5-flash-lite`, sonra klasör adları. Hydrogen izin listesinde kalıyor ama yalnız `LLM_CHAIN_ANALYZE=gemini-4-hydrogen,gemini-3.5-flash-lite` ile seçilir. Bugün Hydrogen denenmedi.
+- **Diyagram:**
+  - dagre her kenar etiketine yerleşimde kendi kutusunu ayırıyor, kenarlar dagre'nin rotasından çiziliyor. Böylece etiket hiçbir modülün üstüne gelmiyor. Bu, 15 modül ve 45 kenarlı birim testinde ve gerçek tarayıcıdaki E2E ölçümünde denetleniyor.
+  - Seçim varken ilgisiz kenarların etiketi çizilmiyor.
+  - İlk açılışta ve düzen değişince (seçim kendi kenarlarını getirir) grafiğin tamamı sığdırılıyor. En küçük yakınlaştırma 0,2, kutunun yüksekliği grafiğin en-boy oranına göre 360–720 px.
+  - Yalnızca kullanıcının kendi kaydırma ve yakınlaştırması saklanıp geri yükleniyor; programlı sığdırma saklanmıyor. Önceden ilk görünümün sığdırması kaydediliyor, seçimli büyük düzende kırpılıyordu.
+  - Bilinen: hono gibi geniş grafiklerde tam görünümde yazı küçük (≈0,5 ölçek). Modüle tıklayınca o modül vurgulanıyor; yakınlaştırma düğmeleri çalışıyor.
+- **Testler gizliyken:** modül panelinde ve listede test modülü "diyagramda gizli" rozeti taşıyor.
+- **README:** repo bağlantısı ve CI rozeti eklendi.

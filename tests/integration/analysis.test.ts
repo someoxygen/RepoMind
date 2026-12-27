@@ -21,11 +21,13 @@ beforeEach(() => resetDb(handle));
 afterAll(() => handle.close());
 
 const config = parseEnv({ APP_PROFILE: "fake", DATABASE_URL: TEST_DATABASE_URL });
+// Hydrogen is opt-in for analysis (after Stage 4): only through LLM_CHAIN_ANALYZE.
+const withHydrogen = parseEnv({ APP_PROFILE: "fake", DATABASE_URL: TEST_DATABASE_URL, LLM_CHAIN_ANALYZE: "gemini-4-hydrogen,gemini-3.5-flash-lite" });
 const embeddings = new FakeEmbeddingProvider(EMBEDDING_DIMENSIONS);
 const fixture = await buildFixtureArchive();
 const injection = await injectionArchive();
 
-function deps(llm: FakeLlmProvider | null, over: Partial<StageDeps> = {}): StageDeps {
+function deps(llm: FakeLlmProvider | null, over: Partial<StageDeps> = {}, cfg = config): StageDeps {
   const source = new FakeRepositorySource();
   source.add({ owner: FIXTURE_OWNER, name: FIXTURE_NAME, description: null, licenseSpdx: "MIT", defaultBranch: "main", commitSha: FIXTURE_SHA }, fixture);
   source.add({ owner: INJECTION_OWNER, name: INJECTION_NAME, description: null, licenseSpdx: "MIT", defaultBranch: "main", commitSha: INJECTION_SHA }, injection);
@@ -38,7 +40,7 @@ function deps(llm: FakeLlmProvider | null, over: Partial<StageDeps> = {}): Stage
     embeddingBatchSize: 16,
     neuronsPerDay: null,
     limits: { maxArchiveBytes: 50 << 20, maxUnpackedBytes: 200 << 20, maxFiles: 1500, maxFileBytes: 300 << 10, maxStoredTextBytes: 40 << 20 },
-    analysisRouter: llm ? buildRouter(config, db, llm) : null,
+    analysisRouter: llm ? buildRouter(cfg, db, llm) : null,
     analysisHeartbeatMs: 50,
     ...over,
   };
@@ -101,7 +103,7 @@ describe("Stage 4 repo analysis", () => {
     expect(mods.find((m) => m.slug === "tests")!.kind).toBe("tests");
   });
 
-  it("names modules and writes the summary from one valid LLM call; files stay in one module", async () => {
+  it("names modules and writes the summary from one valid LLM call with the default model (3.5 Flash-Lite); files stay in one module", async () => {
     const id = await indexRepo(deps(null));
     // The default fake reply records the prompt; the scripted reply is built from its module slugs.
     const probe = new FakeLlmProvider();
@@ -109,17 +111,17 @@ describe("Stage 4 repo analysis", () => {
     const scripted = new FakeLlmProvider().script("*", [{ kind: "reply", text: validReply(promptOf(probe)) }]);
     expect(await rerun(deps(scripted), id)).toBe("ready");
     expect(scripted.calls).toHaveLength(1);
-    expect(scripted.calls[0]!.model).toBe("gemini-4-hydrogen");
+    expect(scripted.calls[0]!.model).toBe("gemini-3.5-flash-lite");
     expect(scripted.calls[0]!.responseSchema).toBeDefined();
 
     const a = await analysisOf(id);
     expect(a!.attempt.outcome).toBe("llm");
     expect(a!.llm!.purpose.sources).toEqual(["README.md", "src/server/http.ts"]);
     expect(a!.calls).toHaveLength(1);
-    expect(a!.calls[0]).toMatchObject({ model: "gemini-4-hydrogen", outcome: "valid", attempt: 1 });
+    expect(a!.calls[0]).toMatchObject({ model: "gemini-3.5-flash-lite", outcome: "valid", attempt: 1, skipped: [] });
     const [snap] = await db.select({ summary: snapshots.summary, model: snapshots.summaryModel }).from(snapshots).where(eq(snapshots.id, id));
     expect(snap!.summary!.en).toContain("Sample fixture");
-    expect(snap!.model).toBe("gemini-4-hydrogen");
+    expect(snap!.model).toBe("gemini-3.5-flash-lite");
     const mods = await moduleRows(id);
     expect(mods.every((m) => m.name.en === `Module ${m.slug}` && m.description?.tr === `Does the ${m.slug} work. TR`)).toBe(true);
 
@@ -168,14 +170,14 @@ describe("Stage 4 repo analysis", () => {
     expect(a!.llm!.dropped.join("\n")).toContain("src/invented.ts");
   });
 
-  it("falls back to 3.5 Flash-Lite on 503, then to folder names when the chain is exhausted", async () => {
+  it("with Hydrogen opted in through the env: falls back to 3.5 Flash-Lite on 503, then to folder names when the chain is exhausted", async () => {
     const id = await indexRepo(deps(null));
     const probe = new FakeLlmProvider();
     await rerun(deps(probe), id);
     const prompt = promptOf(probe);
     const fb = new FakeLlmProvider().script("gemini-4-hydrogen", [{ kind: "fail", error: new LlmError("unavailable", 503, null) }]).script("gemini-3.5-flash-lite", [{ kind: "reply", text: validReply(prompt) }]);
     await db.execute(sql`TRUNCATE model_cooldowns`);
-    expect(await rerun(deps(fb), id)).toBe("ready");
+    expect(await rerun(deps(fb, {}, withHydrogen), id)).toBe("ready");
     expect(fb.calls.map((c) => c.model)).toEqual(["gemini-4-hydrogen", "gemini-3.5-flash-lite"]);
     expect((await analysisOf(id))!.llm!.model).toBe("gemini-3.5-flash-lite");
 
@@ -183,7 +185,7 @@ describe("Stage 4 repo analysis", () => {
     await resetDb(handle);
     const id2 = await indexRepo(deps(null));
     const down = new FakeLlmProvider().script("*", [{ kind: "fail", error: new LlmError("unavailable", 503, null) }]);
-    expect(await rerun(deps(down), id2)).toBe("ready");
+    expect(await rerun(deps(down, {}, withHydrogen), id2)).toBe("ready");
     const a = await analysisOf(id2);
     expect(a!.attempt).toMatchObject({ outcome: "fallback" });
     expect(a!.llm).toBeNull();

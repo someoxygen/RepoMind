@@ -1,0 +1,347 @@
+{
+  "createdAt": "2026-12-27T22:14:45.137Z",
+  "prompt": "answer.v3",
+  "context": "current",
+  "questions": "evals/answers/questions-interceptor.json",
+  "pinnedModel": "gemini-3.5-flash-lite",
+  "injection": false,
+  "results": [
+    {
+      "id": "axios-interceptor-order-tr",
+      "lang": "tr",
+      "repo": "axios/axios",
+      "answerable": true,
+      "question": "axios'ta request interceptor'ları varsayılan olarak hangi sırada çalışır?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Axios'ta request interceptor'ları varsayılan olarak ters sırada (LIFO / sondan başa doğru) çalışır [[c4]].\n\nİşleyiş adımları şu şekildedir:\n\n1. `Axios.prototype.request` yöntemi çağrıldığında istek hazırlıkları yapılır ve `this.interceptors.request.forEach` döngüsü ile request interceptor'ları toplanır [[c1]][[c2]][[c3]].\n2. Her bir interceptor için `transitional` yapılandırmasındaki `legacyInterceptorReqResOrdering` değeri kontrol edilir [[c3]]. Bu değerin varsayılan ayarı `lib/defaults/transitional.js` dosyasında `true` olarak belirlenmiştir [[c16]].\n3. `legacyInterceptorReqResOrdering` değeri `true` olduğundan, `requestInterceptorChain.unshift(interceptor.fulfilled, interceptor.rejected)` çağrısı ile yeni interceptor'lar zincirin başına eklenir; böylece en son eklenen interceptor en başta çalışacak şekilde ters sıra (LIFO) oluşturulur [[c3]][[c4]].",
+      "citations": [
+        {
+          "id": "c4",
+          "path": "docs/pages/advanced/interceptors.md",
+          "startLine": 201,
+          "endLine": 245,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/docs/pages/advanced/interceptors.md#L201-L245",
+          "kind": "docs",
+          "valid": true,
+          "code": "\nThe following example shows the full execution order for three request interceptors and three response interceptors:\n\n```js\nconst instance = axios.create();\n\nconst interceptor = (id) => (base) => {\n  console.log(id);\n  return base;\n};\n\ninstance.interceptors.request.use(interceptor(\"Request Interceptor 1\"));\ninstance.interceptors.request.use(interceptor(\"Request Interceptor 2\"));\ninstance.interceptors.request.use(interceptor(\"Request Interceptor 3\"));\ninstance.interceptors.response.use(interceptor(\"Response Interceptor 1\"));\ninstance.interceptors.response.use(interceptor(\"Response Interceptor 2\"));\ninstance.interceptors.response.use(interceptor(\"Response Interceptor 3\"));\n\n// Console output:\n// Request Interceptor 3\n// Request Interceptor 2\n// Request Interceptor 1\n// [HTTP request is made]\n// Response Interceptor 1\n// Response Interceptor 2\n// Response Interceptor 3\n```\n\n## Multiple interceptors\n\nYou may add multiple interceptors to the same request or response. The following will hold true for multiple interceptors in the same chain in the order below:\n\n- Each interceptor is executed\n- Request interceptors are executed in reverse order (LIFO).\n- Response interceptors are executed in the order they were added (FIFO).\n- only the last interceptor's result is returned\n- every interceptor receives the result of its predecessor\n- when the fulfilment-interceptor throws\n  - the following fulfilment-interceptor is not called\n  - the following rejection-interceptor is called\n  - once caught, another following fulfil-interceptor is called again (just like in a promise chain).\n\n::: tip\nTo gain an in-depth understanding of how interceptors work, you can read the test cases over [here](https://github.com/axios/axios/blob/v1.x/tests/browser/interceptors.browser.test.js).\n:::"
+        },
+        {
+          "id": "c1",
+          "path": "lib/core/Axios.js",
+          "startLine": 67,
+          "endLine": 126,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L67-L126",
+          "kind": "source",
+          "valid": true,
+          "code": "  /**\n   * Dispatch a request\n   *\n   * @param {String|Object} configOrUrl The config specific for this request (merged with this.defaults)\n   * @param {?Object} config\n   *\n   * @returns {Promise} The Promise to be fulfilled\n   */\n  async request(configOrUrl, config) {\n    try {\n      return await this._request(configOrUrl, config);\n    } catch (err) {\n      if (err instanceof Error) {\n        try {\n          let dummy = {};\n\n          Error.captureStackTrace ? Error.captureStackTrace(dummy) : (dummy = new Error());\n\n          const dummyStack = dummy.stack;\n          let stack = '';\n\n          // slice off the Error: ... line\n          if (typeof dummyStack === 'string') {\n            const firstNewlineIndex = dummyStack.indexOf('\\n');\n\n            stack = firstNewlineIndex === -1 ? '' : dummyStack.slice(firstNewlineIndex + 1);\n          }\n\n          if (!err.stack) {\n            err.stack = stack;\n          } else if (stack) {\n            // Match a common suffix after the 2 top frames when available,\n            // otherwise compare the full reconstructed stack.\n            const firstNewlineIndex = stack.indexOf('\\n');\n            const secondNewlineIndex =\n              firstNewlineIndex === -1 ? -1 : stack.indexOf('\\n', firstNewlineIndex + 1);\n            const duplicateCheckSuffix =\n              secondNewlineIndex === -1 ? stack : stack.slice(secondNewlineIndex + 1);\n\n            // `AxiosError.from()` may have already inlined the wrapped error's\n            // stack under a `Caused by:` marker. Keep the reconstructed caller\n            // frames ahead of that marker so stack-only reporters do not read\n            // them as part of the low-level cause.\n            const currentStack = String(err.stack);\n            const causeIndex = getCauseStackIndex(err, currentStack);\n            const stackHead = causeIndex === -1 ? currentStack : currentStack.slice(0, causeIndex);\n            const causeSection = causeIndex === -1 ? '' : currentStack.slice(causeIndex);\n\n            if (!stackHead.endsWith(duplicateCheckSuffix)) {\n              err.stack = stackHead + '\\n' + stack + causeSection;\n            }\n          }\n        } catch (e) {\n          // Ignore failures from custom stack hooks or un-writable stack properties.\n        }\n      }\n\n      throw err;\n    }\n  }"
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/Axios.js",
+          "startLine": 178,
+          "endLine": 237,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L178-L237",
+          "kind": "source",
+          "valid": true,
+          "code": "\n    // Set config.allowAbsoluteUrls\n    if (config.allowAbsoluteUrls !== undefined) {\n      // do nothing\n    } else if (\n      utils.hasOwnProp(this.defaults, 'allowAbsoluteUrls') &&\n      this.defaults.allowAbsoluteUrls !== undefined\n    ) {\n      config.allowAbsoluteUrls = this.defaults.allowAbsoluteUrls;\n    } else {\n      config.allowAbsoluteUrls = true;\n    }\n\n    validator.assertOptions(\n      config,\n      {\n        baseUrl: validators.spelling('baseURL'),\n        withXsrfToken: validators.spelling('withXSRFToken'),\n        serializeErrorResponse: validators.boolean,\n      },\n      true\n    );\n\n    // Set config.method\n    config.method = (\n      utils.getSafeProp(config, 'method') ||\n      utils.getSafeProp(this.defaults, 'method') ||\n      'get'\n    ).toLowerCase();\n\n    // Flatten header defaults without consuming literal method-named headers.\n    const commonHeaders = utils.getSafeProp(headers, 'common');\n    const methodHeaders = utils.getSafeProp(headers, config.method);\n    const contextHeaders =\n      headers &&\n      utils.merge(\n        isHeadersBucket(commonHeaders) ? commonHeaders : undefined,\n        isHeadersBucket(methodHeaders) ? methodHeaders : undefined\n      );\n\n    headers &&\n      utils.forEach(methodList.concat('common'), (method) => {\n        if (isHeadersBucket(utils.getSafeProp(headers, method))) {\n          delete headers[method];\n        }\n      });\n\n    config.headers = AxiosHeaders.concat(contextHeaders, headers);\n\n    // filter out skipped interceptors\n    const requestInterceptorChain = [];\n    let synchronousRequestInterceptors = true;\n    this.interceptors.request.forEach(function unshiftRequestInterceptors(interceptor) {\n      if (typeof interceptor.runWhen === 'function' && interceptor.runWhen(config) === false) {\n        return;\n      }\n\n      synchronousRequestInterceptors = synchronousRequestInterceptors && interceptor.synchronous;\n\n      const transitional = config.transitional || transitionalDefaults;"
+        },
+        {
+          "id": "c3",
+          "path": "lib/core/Axios.js",
+          "startLine": 228,
+          "endLine": 287,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L228-L287",
+          "kind": "source",
+          "valid": true,
+          "code": "    const requestInterceptorChain = [];\n    let synchronousRequestInterceptors = true;\n    this.interceptors.request.forEach(function unshiftRequestInterceptors(interceptor) {\n      if (typeof interceptor.runWhen === 'function' && interceptor.runWhen(config) === false) {\n        return;\n      }\n\n      synchronousRequestInterceptors = synchronousRequestInterceptors && interceptor.synchronous;\n\n      const transitional = config.transitional || transitionalDefaults;\n      const legacyInterceptorReqResOrdering =\n        transitional && transitional.legacyInterceptorReqResOrdering;\n\n      if (legacyInterceptorReqResOrdering) {\n        requestInterceptorChain.unshift(interceptor.fulfilled, interceptor.rejected);\n      } else {\n        requestInterceptorChain.push(interceptor.fulfilled, interceptor.rejected);\n      }\n    });\n\n    const responseInterceptorChain = [];\n    this.interceptors.response.forEach(function pushResponseInterceptors(interceptor) {\n      responseInterceptorChain.push(interceptor.fulfilled, interceptor.rejected);\n    });\n\n    let promise;\n    let i = 0;\n    let len;\n\n    if (!synchronousRequestInterceptors) {\n      const chain = [dispatchRequest.bind(this), undefined];\n      chain.unshift(...requestInterceptorChain);\n      chain.push(...responseInterceptorChain);\n      len = chain.length;\n\n      promise = Promise.resolve(config);\n\n      while (i < len) {\n        promise = promise.then(chain[i++], chain[i++]);\n      }\n\n      return promise;\n    }\n\n    len = requestInterceptorChain.length;\n\n    let newConfig = config;\n\n    while (i < len) {\n      const onFulfilled = requestInterceptorChain[i++];\n      const onRejected = requestInterceptorChain[i++];\n      try {\n        newConfig = onFulfilled ? onFulfilled(newConfig) : newConfig;\n      } catch (error) {\n        if (!onRejected) {\n          promise = Promise.reject(error);\n          break;\n        }\n\n        try {"
+        },
+        {
+          "id": "c16",
+          "path": "lib/defaults/transitional.js",
+          "startLine": 1,
+          "endLine": 11,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/defaults/transitional.js#L1-L11",
+          "kind": "source",
+          "valid": true,
+          "code": "'use strict';\n\nexport default {\n  silentJSONParsing: true,\n  forcedJSONParsing: true,\n  clarifyTimeoutError: false,\n  legacyInterceptorReqResOrdering: true,\n  advertiseZstdAcceptEncoding: false,\n  validateStatusUndefinedResolves: true,\n  encodeBasicAuthUsername: false,\n};"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": true,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 225,
+      "firstTextMs": 727,
+      "totalMs": 1669,
+      "usage": {
+        "inputTokens": 9214,
+        "outputTokens": 241,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "lib/core/Axios.js",
+          "lines": "67-126"
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/Axios.js",
+          "lines": "178-237"
+        },
+        {
+          "id": "c3",
+          "path": "lib/core/Axios.js",
+          "lines": "228-287"
+        },
+        {
+          "id": "c4",
+          "path": "docs/pages/advanced/interceptors.md",
+          "lines": "201-245"
+        },
+        {
+          "id": "c5",
+          "path": "tests/browser/interceptors.browser.test.js",
+          "lines": "223-282"
+        },
+        {
+          "id": "c6",
+          "path": "tests/browser/interceptors.browser.test.js",
+          "lines": "623-682"
+        },
+        {
+          "id": "c7",
+          "path": "README.md",
+          "lines": "1501-1560"
+        },
+        {
+          "id": "c8",
+          "path": "tests/smoke/esm/tests/interceptors.smoke.test.js",
+          "lines": "92-149"
+        },
+        {
+          "id": "c9",
+          "path": "tests/smoke/cjs/tests/interceptors.smoke.test.cjs",
+          "lines": "92-149"
+        },
+        {
+          "id": "c10",
+          "path": "index.d.cts",
+          "lines": "200-259"
+        },
+        {
+          "id": "c11",
+          "path": "lib/core/InterceptorManager.js",
+          "lines": "56-185"
+        },
+        {
+          "id": "c12",
+          "path": "lib/core/AxiosHeaders.js",
+          "lines": "439-462"
+        },
+        {
+          "id": "c13",
+          "path": "lib/axios.js",
+          "lines": "46-89"
+        },
+        {
+          "id": "c14",
+          "path": "lib/adapters/adapters.js",
+          "lines": "55-115"
+        },
+        {
+          "id": "c15",
+          "path": "lib/core/AxiosError.js",
+          "lines": "1-29"
+        },
+        {
+          "id": "c16",
+          "path": "lib/defaults/transitional.js",
+          "lines": "1-11",
+          "defines": [
+            "legacyInterceptorReqResOrdering"
+          ]
+        }
+      ],
+      "settingNames": [
+        "legacyInterceptorReqResOrdering"
+      ],
+      "dropped": [],
+      "expectedCited": true
+    },
+    {
+      "id": "axios-interceptor-order-en",
+      "lang": "en",
+      "repo": "axios/axios",
+      "answerable": true,
+      "question": "In axios, in which order do request interceptors run by default?",
+      "model": "gemini-3.5-flash-lite",
+      "answer": "Request interceptors run in **reverse order** (LIFO — last in, first out) by default [[c4]].\n\n1. The request interceptors are iterated using `this.interceptors.request.forEach` inside `Axios#request` [[c2]][[c3]].\n2. For each interceptor, the transitional configuration options are checked via `config.transitional || transitionalDefaults` to determine `legacyInterceptorReqResOrdering` [[c3]]. The default value of `legacyInterceptorReqResOrdering` is `true` as defined in `lib/defaults/transitional.js` [[c17]].\n3. Because `legacyInterceptorReqResOrdering` is `true`, `requestInterceptorChain.unshift(interceptor.fulfilled, interceptor.rejected)` places each new interceptor at the beginning of the chain, causing the last added interceptor to execute first [[c3]][[c4]].",
+      "citations": [
+        {
+          "id": "c4",
+          "path": "docs/pages/advanced/interceptors.md",
+          "startLine": 151,
+          "endLine": 210,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/docs/pages/advanced/interceptors.md#L151-L210",
+          "kind": "docs",
+          "valid": true,
+          "code": "```js\nconst template = { tenant: 'acme' };\n\ninstance.interceptors.request.use((config) => {\n  // `tenant` is inherited from `template`; a custom adapter\n  // reads it as an own field of the snapshot: config.tenant === 'acme'\n  return Object.assign(Object.create(template), config);\n});\n```\n\nFields inherited from `Object.prototype`, or from a prototype that itself has a `null` prototype (such as one created with `Object.create(null)`), are ignored:\n\n```js\nconst nullTemplate = Object.create(null);\nnullTemplate.tenant = 'acme';\n\ninstance.interceptors.request.use((config) => {\n  // `tenant` is ignored because `nullTemplate` has a null prototype:\n  // a custom adapter sees config.tenant === undefined\n  return Object.assign(Object.create(nullTemplate), config);\n});\n```\n\nA null-prototype config is also copied when it is frozen, sealed, uses accessors or non-writable properties, or contains one of the unsafe keys, because axios must update fields such as `headers` and `data` during dispatch. These rules are an intentional security boundary that prevents values injected into shared prototypes from changing request behavior; they do not make modifying `Object.prototype` safe or supported.\n\n## Interceptors using `runWhen`\n\nIf you want to execute a particular interceptor based on a runtime check, you can add a runWhen function to the options object. The interceptor will not be executed if and only if the return of runWhen is false. The function will be called with the config object (don't forget that you can bind your own arguments to it as well.) This can be handy when you have an asynchronous request interceptor that only needs to run at certain times.\n\n```js\nfunction onGetCall(config) {\n  return config.method === \"get\";\n}\naxios.interceptors.request.use(\n  function (config) {\n    config.headers.test = \"special get headers\";\n    return config;\n  },\n  null,\n  { runWhen: onGetCall }\n);\n```\n\n## Interceptor execution order\n\n::: warning Request and response interceptors run in **opposite** orders\nRequest interceptors are executed in **reverse order** (LIFO — last in, first out). The _last_ request interceptor added is executed _first_.\n\nResponse interceptors are executed in the **order they were added** (FIFO — first in, first out). The _first_ response interceptor added is executed _first_.\n:::\n\nThe following example shows the full execution order for three request interceptors and three response interceptors:\n\n```js\nconst instance = axios.create();\n\nconst interceptor = (id) => (base) => {\n  console.log(id);\n  return base;\n};"
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/Axios.js",
+          "startLine": 178,
+          "endLine": 237,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L178-L237",
+          "kind": "source",
+          "valid": true,
+          "code": "\n    // Set config.allowAbsoluteUrls\n    if (config.allowAbsoluteUrls !== undefined) {\n      // do nothing\n    } else if (\n      utils.hasOwnProp(this.defaults, 'allowAbsoluteUrls') &&\n      this.defaults.allowAbsoluteUrls !== undefined\n    ) {\n      config.allowAbsoluteUrls = this.defaults.allowAbsoluteUrls;\n    } else {\n      config.allowAbsoluteUrls = true;\n    }\n\n    validator.assertOptions(\n      config,\n      {\n        baseUrl: validators.spelling('baseURL'),\n        withXsrfToken: validators.spelling('withXSRFToken'),\n        serializeErrorResponse: validators.boolean,\n      },\n      true\n    );\n\n    // Set config.method\n    config.method = (\n      utils.getSafeProp(config, 'method') ||\n      utils.getSafeProp(this.defaults, 'method') ||\n      'get'\n    ).toLowerCase();\n\n    // Flatten header defaults without consuming literal method-named headers.\n    const commonHeaders = utils.getSafeProp(headers, 'common');\n    const methodHeaders = utils.getSafeProp(headers, config.method);\n    const contextHeaders =\n      headers &&\n      utils.merge(\n        isHeadersBucket(commonHeaders) ? commonHeaders : undefined,\n        isHeadersBucket(methodHeaders) ? methodHeaders : undefined\n      );\n\n    headers &&\n      utils.forEach(methodList.concat('common'), (method) => {\n        if (isHeadersBucket(utils.getSafeProp(headers, method))) {\n          delete headers[method];\n        }\n      });\n\n    config.headers = AxiosHeaders.concat(contextHeaders, headers);\n\n    // filter out skipped interceptors\n    const requestInterceptorChain = [];\n    let synchronousRequestInterceptors = true;\n    this.interceptors.request.forEach(function unshiftRequestInterceptors(interceptor) {\n      if (typeof interceptor.runWhen === 'function' && interceptor.runWhen(config) === false) {\n        return;\n      }\n\n      synchronousRequestInterceptors = synchronousRequestInterceptors && interceptor.synchronous;\n\n      const transitional = config.transitional || transitionalDefaults;"
+        },
+        {
+          "id": "c3",
+          "path": "lib/core/Axios.js",
+          "startLine": 228,
+          "endLine": 287,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L228-L287",
+          "kind": "source",
+          "valid": true,
+          "code": "    const requestInterceptorChain = [];\n    let synchronousRequestInterceptors = true;\n    this.interceptors.request.forEach(function unshiftRequestInterceptors(interceptor) {\n      if (typeof interceptor.runWhen === 'function' && interceptor.runWhen(config) === false) {\n        return;\n      }\n\n      synchronousRequestInterceptors = synchronousRequestInterceptors && interceptor.synchronous;\n\n      const transitional = config.transitional || transitionalDefaults;\n      const legacyInterceptorReqResOrdering =\n        transitional && transitional.legacyInterceptorReqResOrdering;\n\n      if (legacyInterceptorReqResOrdering) {\n        requestInterceptorChain.unshift(interceptor.fulfilled, interceptor.rejected);\n      } else {\n        requestInterceptorChain.push(interceptor.fulfilled, interceptor.rejected);\n      }\n    });\n\n    const responseInterceptorChain = [];\n    this.interceptors.response.forEach(function pushResponseInterceptors(interceptor) {\n      responseInterceptorChain.push(interceptor.fulfilled, interceptor.rejected);\n    });\n\n    let promise;\n    let i = 0;\n    let len;\n\n    if (!synchronousRequestInterceptors) {\n      const chain = [dispatchRequest.bind(this), undefined];\n      chain.unshift(...requestInterceptorChain);\n      chain.push(...responseInterceptorChain);\n      len = chain.length;\n\n      promise = Promise.resolve(config);\n\n      while (i < len) {\n        promise = promise.then(chain[i++], chain[i++]);\n      }\n\n      return promise;\n    }\n\n    len = requestInterceptorChain.length;\n\n    let newConfig = config;\n\n    while (i < len) {\n      const onFulfilled = requestInterceptorChain[i++];\n      const onRejected = requestInterceptorChain[i++];\n      try {\n        newConfig = onFulfilled ? onFulfilled(newConfig) : newConfig;\n      } catch (error) {\n        if (!onRejected) {\n          promise = Promise.reject(error);\n          break;\n        }\n\n        try {"
+        },
+        {
+          "id": "c17",
+          "path": "lib/defaults/transitional.js",
+          "startLine": 1,
+          "endLine": 11,
+          "url": "https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/defaults/transitional.js#L1-L11",
+          "kind": "source",
+          "valid": true,
+          "code": "'use strict';\n\nexport default {\n  silentJSONParsing: true,\n  forcedJSONParsing: true,\n  clarifyTimeoutError: false,\n  legacyInterceptorReqResOrdering: true,\n  advertiseZstdAcceptEncoding: false,\n  validateStatusUndefinedResolves: true,\n  encodeBasicAuthUsername: false,\n};"
+        }
+      ],
+      "intent": "code",
+      "sourceInContext": true,
+      "sourceCited": true,
+      "expectedInContext": true,
+      "noEvidence": false,
+      "incomplete": false,
+      "error": null,
+      "searchMs": 209,
+      "firstTextMs": 588,
+      "totalMs": 1227,
+      "usage": {
+        "inputTokens": 9738,
+        "outputTokens": 189,
+        "thoughtTokens": 0
+      },
+      "providerRequests": {
+        "llm": 1,
+        "embedding": 0,
+        "embeddingNeurons": 0
+      },
+      "sources": [
+        {
+          "id": "c1",
+          "path": "lib/core/Axios.js",
+          "lines": "67-126"
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/Axios.js",
+          "lines": "178-237"
+        },
+        {
+          "id": "c3",
+          "path": "lib/core/Axios.js",
+          "lines": "228-287"
+        },
+        {
+          "id": "c4",
+          "path": "docs/pages/advanced/interceptors.md",
+          "lines": "151-210"
+        },
+        {
+          "id": "c5",
+          "path": "index.d.cts",
+          "lines": "194-194"
+        },
+        {
+          "id": "c6",
+          "path": "index.d.cts",
+          "lines": "200-259"
+        },
+        {
+          "id": "c7",
+          "path": "index.d.cts",
+          "lines": "443-502"
+        },
+        {
+          "id": "c8",
+          "path": "docs/pages/advanced/config-defaults.md",
+          "lines": "1-60"
+        },
+        {
+          "id": "c9",
+          "path": "tests/browser/interceptors.browser.test.js",
+          "lines": "623-682"
+        },
+        {
+          "id": "c10",
+          "path": "lib/core/InterceptorManager.js",
+          "lines": "56-185"
+        },
+        {
+          "id": "c11",
+          "path": "lib/axios.js",
+          "lines": "21-44"
+        },
+        {
+          "id": "c12",
+          "path": "index.d.ts",
+          "lines": "681-743"
+        },
+        {
+          "id": "c13",
+          "path": "lib/core/AxiosHeaders.js",
+          "lines": "431-437"
+        },
+        {
+          "id": "c14",
+          "path": "lib/adapters/adapters.js",
+          "lines": "55-115"
+        },
+        {
+          "id": "c15",
+          "path": "lib/core/AxiosError.js",
+          "lines": "1-29"
+        },
+        {
+          "id": "c16",
+          "path": "lib/core/assertValidRequestUrl.js",
+          "lines": "7-62"
+        },
+        {
+          "id": "c17",
+          "path": "lib/defaults/transitional.js",
+          "lines": "1-11",
+          "defines": [
+            "legacyInterceptorReqResOrdering"
+          ]
+        }
+      ],
+      "settingNames": [
+        "legacyInterceptorReqResOrdering"
+      ],
+      "dropped": [],
+      "expectedCited": true
+    }
+  ]
+}

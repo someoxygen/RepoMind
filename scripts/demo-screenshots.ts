@@ -31,7 +31,7 @@ async function main() {
             for (const [name, query] of shots) {
               await page.goto(`${BASE}/${locale}/snapshots/${id}?${query}`, { waitUntil: "networkidle" });
               await page.waitForTimeout(800);
-              await page.screenshot({ path: `${OUT}/${repo}-${name}-${device}-${locale}-${theme}.png`, fullPage: name !== "architecture" && name !== "architecture-selected" });
+              await page.screenshot({ path: `${OUT}/${repo}-${name}-${device}-${locale}-${theme}.png`, fullPage: true });
             }
             await page.close();
           }

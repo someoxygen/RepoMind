@@ -8,7 +8,7 @@ Bu dosya Aşama 3B düzeltmelerinin yanıtlarını tek yerde toplar. Her yanıt�
 
 | Soru | Beklenen kod bağlamda mıydı? | Neden |
 |---|---|---|
-| axios-interceptors-tr | Evet: `lib/core/Axios.js` (59-65, 228-287) ve `lib/core/InterceptorManager.js` (56-185) | **Model kullanmadı.** Kod bağlamdaydı; model `docs/pages/advanced/interceptors.md` ve README'yi seçti. Prompt kod/doküman ayrımı yapmıyordu. Not (Aşama 4 başında düzeltildi): ilk teslimde "doküman LIFO diyor, kod aksini söylüyor" yazmıştım; **yanlış**. Varsayılan `legacyInterceptorReqResOrdering: true` (`lib/defaults/transitional.js:7`), yani son kaydedilen istek interceptor'ı önce çalışır; doküman ve ilk v2 taslağı doğru, son v2 yanıtı yanıltıcı. Ayrıntı: README "Example: checking an answer against the code". |
+| axios-interceptors-tr | Evet: `lib/core/Axios.js` (59-65, 228-287) ve `lib/core/InterceptorManager.js` (56-185) | **Model kullanmadı.** Kod bağlamdaydı; model `docs/pages/advanced/interceptors.md` ve README'yi seçti. Prompt kod/doküman ayrımı yapmıyordu. Not (Aşama 4 başında düzeltildi): ilk teslimde "doküman LIFO diyor, kod aksini söylüyor" yazmıştım; **yanlış**. Varsayılan `legacyInterceptorReqResOrdering: true` (`lib/defaults/transitional.js:7`), yani son kaydedilen istek interceptor'ı önce çalışır; doküman ve ilk v2 taslağı doğru, son v2 yanıtı yanıltıcı. Ayrıntı: README "Example: checking an answer against the code". **Ek düzeltme (2026-12-28):** son v2 yanıtı yalnız yanıltıcı değil, varsayılan değer bakımından yanlış (yanıtın altındaki nota bakın); kök neden ve `answer.v3` çözümü `docs/stage-4/README.md` §7. |
 | axios-merge-config-en | Kısmen: `lib/core/mergeConfig.js` yalnız 222-238 (`mergeConfigWithUrl`, ince bir sarmalayıcı) | **Bağlam eksikti.** Birleştirme tablosu (`mergeMap`, 161-207) ve `mergeConfigs` (240-279) hiçbir aday listesine girmediği için bağlama alınmadı; yer, 4 doküman dosyasına (≈5,5K token) ve 1,5K tokenlik `AxiosError` komşusuna gitti. Model doğru olarak dokümana dayandı. |
 | axios-abort-en | Hayır: `lib/adapters/xhr.js` ilk 30'da yok; `lib/helpers/composeSignals.js` 9. sırada, bağlam 8 dosya | **Arama + bağlam.** Bağlamda `lib/adapters/http.js:849-908` vardı ve model onu kullandı (yanıt kısmen koda dayanıyordu); doküman ve README parçaları kalan yeri doldurdu. `xhr.js` hâlâ bulunamıyor (bge-m3 + tam metin, Aşama 2 dizini); `composeSignals.js` ve `http.js`'in iki parçası artık bağlamda. |
 
@@ -3222,6 +3222,8 @@ first text 1288 ms · total 1974 ms · tokens 8479 in / 183 out / 0 thought · e
 ```
 
 ### tuning · final v2 · 3.5 FL · `gemini-3.5-flash-lite` · `answer.v2`
+
+> **Düzeltme (2026-12-28, Aşama 4 sonrası):** Bu v2 yanıtı **yanlış**: "legacy etkin değilse … varsayılan olarak push, kayıt sırası" diyor. Doğrusu: `legacyInterceptorReqResOrdering` varsayılanı `true` (`lib/defaults/transitional.js:7`), istek interceptor'ları `unshift` edilir (`lib/core/Axios.js:238-244`), yani **son kaydedilen önce çalışır**; yanıt interceptor'ları kayıt sırasıyla çalışır. axios 1.23.0 ile (indekslenen commit'le aynı dosyalar) iki interceptor'lı betikle davranıştan da doğrulandı. Kök neden: varsayılanın yazıldığı dosya bağlamda yoktu, model tahmin etti; `answer.v3` bu dosyayı bağlama ekliyor ve varsayılan görünmüyorsa tahmin etmeyi yasaklıyor (`docs/stage-4/README.md` §7).
 
 first text 1871 ms · total 3343 ms · tokens 8640 in / 410 out / 0 thought · expected file in context: true, cited: true
 

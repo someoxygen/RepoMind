@@ -303,6 +303,7 @@
     "zoomOut": "Zoom out",
     "fit": "Fit to screen",
     "mutualPairs": "{count, plural, one {# module pair imports each other} other {# module pairs import each other}}",
-    "legendTypeCount": "imports, of which type-only"
+    "legendTypeCount": "imports, of which type-only",
+    "hiddenInDiagram": "hidden in the diagram"
   }
 }

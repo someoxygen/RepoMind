@@ -28,7 +28,9 @@ test.beforeAll(async ({ db }) => {
   const source = new FakeRepositorySource();
   source.add({ owner: FIXTURE_OWNER, name: FIXTURE_NAME, description: "RepoMind fixture repository", licenseSpdx: null, defaultBranch: "main", commitSha: FIXTURE_SHA }, await buildFixtureArchive());
   const llm = new FakeLlmProvider().script("*", [{ kind: "reply", text: readFileSync("tests/e2e/data/fixture-analysis.json", "utf8") }]);
-  const config = parseEnv({ APP_PROFILE: "fake", DATABASE_URL: TEST_DATABASE_URL });
+  // The fixture text was written by Hydrogen (2026-12-27); Hydrogen is opt-in for analysis, so opt in here
+  // to keep the model label true to the text.
+  const config = parseEnv({ APP_PROFILE: "fake", DATABASE_URL: TEST_DATABASE_URL, LLM_CHAIN_ANALYZE: "gemini-4-hydrogen,gemini-3.5-flash-lite" });
   const runners = realStageRunners({
     db: db.db, repositories: source, embeddings, log: silentLogger, indexVersion: version, embeddingBatchSize: 16, neuronsPerDay: null,
     limits: { maxArchiveBytes: 50 << 20, maxUnpackedBytes: 200 << 20, maxFiles: 1500, maxFileBytes: 300 << 10, maxStoredTextBytes: 40 << 20 },
@@ -75,6 +77,35 @@ test.describe("Architecture tab", () => {
     await expect(graph.getByTestId("graph-node")).toHaveCount(9);
     await expect(page).toHaveURL(/[?&]tests=1/);
     await expect(page.getByTestId("graph-legend")).toContainText("type-only import");
+  });
+
+  test("the whole graph fits on first open and no edge label covers a module", async ({ page }, info) => {
+    test.skip(!desktop(info.project.name), "the diagram is the desktop default");
+    // With tests shown, so the test edges and their labels are drawn too.
+    await page.goto(`/en/snapshots/${snapshotId}?tab=architecture&tests=1`);
+    const graph = page.getByTestId("architecture-graph");
+    await expect(graph.getByTestId("graph-node")).toHaveCount(9);
+    await expect(graph.getByTestId("edge-label").first()).toBeVisible();
+    await page.waitForTimeout(300);
+    const box = (await graph.boundingBox())!;
+    const nodes = await graph.getByTestId("graph-node").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
+    const labels = await graph.getByTestId("edge-label").evaluateAll((els) => els.map((e) => ({ id: e.getAttribute("data-edge"), r: e.getBoundingClientRect().toJSON() as DOMRect })));
+    expect(labels.length).toBeGreaterThan(0);
+    for (const n of nodes) {
+      // Fitted: every module is inside the diagram box.
+      expect(n.left >= box.x - 1 && n.right <= box.x + box.width + 1 && n.top >= box.y - 1 && n.bottom <= box.y + box.height + 1).toBe(true);
+      for (const l of labels) expect(l.r.left < n.right && n.left < l.r.right && l.r.top < n.bottom && n.top < l.r.bottom, `label ${l.id} covers a module`).toBe(false);
+    }
+  });
+
+  test('with tests hidden, the test module in a module panel is marked "hidden in the diagram"', async ({ page }, info) => {
+    test.skip(!desktop(info.project.name), "the diagram is the desktop default");
+    await page.goto(`/en/snapshots/${snapshotId}?tab=architecture&module=src-root`);
+    const details = page.getByTestId("module-details");
+    await expect(details.getByTestId("hidden-in-diagram")).toHaveText("hidden in the diagram");
+    await page.getByTestId("show-tests").click();
+    await expect(page.getByTestId("show-tests")).toBeChecked();
+    await expect(details.getByTestId("hidden-in-diagram")).toHaveCount(0);
   });
 
   test("selecting a module highlights its links, dims the rest, lists files and edges; an edge shows its real import lines", async ({ page }, info) => {

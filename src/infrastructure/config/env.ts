@@ -96,7 +96,9 @@ const baseSchema = z.object({
   CLOUDFLARE_API_TOKEN: optionalSecret,
   // Stage 3B review: live answers never use Hydrogen (~107-135 s to first text on the free tier); it is kept for repo analysis.
   LLM_CHAIN_ANSWER: csv("gemini-3.5-flash-lite,gemini-3.1-flash-lite"),
-  LLM_CHAIN_ANALYZE: csv("gemini-4-hydrogen,gemini-3.5-flash-lite"),
+  // After Stage 4: 3.5 Flash-Lite by default (Hydrogen gave 503s and 240 s timeouts on 2026-12-27).
+  // Hydrogen stays allowed and is opt-in: LLM_CHAIN_ANALYZE=gemini-4-hydrogen,gemini-3.5-flash-lite.
+  LLM_CHAIN_ANALYZE: csv("gemini-3.5-flash-lite"),
   LLM_CHAIN_EXPAND: csv("gemini-3.1-flash-lite"),
   EMBEDDING_MODEL: z.string().default("@cf/baai/bge-m3"),
   EMBEDDING_DIM: int(1024).pipe(z.number().positive()),

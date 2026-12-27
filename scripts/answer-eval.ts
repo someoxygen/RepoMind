@@ -73,7 +73,9 @@ interface Result {
   totalMs: number;
   usage: { inputTokens: number; outputTokens: number; thoughtTokens: number } | null;
   providerRequests: { llm: number; embedding: number; embeddingNeurons: number };
-  sources: { id: string; path: string; lines: string }[];
+  sources: { id: string; path: string; lines: string; defines?: string[] }[];
+  /** answer.v3: option/setting names whose assignments were looked up. */
+  settingNames?: string[];
   dropped: string[];
   expectedCited: boolean | null;
 }
@@ -117,6 +119,9 @@ async function ensureInjectionSnapshot(db: Database): Promise<string> {
   return snapshotId;
 }
 
+/** Where the Markdown files go (default: the Stage 3B folder, where the earlier runs are). */
+const docsDir = () => arg("--dir") ?? "docs/stage-3b";
+
 async function main() {
   const config = env();
   const handle = createDb(config.DATABASE_URL, { max: 4 });
@@ -131,8 +136,9 @@ async function main() {
     const tableOnly = load(arg("--also") ?? "");
     await backfill(db, [...runs, ...tableOnly]);
     const out = arg("--out") ?? "review";
-    writeFileSync(`docs/stage-3b/${out}.md`, combined(runs, tableOnly, arg("--title") ?? "Answer review", arg("--intro")));
-    console.log(`wrote docs/stage-3b/${out}.md`);
+    mkdirSync(docsDir(), { recursive: true });
+    writeFileSync(`${docsDir()}/${out}.md`, combined(runs, tableOnly, arg("--title") ?? "Answer review", arg("--intro")));
+    console.log(`wrote ${docsDir()}/${out}.md`);
     await handle.close();
     return;
   }
@@ -145,6 +151,9 @@ async function main() {
   const useFakeLlm = flag("--fake");
   const pin = arg("--pin") ?? "gemini-3.5-flash-lite";
   const only = arg("--only")?.split(",");
+  // --pace ms: wait between questions (free tier: 15 RPM). --merge: replace these ids in the existing run file.
+  const paceMs = Number(arg("--pace") ?? 0);
+  const merge = flag("--merge");
   const outName = arg("--out") ?? (injection ? `injection-${useFakeLlm ? "fake" : pin}` : `answers-${pin}`);
   try {
     const llm: LlmProvider = useFakeLlm ? new FakeLlmProvider() : resolveProviders(config).llm;
@@ -170,7 +179,8 @@ async function main() {
     }
 
     const results: Result[] = [];
-    for (const q of questions) {
+    for (const [qi, q] of questions.entries()) {
+      if (paceMs > 0 && qi > 0) await new Promise((r) => setTimeout(r, paceMs));
       const snapshot = (await getAnswerSnapshot(db, q.snapshotId))!;
       const requestId = `eval-answer-${outName}-${q.id}-${Date.now()}`;
       let trace: AnswerTrace | null = null;
@@ -207,7 +217,8 @@ async function main() {
         searchMs: done?.timings.searchMs ?? null, firstTextMs: done?.timings.firstTextMs ?? null, totalMs,
         usage: done?.usage ?? null,
         providerRequests: { llm: reqs!.llm, embedding: reqs!.embedding, embeddingNeurons: Math.round(reqs!.neurons * 100) / 100 },
-        sources: t?.sources.map((s) => ({ id: s.id, path: s.path, lines: `${s.startLine}-${s.endLine}` })) ?? [],
+        sources: t?.sources.map((s) => ({ id: s.id, path: s.path, lines: `${s.startLine}-${s.endLine}`, ...(s.defines ? { defines: s.defines } : {}) })) ?? [],
+        settingNames: t?.settingNames ?? [],
         dropped: t?.dropped ?? [],
         expectedCited: q.expected.length ? q.expected.some((p) => citations.some((c) => c.path === p)) : null,
       });
@@ -215,11 +226,17 @@ async function main() {
       console.log(`${r.error ?? (r.noEvidence ? "no_evidence" : "ok")} model=${r.model} ttft=${r.firstTextMs}ms total=${r.totalMs}ms cites=${r.citations.length} invalid=${r.citations.filter((c) => !c.valid).length}`);
     }
 
-    const run: Run = { createdAt: new Date().toISOString(), prompt, context: contextMode, questions: injection ? "injection" : questionsFile, pinnedModel: useFakeLlm ? "fake" : pin, injection, results };
+    let run: Run = { createdAt: new Date().toISOString(), prompt, context: contextMode, questions: injection ? "injection" : questionsFile, pinnedModel: useFakeLlm ? "fake" : pin, injection, results };
+    if (merge) {
+      const prev = JSON.parse(readFileSync(`evals/answers/runs/${outName}.json`, "utf8")) as Run;
+      if (prev.prompt !== prompt || prev.pinnedModel !== run.pinnedModel) throw new Error("--merge: prompt or model differs from the existing run");
+      run = { ...prev, mergedAt: new Date().toISOString(), results: prev.results.map((p) => results.find((x) => x.id === p.id) ?? p) };
+    }
     mkdirSync("evals/answers/runs", { recursive: true });
     writeFileSync(`evals/answers/runs/${outName}.json`, `${JSON.stringify(run, null, 2)}\n`);
-    writeFileSync(`docs/stage-3b/${outName}.md`, markdown(run));
-    console.log(`wrote evals/answers/runs/${outName}.json and docs/stage-3b/${outName}.md`);
+    mkdirSync(docsDir(), { recursive: true });
+    writeFileSync(`${docsDir()}/${outName}.md`, markdown(run));
+    console.log(`wrote evals/answers/runs/${outName}.json and ${docsDir()}/${outName}.md`);
   } finally {
     await handle.close();
   }
@@ -227,6 +244,8 @@ async function main() {
 
 interface Run {
   createdAt: string;
+  /** Set when --merge replaced some results (e.g. questions that hit the per-minute limit). */
+  mergedAt?: string;
   prompt: string;
   context?: string;
   questions?: string;

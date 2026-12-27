@@ -192,7 +192,7 @@ Ayrıntılı tablo `review-answers.md` başında. Özet:
 ### 12.3 Düzeltme (madde 3)
 
 - **Bağlam** (yalnız kod niyetli sorular; doküman ve genel sorular değişmedi): en fazla 2 doküman dosyası, dosya başına 1 parça (`maxDocsFilesForCode`); açılan yer sıradaki dosyalara gider. İlk 3 kaynak dosya kosinüs sırasıyla 3 parçaya kadar doldurulur (`fillTopSource`). Komşu parça en fazla 800 token (`NEIGHBOR_MAX_TOKENS`). Dev arama seti değişmedi: Recall@5 %100 / MRR 0,650, bağlam isabeti 10K'da %100, 4K'da %100.
-- **Prompt `answer.v2`** (`src/modules/answer/prompts/answer.v2.ts`): her kaynak `kind="source|test|docs|config"` taşır. Kod sorusunda ilgili kaynak kod varsa yanıt ona dayanır ve açılış cümlesi dahil onu kaynak gösterir; doküman/test yalnız destekler. Doküman kodla çelişirse kod doğrudur. Tanımlayıcılar kaynaktaki gibi yazılır, kaynakta olmayan seçenek veya hata adı eklenmez. Ret cümlesi "Çıkarım:" ile başlamaz.
+- **Prompt `answer.v2`** (`src/modules/answer/prompts/answer.v2.ts`): her kaynak `kind="source|test|docs|config"` taşır. Kod sorusunda ilgili kaynak kod varsa yanıt ona dayanır ve açılış cümlesi dahil onu kaynak gösterir; doküman/test yalnız destekler. Doküman kodla çelişirse kod doğrudur (düzeltme 2026-12-28: bu kural varsayılan değer bağlamda yokken yanlış kesin hükme yol açtı; `answer.v3` önce ayarın varsayılanını arar). Tanımlayıcılar kaynaktaki gibi yazılır, kaynakta olmayan seçenek veya hata adı eklenmez. Ret cümlesi "Çıkarım:" ile başlamaz.
 
 ### 12.4 Biçim ve ayar (madde 4–6)
 
@@ -208,6 +208,8 @@ Ayar yalnız mevcut 10 soruyla yapıldı (3.5 FL, hepsi `review-answers.md` tabl
 | **v2 son** | **6/6** | **8/8** | **31/31** | **2/2** | **224** |
 
 Bağlam düzeltmesi tek başına merge-config sorusunu çözdü; interceptor sorusu prompt'u gerektirdi.
+
+> **Düzeltme (2026-12-28):** "interceptor sorusu prompt'u gerektirdi" cümlesi sorunun v2 ile çözüldüğünü ima ediyordu; **çözülmemişti**. v2 son yanıtı kodu kaynak gösterdi (tablodaki 6/6 bunu ölçüyor) ama varsayılan değeri yanlış tahmin etti. Atıf ölçütü doğruluğu ölçmüyordu. Kök neden ve `answer.v3` ile genel çözüm: `docs/stage-4/README.md` §7.
 
 > **Düzeltme (Aşama 4 başı, kullanıcının yeniden doğrulama isteğiyle):** Burada ilk teslimde "ilk v2 taslağı 'varsayılan LIFO' dedi, kod tersini söylüyor" yazmıştım. **Bu yanlıştı.** `lib/core/Axios.js:237` `config.transitional || transitionalDefaults` okur ve `lib/defaults/transitional.js:7` `legacyInterceptorReqResOrdering: true` verir; yani varsayılan olarak istek interceptor'ları `unshift` edilir ve **son kaydedilen önce çalışır** (LIFO). Doküman ve ilk v2 taslağı doğruydu; son v2 yanıtı ("legacy etkin değilse push… varsayılan olarak kayıt sırası") yanıltıcı/yanlış. Hatanın nedeni: belirleyici varsayılan değer bağlamda olmayan bir dosyadaydı ve ben yalnız bağlamdaki parçaya bakarak doğruladım. "Kod esas" kuralı genel olarak duruyor; gerekçe örneği yanlıştı. Satır bağlantılı doğrulama: `README.md` → "Example: checking an answer against the code". Diğer metrikler (atıf geçerliliği, kaynak kod atfı) bundan etkilenmez; yanıt içeriğinin doğruluğu ölçülmüyordu.
 
