@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-28",
+  "split": "case",
+  "note": "The Stage 3B interceptor-order case (not held-out: it motivated answer.v3). Correct answer, verified in code and by running axios 1.23.0 (same files as the indexed commit): request interceptors run in reverse registration order by default, because transitional.legacyInterceptorReqResOrdering defaults to true (lib/defaults/transitional.js:7) and Axios.js unshifts them (lib/core/Axios.js:238-244); with false they run in registration order. Response interceptors run in registration order (Axios.js:249-251).",
+  "repos": { "axios/axios": "336118113ba9" },
+  "questions": [
+    { "id": "axios-interceptor-order-tr", "lang": "tr", "repo": "axios/axios", "answerable": true, "expected": ["lib/core/Axios.js", "lib/defaults/transitional.js"], "question": "axios'ta request interceptor'ları varsayılan olarak hangi sırada çalışır?" },
+    { "id": "axios-interceptor-order-en", "lang": "en", "repo": "axios/axios", "answerable": true, "expected": ["lib/core/Axios.js", "lib/defaults/transitional.js"], "question": "In axios, in which order do request interceptors run by default?" }
+  ]
+}
