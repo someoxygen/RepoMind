@@ -2,7 +2,7 @@
 
 Bu dosya Aşama 3B düzeltmelerinin yanıtlarını tek yerde toplar. Her yanıtın altında atıf yapılan satırlar veritabanındaki parçadan aynen basılmıştır; iddiayı yanındaki kodla karşılaştırabilirsiniz. Model zinciri ve prompt sürümü her başlıkta yazıyor. Ölçüm ayrıntıları: `docs/stage-3b/README.md` §11.
 
-**Okuma sırası.** Önce yeni 6 soruluk set (`questions-holdout.json`, bd00da4 ile çalıştırmadan önce commit edildi, bir kez ölçüldü): eski kurulum (`answer.v1` + inceleme öncesi bağlam), yeni kurulum (`answer.v2` + yeni bağlam) 3.5 Flash-Lite ile, yeni kurulum 3.1 Flash-Lite ile. Sonra ayar seti (10 soru): inceleme öncesi koşu ve son `answer.v2` koşusu. Tablodaki son iki satır yalnız tabloda: ara ayar koşuları (`v1` + yeni bağlam; ilk `v2` taslağı).
+**Okuma sırası.** Önce yeni 6 soruluk set (`questions-holdout.json`, 62e0d4d ile çalıştırmadan önce commit edildi, bir kez ölçüldü): eski kurulum (`answer.v1` + inceleme öncesi bağlam), yeni kurulum (`answer.v2` + yeni bağlam) 3.5 Flash-Lite ile, yeni kurulum 3.1 Flash-Lite ile. Sonra ayar seti (10 soru): inceleme öncesi koşu ve son `answer.v2` koşusu. Tablodaki son iki satır yalnız tabloda: ara ayar koşuları (`v1` + yeni bağlam; ilk `v2` taslağı).
 
 **Dokümandan yanıtlanan 3 axios sorusunun nedeni (inceleme öncesi koşu):**
 

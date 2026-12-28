@@ -38,7 +38,7 @@ AI Studio değerleri (kullanıcı): Hydrogen 5 RPM / 250K TPM / 20 RPD; 3.5 FL 1
 
 Yeni metrik: **bağlam isabeti** — beklenen dosyanın modele giden bağlamda olup olmadığı (`pnpm eval:search` çıktısında `context hit`).
 
-Yeni test seti `evals/search/questions-3b.json` (8 soru × TR/EN, 2'si doküman) **aramadan önce** commit edildi (`f8a0797`). Eski test seti hiç kullanılmadı.
+Yeni test seti `evals/search/questions-3b.json` (8 soru × TR/EN, 2'si doküman) **aramadan önce** commit edildi (`528089c`). Eski test seti hiç kullanılmadı.
 
 ### 3.1 Bağlam bütçesi (adım 7) — tutuldu
 
@@ -213,7 +213,7 @@ Bağlam düzeltmesi tek başına merge-config sorusunu çözdü; interceptor sor
 
 > **Düzeltme (Aşama 4 başı, kullanıcının yeniden doğrulama isteğiyle):** Burada ilk teslimde "ilk v2 taslağı 'varsayılan LIFO' dedi, kod tersini söylüyor" yazmıştım. **Bu yanlıştı.** `lib/core/Axios.js:237` `config.transitional || transitionalDefaults` okur ve `lib/defaults/transitional.js:7` `legacyInterceptorReqResOrdering: true` verir; yani varsayılan olarak istek interceptor'ları `unshift` edilir ve **son kaydedilen önce çalışır** (LIFO). Doküman ve ilk v2 taslağı doğruydu; son v2 yanıtı ("legacy etkin değilse push… varsayılan olarak kayıt sırası") yanıltıcı/yanlış. Hatanın nedeni: belirleyici varsayılan değer bağlamda olmayan bir dosyadaydı ve ben yalnız bağlamdaki parçaya bakarak doğruladım. "Kod esas" kuralı genel olarak duruyor; gerekçe örneği yanlıştı. Satır bağlantılı doğrulama: `README.md` → "Example: checking an answer against the code". Diğer metrikler (atıf geçerliliği, kaynak kod atfı) bundan etkilenmez; yanıt içeriğinin doğruluğu ölçülmüyordu.
 
-**Yeni 6 soru** (`evals/answers/questions-holdout.json`, 3 TR + 3 EN, 1 yanıtsız, commit bd00da4, çalıştırmadan önce; her kurulum için bir kez):
+**Yeni 6 soru** (`evals/answers/questions-holdout.json`, 3 TR + 3 EN, 1 yanıtsız, commit 62e0d4d, çalıştırmadan önce; her kurulum için bir kez):
 
 | Kurulum | Geçerli atıf | Silinen geçersiz id | Yanıtsız ret | Kod sorusunda kaynak kod | Beklenen dosya | Çıktı token ort. (min–maks) | İlk metin p50 / p95 |
 |---|---|---|---|---|---|---|---|

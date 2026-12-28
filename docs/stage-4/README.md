@@ -199,9 +199,10 @@ Aşama 4 onaylandı; Aşama 5'e geçmeden yapılanlar.
 - **Hata ve düzeltme:** v3'ün ilk koşusunda TR interceptor yanıtı yine yanlıştı. Bağlamdaki doküman örneği (`legacyInterceptorReqResOrdering: false`) "zaten tanımlı" sayılmıştı. Düzeltme: yalnızca kaynak ve config parçaları tanım sayılır. Sonra iki dilde de yanıt doğru ve `transitional.js` atıflı.
 - **Ölçüm** (`docs/stage-4/review-defaults.md`, atıf yapılan kodla):
   - Interceptor vakası: v2'de 0/2 doğru gerekçe, v3'te 2/2.
-  - Tutulan 6 varsayılan sorusu (1b00fab'de commit edildi, her sürüm bir kez koşuldu, v3 düzeltmeden önce): iyileşme yok. Doğru yanıt v2'de 4, v3'te 3; v3'ün `validateStatus` gerekçesi daha kötü. Kalan sorunlar aramadan: `hono-base.ts:181` ve `default_settings.py` bağlama hiç girmedi, ayarı okuyan kod bağlamda olmayınca varsayılan da aranamıyor.
+  - Tutulan 6 varsayılan sorusu (ea1caee'de commit edildi, her sürüm bir kez koşuldu, v3 düzeltmeden önce): iyileşme yok. Doğru yanıt v2'de 4, v3'te 3; v3'ün `validateStatus` gerekçesi daha kötü. Kalan sorunlar aramadan: `hono-base.ts:181` ve `default_settings.py` bağlama hiç girmedi, ayarı okuyan kod bağlamda olmayınca varsayılan da aranamıyor.
   - Mevcut 16 soru (aynı gün v2 ve v3): durumlar aynı (13 yanıt, 3 doğru ret), hata 0, kalan atıfların hepsi geçerli, beklenen dosyalar atıflı. Ayrıştırıcının sildiği geçersiz atıf: v2'de 15, v3'te 0.
 - **Canlı prompt:** `CURRENT_ANSWER_PROMPT = answer.v3`. v1 ve v2 seçilebilir kalıyor.
+- **Kayıt (2026-12-28, kullanıcı kararı):** `answer.v3` canlı prompt olarak kalıyor, ama ayrı test setinde (varsayılana bağlı 6 tutulan soru) **iyileşme sağlamadı**: doğru yanıt v2'de 4, v3'te 3. Bu set yalnızca son düzeltmeden (doküman örneği tanım sayılmaz) **önce** koşuldu; düzeltmeden sonra bu sette **ölçülmedi**. Tutulan set bir kez koşulduğu için yeniden koşulup sonuca göre ayar yapılmayacak; v3 lehine kanıt interceptor vakası ve mevcut 16 sorudaki atıf geçerliliğiyle sınırlı.
 - **Geliştirme şeffaflığı:** ayar aramasının (LLM'siz) ilk denemesinde tutulan sorulardan ikisi (scrapy robots, hono strict) de kullanıldı. Hiçbir ayar onlara göre değiştirilmedi; değişiklikler interceptor vakasından ve birim testlerinden geldi.
 - **Eval:** 15 RPM sınırına takılan sorular `--pace 5000 --merge` ile yalnızca bir kez yeniden koşuldu.
 

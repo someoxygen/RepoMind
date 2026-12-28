@@ -19,7 +19,7 @@ Search only: no LLM is called, no Gemini key is used. Query vectors are real (`@
 
 ## 2. Question set
 
-`evals/search/questions.json`, committed (`b287151`) before the first search. 20 questions over the three demo repos, each in Turkish and English (40 queries): 12 dev / 8 test, 5 docs questions (3 dev, 2 test), 15 code questions. Expected files were read from the code. The five Stage 2 axios questions are not reused. All tuning used the dev split only; the test split was run **once**, after the code and settings were final and every check had passed.
+`evals/search/questions.json`, committed (`396e453`) before the first search. 20 questions over the three demo repos, each in Turkish and English (40 queries): 12 dev / 8 test, 5 docs questions (3 dev, 2 test), 15 code questions. Expected files were read from the code. The five Stage 2 axios questions are not reused. All tuning used the dev split only; the test split was run **once**, after the code and settings were final and every check had passed.
 
 Metrics: Recall@5 = share of expected files in the top 5 (every question has one expected file, so it is the hit rate); MRR = 1 / rank of the expected file. A translation of the expected docs page counts as the same page.
 
