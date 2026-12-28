@@ -1,6 +1,6 @@
 # Aşama 5 — Kalite, güvenlik ve erişilebilirlik
 
-Tarih: 2026-12-28 (Pasifik günü). Durum: tamamlandı, onay bekliyor. Aşama 6'ya geçilmedi, deploy yapılmadı.
+Tarih: 2026-12-28 (Pasifik günü). Durum: 2026-12-28'de düzeltmelerle onaylandı; düzeltmeler §9'da. Aşama 6'ya geçilmedi, deploy yapılmadı.
 
 İnceleme dosyaları:
 
@@ -35,9 +35,10 @@ Tarih: 2026-12-28 (Pasifik günü). Durum: tamamlandı, onay bekliyor. Aşama 6'
 |---|---|---|---|---|---|---|---|---|---|
 | `2026-12-28-dev-baseline` | geliştirme | mevcut | %66,7 | %70,8 | 22/22 | 20/22 (%90,9) | 3/3 | 2/12 | 7 / 2 / 1 |
 | `2026-12-28-dev-links` | geliştirme | sembol bağlama (deneme) | %66,7 | %75,0 | 22/22 | 20/22 (%90,9) | 3/3 | 3/12 | 9 / 1 / 0 |
+| `2026-12-28-dev-expansion` | geliştirme | sorgu genişletme (deneme, §9) | %62,5 | %70,8 | 29/29 | 25/29 (%86,2) | 3/3 | 2/12 | 9 / 1 / 1 |
 | **`2026-12-28-test-final`** | **test (bir kez)** | **mevcut** | **%87,5** | %91,7 | **28/28** | **27/28 (%96,4)** | **3/3** | 0/12 | 12 / 0 / 0 |
 
-Hakem: üçünde de `gemini-3.5-flash-lite` (§2.4). Soru soru tablolar: `docs/stage-5/eval-runs.md`.
+Hakem: hepsinde `gemini-3.5-flash-lite` (§2.4). Soru soru tablolar: `docs/stage-5/eval-runs.md`.
 
 **Test seti hedefleri** (tek çalıştırma, değiştirilmeden):
 
@@ -89,10 +90,17 @@ Repoya veya soruya özel kural yazılmadı; ikisi de yalnızca isim ve yapı kul
 
 ### 2.5 İnsan kontrolü (%30)
 
-- `evals/runs/2026-12-28-test-final/human-review.md`: temel geliştirme çalıştırması + test çalıştırmasının 30 kararından 9'u (sabit tohum 5): 5 yanıtsız, 1 ayar ve 3 kod sorusu (biri yanlış ret). Her örnekte yanıt, atıf yapılan kod ve hakemin genel ve atıf kararları yan yana; işaretlemek için kutucuklar var.
-- Uyuşma oranı sizin işaretlemenizden sonra hesaplanacak; şu an **bekliyor**.
+- `evals/runs/2026-12-28-test-final/human-review.md` (sonuç: `human-review-result.md`): temel geliştirme çalıştırması + test çalıştırmasının 30 kararından 9'u (sabit tohum 5): 5 yanıtsız, 1 ayar ve 3 kod sorusu (biri yanlış ret). Her örnekte yanıt, atıf yapılan kod ve hakemin genel ve atıf kararları yan yana; işaretlemek için kutucuklar var.
+- **Sonuç** (sizin işaretlemeniz, 2026-12-28):
+  - Genel karar: 9 örneğin 8'inde hakemle aynı → **%88,9 uyuşma**. Ayrılan örnek: 1. örnek `s5-axios-json-body-en` — hakem "yanlış" (yanlış ret), sizin kararınız **"kısmi"**.
+  - Atıf kararları: hepsinde aynı → **%100 uyuşma**.
+- **Sınırlamalar**:
+  - İncelemede yapay zekâ desteği alındı; uyuşma oranı tamamen bağımsız bir insan değerlendirmesi değil.
+  - 9 örneğin 5'i yanıtsız soru (doğru ret); bunlarda atıf yok ve karar kolay. Uyuşma oranı en çok kod ve ayar sorularındaki 4 örneğe dayanıyor; örnek küçük.
 
 ## 3. Kayıtlı yanıtlar
+
+> 2026-12-28 onayından sonraki durum §9.3'te; aşağısı ilk taslağın kaydı.
 
 - Her demo repo için 4 soru (`evals/saved/questions.json`), TR ve EN yanıtlar üretim yolundan (`answer.v3`, aynı arama ve bağlam), `gemini-3.5-flash-lite` sabit. Komut: `pnpm saved:draft` (kotaya göre durur, kaldığı yerden sürer; `--redo id:lang` yeniden üretir; her deneme `evals/saved/drafts.jsonl` dosyasına eklenir, üzerine yazılmaz).
 - TR ve EN ayrı üretilir; `demo_questions.citations` tek liste tuttuğu için iki dilin geçerli atıfları birleştirilip yeniden numaralandı (`mergeCitations`). Geçersiz atıf: 0.
@@ -191,12 +199,102 @@ Ayarlar değişmedi: `QUERY_EXPANSION=off`, `EVIDENCE_GATE_ENABLED=false`, canl�
 
 Not: makinede bana ait olmayan, ayrık bir kilo worktree'si var (`C:/Users/Dizutsu/.local/share/kilo/worktree-pool/repomind-10c9b618f02e/verbena-dreadnought`, HEAD eski e-posta yeniden yazımından önceki `5a77aab`). Dokunmadım; push edilmediği sürece zararsız, ama eski Gmail adresli commit'leri tutuyor.
 
-## 8. Onayınızı beklediğim konular
+## 8. Onay
 
-1. **Aşama 5'in onayı** (bu rapor).
-2. **İnsan kontrolü**: `evals/runs/2026-12-28-test-final/human-review.md` içindeki 9 örneği işaretlemeniz; uyuşma oranını rapora ben ekleyeceğim.
-3. **Hakem**: Hydrogen 1. günde kullanılamadı (8/8 istek 503). 2. gün denemesine (`--judge … --judge-model gemini-4-hydrogen`, test yanıtları yeniden üretilmez) izin veriyor musunuz? Yoksa 3.5 Flash-Lite hakemini, aynı model sınırlamasıyla, son sonuç olarak kabul ediyor musunuz?
-4. **Kayıtlı yanıtlar**: `docs/stage-5/saved-answers.md` içindeki 12 soru × TR/EN taslak. Özellikle "İnceleme notu" olan dört soru. Onaylananlar Aşama 6'da `demo:publish` ile yayımlanacak; o zamana kadar yayımlanmış sayılmaz.
-5. **Geri alınan denemeler**: sembol bağlama bir soruda gerçek fayda gösterdi (`progress-throttle`), ama genelde göstermedi; talimat gereği geri aldım. Farklı karar isterseniz söyleyin.
-6. **esbuild bulgusu**: "etkilemiyor" kararı (yalnızca `drizzle-kit` geliştirme zinciri, `serve` kullanılmıyor). Override isterseniz Aşama 6'da denenebilir.
-7. **Sayfa hızı**: Özet/Mimari'de yavaş ağda LCP ~2,7 sn kaldı; veri yüklemeyi sunucuya taşımayı Aşama 6'da gerçek Vercel ölçümüyle değerlendirmeyi öneriyorum.
+Aşama 5, 2026-12-28'de 17 düzeltmeyle onaylandı; düzeltmeler §9'da. Bekleyen tek onay: değişen 7 kayıtlı yanıt (§9.3). Önceki onay listesi (insan kontrolü, hakem, kayıtlı yanıtlar) bu düzeltmelerle kapandı.
+
+## 9. Onaydan sonraki düzeltmeler (2026-12-28)
+
+### 9.1 Değerlendirme
+
+1. **Hakem (Hydrogen, 2. gün)**: kota yenilenince (2026-12-29 08:05 UTC) aynı test yanıtlarında bir kez çalışacak; sonuç bu maddeye eklenecek.
+2. **İnsan kontrolü**: §2.5'e işlendi (genel karar %88,9, atıf kararları %100; sınırlamalar yazıldı).
+3. **README**: geliştirme ve test sonuçları tek tabloda (`README.md` → "Answer quality").
+4. **Sorgu genişletme (`QUERY_EXPANSION`)**: yalnızca geliştirme setinde bir kez denendi (`2026-12-28-dev-expansion`, `expansion: all`, genişletme modeli `gemini-3.1-flash-lite`; yanıt modeli ve hakem aynı). Ölçüt: Recall@5 ve doğru yanıt artmalı, yanlış ret artmamalı.
+
+   | | Temel | Genişletme |
+   |---|---|---|
+   | Recall@5 | %66,7 | **%62,5 (düştü)** |
+   | Doğru / kısmi / yanlış | 7 / 2 / 1 | 9 / 1 / 1 |
+   | Yanıtlanabilir soruda ret | 2/12 | 2/12 (hakem birini "yanlış ret", `s5-axios-json-body-en`'i "yanlış" saydı) |
+   | Destekleyen atıf | %90,9 | %86,2 |
+
+   - Recall@5 düştüğü için ölçüt tutmadı. Doğru sayısındaki artış (+2) 15 soruda model değişkenliği sınırında (§2.3'teki deneme de benzer bir oynama gösterdi) ve hedeflenen ayar sorusu (`scrapy-redirect`) yine "kısmi".
+   - Karar: **kapalı kaldı** (`QUERY_EXPANSION=off`). Yanlış ret artmadı (2 → 2), ama Recall@5 ölçütü tutmadığı için 8 yeni soruyla doğrulama yapılmadı ve yeni soru yazılmadı. Eval koşucusunda `expansion` varyantı ve arama izinde `extraTerms` alanı kaldı (Recall hesabı genişletme terimleriyle yapılan aramayı yeniden üretebilsin diye); üretim davranışı değişmedi.
+
+### 9.2 Hakem dışı değerlendirme dosyaları
+
+- `docs/stage-5/eval-runs.md` genişletme çalıştırmasını da içeriyor (komutla yeniden üretildi).
+
+### 9.3 Kayıtlı yanıtlar
+
+- **Onaylananlar (5)**: `axios-adapters`, `hono-router`, `hono-compose`*, `hono-json`, `scrapy-autothrottle` — model yanıtı olarak kalıyor (`evals/saved/questions.json` → `approved: 2026-12-28`).
+- **Hazırlanmış ve gözden geçirilmiş yanıtlar (8)**: talimattaki 7 yanıt, atıf yapılan koddan elle yeniden yazıldı (`evals/saved/reviewed.json`: her birinde gözden geçirme notu, atıflar, TR ve EN). Model çıktısı gibi gösterilmiyorlar:
+  - Veride `origin: "reviewed"`, `model: null`.
+  - Veritabanında yeni sütun `demo_questions.answer_origin` (`model` | `reviewed`, varsayılan `model`; migration `0005`).
+  - Arayüzde kayıtlı yanıtın altında kaynağı yazıyor: "Hazırlanmış ve gözden geçirilmiş yanıt" / "Prepared and reviewed answer"; model yanıtlarında "Kayıtlı model yanıtı · <model>". E2E testi iki etiketi de doğruluyor.
+- \* **`hono-compose` onaydan sonra değişti** (madde 13 denetimi): TR yanıt kodda olmayan bir `nextFn` adı kullanıyordu (kod `next` olarak satır içi bir ok fonksiyonu veriyor) ve EN'deki `onNotFound` adımı TR'de yoktu. TR düzeltildi; EN aynı. Bu yüzden hazırlanmış yanıta geçti ve yeniden onayınızı bekliyor.
+- **Madde 13 denetimi (12 yanıtın hepsi)**: `pnpm saved:draft --report` artık her atıflı cümledeki kod adlarının (sınıf, fonksiyon, metot) atıf yapılan satırlarda veya o parçanın sembolünde geçip geçmediğini denetliyor ve sonucu her yanıtın altına "Sembol denetimi" olarak yazıyor. Atıflar snapshot'taki parçalarla birebir denetleniyor; bilinmeyen bir işaret varsa rapor durur.
+  - İlk denetimde 6 uyumsuzluk çıktı. Elle bakıldı: `hono-compose` `nextFn` (gerçek hata, düzeltildi); `axios-merge-config` `axios.create()` (atıf eksikti, `lib/axios.js:21-44` eklendi); diğerleri yöntem adının sınıfı atıf dışında kalan yanlış alarmlardı (denetim artık sondaki adı arıyor).
+  - Kalan tek uyarı yanlış alarm: `hono-json` EN'de `Context` sınıfı. `json` metodu `src/context.ts` içindeki `Context` sınıfında, sınıf satırı atıf aralığının dışında. Yanıt onaylı, değiştirilmedi.
+- Değişen yanıtlar ve ne değişti:
+
+  | Yanıt | Değişiklik |
+  |---|---|
+  | `scrapy-dupefilter` | `RFPDupeFilter.request_seen`, parmak izi hesabı (`scrapy/utils/request.py`) ve `default_settings.py:386` (`DUPEFILTER_CLASS`) üzerine yeniden yazıldı; `DiskDupeFilter`'ı gösteren atıf, `shell.py` ve test atıfları kaldırıldı. |
+  | `scrapy-flow` | örümcek → engine → scheduler (ekleme) → engine (alma) → downloader (ara katmanlar, indirme) → yanıt → scraper → örümcek akışı, her adım kendi koduyla (15 atıf). TR'deki eksik scheduler'a ekleme adımı var. |
+  | `axios-merge-config` | TR, EN ile aynı kapsamda koddan yazıldı: `data` yalnızca istekten, `headers` derin ve büyük/küçük harf duyarsız birleşir, diğer alanlarda istek değeri varsayılanı ezer; `validateStatus` istisnası; `axios.create()` atfı. |
+  | `axios-interceptors` | TR "sondan ekneye" düzeltildi; EN 2. adım: ayar interceptor'ın değil isteğin `config.transitional` değerinden okunuyor (`transitionalDefaults` yedeğiyle). |
+  | `hono-route-mount` | `#clone` incelendi: alt uygulamanın kopyası ana uygulamanın `router`'ını ve rota listesini paylaşıyor, rotalar ana uygulamaya ekleniyor (TR 5. adım düzeltildi). EN `basepath` → `basePath`. |
+  | `axios-validate-status` | iki dile `lib/defaults/index.js` (varsayılan `validateStatus`) ve `lib/core/settle.js` atfı. |
+  | `scrapy-middleware-order` | sıralama kodu (`scrapy/utils/conf.py` `build_component_list`, `_BASE` birleştirme, yöneticideki ekleme sırası) atıflandı; `:setting:` işaretleri temizlendi. |
+  | `hono-compose` | yukarıda (\*). |
+
+- Yayımlama yine Aşama 6'da `demo:publish` ile; `answers.json` durumu "not published".
+
+### 9.4 RST işaretleri
+
+- Yanıt metni (canlı ve kayıtlı) çizilmeden önce Sphinx/RST rolleri okunur metne çevriliyor (`readableRst`, `answer-markdown.tsx`): `:class:` / `:setting:` / `:attr:` / `:meth:` / `:func:` / `:reqmeta:` / `:signal:` vb. satır içi koda (`~a.b.C` → `C`, `başlık <hedef>` → başlık), `:ref:` / `:doc:` düz metne. Çitli kod bloklarına (yarım kalan akıştaki açık blok dahil) ve satır içi koda dokunulmuyor. Birim testi: `tests/unit/readable-rst.test.ts`.
+
+### 9.5 Mimari diyagramı
+
+- **Genişlik ve yükseklik**: 1024 px ve üstünde, kod paneli yan yana açık değilken diyagram sayfa sütunundan taşıp ekran genişliğini kullanıyor (kenarlarda 16 px; yatay kaydırma yok). Yükseklik grafiğin okunur ölçekte gerektirdiği kadar, en fazla ekran yüksekliği − 8 rem.
+- **Okunur ölçek**: sığdırma artık zoom 1'in altına inmiyor; en küçük yazı (slug, kenar etiketleri) 11 px. Grafik sığmıyorsa sol kenardan (akışın başladığı yer) açılıyor; sürükleyerek veya tekerlekle kaydırılıyor, Ctrl + tekerlek ve düğmelerle yakınlaştırılıyor; altta bunu söyleyen bir ipucu çıkıyor. "Ekrana sığdır" düğmesi "Görünümü sıfırla" oldu (aynı yerleşimi geri getiriyor).
+- **Tam ekran** düğmesi (⛶): diyagramı tüm pencereye açar, Escape veya ✕ ile döner; açıkken arkadaki sayfa kaymaz.
+- Ölçüm (`pnpm screenshots:diagram`, dev veritabanındaki gerçek analizler, production build; `docs/screenshots/stage-5/diagram-check.json`):
+
+  | Repo | Genişlik | Görünüm | Diyagram kutusu | En küçük yazı | Yatay kaydırma |
+  |---|---|---|---|---|---|
+  | hono | 1280 | sayfa | 1248×772 | 11 px | yok |
+  | hono | 1280 | tam ekran | 1280×900 | 11 px | yok |
+  | hono | 1440 | sayfa | 1408×772 | 11 px | yok |
+  | hono | 1440 | tam ekran | 1440×900 | 11 px | yok |
+  | axios | 1280 / 1440 | sayfa | 1248 / 1408 × 544 | 11 px | yok |
+  | scrapy | 1280 / 1440 | sayfa | 1248 / 1408 × 772 | 12,1 / 11 px | yok |
+
+  Önce (Aşama 4 yerleşimi): kutu sayfa sütunuyla sınırlıydı (en fazla 1024 px) ve sığdırma yazıyı ekrana sığana kadar küçültüyordu (en küçük zoom 0,2).
+- Yeni hono görüntüleri: `docs/screenshots/stage-5/hono-architecture-1280-tr-light.png`, `…-1440-tr-light.png`, `…-1280-fullscreen-tr-light.png`, `…-1440-fullscreen-tr-light.png`.
+- E2E: 1280 ve 1440 px'te kutu genişliği, en küçük yazı ≥ 11 px ve yatay kaydırma yokluğu; tam ekranın açılıp Escape ile kapanması.
+
+### 9.6 Metinler ve Türkçe terimler
+
+- "11 2 importtan az" → "21 bağımlılık gizli (10 tanesi test modüllerine ait, 11 tanesi 2 import eşiğinin altında)"; EN "21 dependencies hidden (10 involve test modules, 11 have fewer than 2 imports)" (tekil/çoğul ICU ile).
+- **Terim listesi** (`src/modules/architecture/tr-terms.ts`):
+  - Prompt: `analyze.v2` = `analyze.v1` + terim kuralı (promise, interceptor, middleware, istek gönderimi ↔ yönlendirme, dokümantasyon). Yeni analizler `analysis_version`'da `analyze.v2` olarak görünür; mevcut analizler yeniden üretilmedi (LLM çağrısı yok).
+  - Kesin düzeltme: modelin döndürdüğü her TR metne doğrulamada uygulanıyor (`fixTurkish`; ters tırnak içindeki koda dokunmuyor). "vaat (promise) tabanlı" → "promise tabanlı", "araya giren(ler…)" → "interceptor('lar…)" (ek ünlüleri kalın ünlüye çevriliyor: "araya girene" → "interceptor'a"), "dökümantasyon" → "dokümantasyon".
+  - "İstek yönlendirme" kör kural değil: hono'da ve fixture'da "yönlendirme" doğru (routing). Yalnızca axios'taki (`dispatchRequest`) kullanım gözden geçirilmiş tek seferlik düzeltmeyle "İstek gönderimi" oldu; yeni analizlerde bunu prompt'taki terim kuralı yönlendiriyor.
+- Kayıtlı analizler `pnpm analysis:tr-terms` ile düzeltildi (varsayılan kuru çalıştırma; `--apply` yazar). Dev veritabanında axios'ta 6 TR metin değişti, ikinci kuru çalıştırma 0. Değişenler: özet ve amaç ("promise tabanlı", "interceptor'larla işlenmesini"), öne çıkan ("İstek gönderimi ve çekirdek işleyiş"), okuma sırası ve `lib-core` açıklaması ("interceptor'ları"), `docs` açıklaması ("dokümantasyon").
+
+### 9.7 Kontroller (düzeltmelerden sonra)
+
+| Komut | Sonuç |
+|---|---|
+| `pnpm lint` | temiz (dependency-cruiser: 160 modül, döngü yok) |
+| `pnpm typecheck` | temiz |
+| `pnpm test` | 27 dosya, 297 test geçti |
+| `pnpm test:integration` | 10 dosya, 122 test geçti |
+| `pnpm build` / `pnpm build:trace` | başarılı / 7/7 temiz |
+| `pnpm test:e2e` | 235 geçti, 21 atlandı (projeye özel testler ve onaylı ekran görüntüsü kayıtları) |
+| `pnpm audit --prod` | açık yok |
+
+Ayarlar: `QUERY_EXPANSION=off`, `EVIDENCE_GATE_ENABLED=false`, canlıda `LIVE_ASK_ENABLED=false`; CI `fake`. Deploy yapılmadı, Aşama 6'ya geçilmedi.

@@ -238,6 +238,8 @@ export const demoQuestions = pgTable("demo_questions", {
   savedAnswer: jsonb("saved_answer").$type<Localized>(),
   citations: jsonb("citations").$type<unknown[]>().notNull().default([]),
   answerModel: text("answer_model"),
+  /** model: the stored text is model output (answerModel); reviewed: prepared by hand from the cited code and reviewed (Stage 5). */
+  answerOrigin: text("answer_origin").$type<"model" | "reviewed">().notNull().default("model"),
   answeredAt: timestamp("answered_at", { withTimezone: true }),
 });
 

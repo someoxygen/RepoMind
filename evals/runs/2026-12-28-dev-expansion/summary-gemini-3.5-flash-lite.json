@@ -1,0 +1,38 @@
+{
+  "runId": "2026-12-28-dev-expansion",
+  "split": "dev",
+  "prompt": "answer.v3",
+  "pinnedModel": "gemini-3.5-flash-lite",
+  "variant": "expansion",
+  "questions": 15,
+  "answered": 15,
+  "recall5": 0.625,
+  "expectedInContext": 0.7083333333333334,
+  "validCitations": {
+    "valid": 29,
+    "all": 29,
+    "droppedMarkers": 0
+  },
+  "unanswerableRefused": {
+    "ok": 3,
+    "all": 3
+  },
+  "answerableRefused": {
+    "n": 2,
+    "all": 12
+  },
+  "judge": {
+    "model": "gemini-3.5-flash-lite",
+    "judged": 15,
+    "supported": 25,
+    "partial": 4,
+    "unsupported": 0,
+    "correctness": {
+      "correct": 9,
+      "wrong": 1,
+      "refused_correctly": 3,
+      "partial": 1,
+      "refused_wrongly": 1
+    }
+  }
+}

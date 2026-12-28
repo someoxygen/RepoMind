@@ -1,0 +1,1 @@
+ALTER TABLE "demo_questions" ADD COLUMN "answer_origin" text DEFAULT 'model' NOT NULL;

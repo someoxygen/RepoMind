@@ -12,7 +12,8 @@
       "question": {
         "tr": "axios isteği gönderirken XHR, fetch ve Node http adaptörlerinden hangisini nasıl seçiyor?",
         "en": "How does axios choose between the XHR, fetch and Node http adapters when it sends a request?"
-      }
+      },
+      "approved": "2026-12-28"
     },
     {
       "id": "axios-interceptors",
@@ -45,7 +46,8 @@
       "question": {
         "tr": "Hono varsayılan olarak hangi router'ı kullanıyor ve SmartRouter router seçimini nasıl yapıyor?",
         "en": "Which router does Hono use by default, and how does SmartRouter pick a router?"
-      }
+      },
+      "approved": "2026-12-28"
     },
     {
       "id": "hono-compose",
@@ -61,7 +63,8 @@
       "question": {
         "tr": "Hono'da c.json yanıtı nasıl oluşturuyor, Content-Type ve durum kodu nasıl ayarlanıyor?",
         "en": "How does c.json build the response in Hono, and how are the Content-Type and status set?"
-      }
+      },
+      "approved": "2026-12-28"
     },
     {
       "id": "hono-route-mount",
@@ -104,7 +107,8 @@
       "question": {
         "tr": "Scrapy AutoThrottle indirme gecikmesini nasıl ayarlıyor?",
         "en": "How does Scrapy AutoThrottle adjust the download delay?"
-      }
+      },
+      "approved": "2026-12-28"
     }
   ]
 }

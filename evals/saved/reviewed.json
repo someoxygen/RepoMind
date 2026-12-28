@@ -1,0 +1,371 @@
+{
+  "note": "Prepared and reviewed answers (Stage 5 review, 2026-12-28). These replace the model drafts of the same id: written by hand from the cited code after the user's review, so they are labelled 'Hazırlanmış ve gözden geçirilmiş yanıt' / 'Prepared and reviewed answer' and never shown as model output. Citations must match a chunk exactly (checked by pnpm saved:draft --report).",
+  "answers": {
+    "scrapy-dupefilter": {
+      "review": "c5 used to show DiskDupeFilter; now based on RFPDupeFilter.request_seen, the fingerprint and default_settings.py:386. shell.py and test citations removed.",
+      "citations": [
+        {
+          "id": "c1",
+          "path": "scrapy/settings/default_settings.py",
+          "startLine": 351,
+          "endLine": 410
+        },
+        {
+          "id": "c2",
+          "path": "scrapy/core/scheduler.py",
+          "startLine": 424,
+          "endLine": 450
+        },
+        {
+          "id": "c3",
+          "path": "scrapy/dupefilters.py",
+          "startLine": 72,
+          "endLine": 176
+        },
+        {
+          "id": "c4",
+          "path": "scrapy/utils/request.py",
+          "startLine": 127,
+          "endLine": 151
+        },
+        {
+          "id": "c5",
+          "path": "scrapy/utils/request.py",
+          "startLine": 36,
+          "endLine": 120
+        }
+      ],
+      "answer": {
+        "en": "By default Scrapy uses `scrapy.dupefilters.RFPDupeFilter` (the `DUPEFILTER_CLASS` setting) [[c1]]. A request counts as already seen when its fingerprint is already in the filter's set of fingerprints.\n\n1. When a request is scheduled, `Scheduler.enqueue_request()` calls `self.df.request_seen(request)` unless the request has `dont_filter=True` or the `skip_dupefilter_once` meta key. If it returns `True`, the filter logs the request and `enqueue_request()` returns `False`, so the request is dropped [[c2]].\n2. `RFPDupeFilter.request_seen()` computes the fingerprint with `_fingerprint()`. If it is already in `self._fingerprints` it returns `True`; otherwise it adds it (with `JOBDIR`, it also appends it to the `requests.seen` file) and returns `False` [[c3]].\n3. The fingerprint comes from the crawler's request fingerprinter; the default `RequestFingerprinter` calls `scrapy.utils.request.fingerprint()` [[c3]][[c4]].\n4. `fingerprint()` builds a JSON object from the request method, the canonical URL (`canonicalize_url`, without the fragment by default; the URL as given when the `verbatim_url` meta key is set), the body as hex and only the headers listed in `include_headers` (none by default). A `download_handler` meta value that differs from the URL scheme is added as well. The SHA-1 digest of this JSON (keys sorted) is the fingerprint, cached per request [[c5]].\n\nSo requests with the same method and body whose URLs differ only in, for example, the order of query parameters are duplicates; headers and cookies are ignored by default [[c5]].",
+        "tr": "Scrapy varsayılan olarak `scrapy.dupefilters.RFPDupeFilter` sınıfını kullanır (`DUPEFILTER_CLASS` ayarı) [[c1]]. Bir isteğin parmak izi filtrenin parmak izi kümesinde zaten varsa istek daha önce görülmüş sayılır.\n\n1. Bir istek zamanlanırken `Scheduler.enqueue_request()`, istekte `dont_filter=True` veya `skip_dupefilter_once` meta anahtarı yoksa `self.df.request_seen(request)` çağırır. Sonuç `True` ise filtre isteği loglar, `enqueue_request()` `False` döner ve istek atılır [[c2]].\n2. `RFPDupeFilter.request_seen()` parmak izini `_fingerprint()` ile hesaplar. Parmak izi `self._fingerprints` kümesindeyse `True` döner; değilse kümeye ekler (`JOBDIR` ayarlıysa `requests.seen` dosyasına da yazar) ve `False` döner [[c3]].\n3. Parmak izini crawler'ın istek parmak izi üreticisi hesaplar; varsayılan `RequestFingerprinter`, `scrapy.utils.request.fingerprint()` fonksiyonunu çağırır [[c3]][[c4]].\n4. `fingerprint()`; isteğin metodundan, kanonik URL'den (`canonicalize_url`, varsayılan olarak `#` sonrası atılır; `verbatim_url` meta anahtarı varsa URL olduğu gibi), hex'e çevrilmiş gövdeden ve yalnızca `include_headers` ile verilen başlıklardan (varsayılan: hiçbiri) bir JSON nesnesi kurar. URL şemasından farklı bir `download_handler` meta değeri de eklenir. Bu JSON'un (anahtarlar sıralı) SHA-1 özeti parmak izidir ve istek başına önbelleğe alınır [[c5]].\n\nYani metodu ve gövdesi aynı olup URL'leri yalnızca sorgu parametrelerinin sırası gibi farklarla ayrılan istekler yinelenen sayılır; başlıklar ve çerezler varsayılan olarak hesaba katılmaz [[c5]]."
+      }
+    },
+    "scrapy-flow": {
+      "review": "Rewritten as spider -> engine -> scheduler -> engine -> downloader -> response, every step with its code; the TR draft missed the scheduler step.",
+      "citations": [
+        {
+          "id": "c1",
+          "path": "scrapy/core/engine.py",
+          "startLine": 464,
+          "endLine": 506
+        },
+        {
+          "id": "c2",
+          "path": "scrapy/core/engine.py",
+          "startLine": 658,
+          "endLine": 665
+        },
+        {
+          "id": "c3",
+          "path": "scrapy/core/engine.py",
+          "startLine": 667,
+          "endLine": 698
+        },
+        {
+          "id": "c4",
+          "path": "scrapy/core/scheduler.py",
+          "startLine": 424,
+          "endLine": 450
+        },
+        {
+          "id": "c5",
+          "path": "scrapy/core/engine.py",
+          "startLine": 538,
+          "endLine": 548
+        },
+        {
+          "id": "c6",
+          "path": "scrapy/core/engine.py",
+          "startLine": 567,
+          "endLine": 604
+        },
+        {
+          "id": "c7",
+          "path": "scrapy/core/scheduler.py",
+          "startLine": 452,
+          "endLine": 474
+        },
+        {
+          "id": "c8",
+          "path": "scrapy/core/engine.py",
+          "startLine": 737,
+          "endLine": 779
+        },
+        {
+          "id": "c9",
+          "path": "scrapy/core/downloader/__init__.py",
+          "startLine": 287,
+          "endLine": 320
+        },
+        {
+          "id": "c10",
+          "path": "scrapy/core/downloader/_middleware.py",
+          "startLine": 181,
+          "endLine": 196
+        },
+        {
+          "id": "c11",
+          "path": "scrapy/core/downloader/__init__.py",
+          "startLine": 479,
+          "endLine": 509
+        },
+        {
+          "id": "c12",
+          "path": "scrapy/core/engine.py",
+          "startLine": 606,
+          "endLine": 632
+        },
+        {
+          "id": "c13",
+          "path": "scrapy/core/_scraper.py",
+          "startLine": 250,
+          "endLine": 310
+        },
+        {
+          "id": "c14",
+          "path": "scrapy/core/_scraper.py",
+          "startLine": 327,
+          "endLine": 386
+        },
+        {
+          "id": "c15",
+          "path": "scrapy/core/_scraper.py",
+          "startLine": 483,
+          "endLine": 495
+        }
+      ],
+      "answer": {
+        "en": "A request goes spider → engine → scheduler → engine → downloader, and the response comes back through the engine to the spider callback.\n\n1. **Spider → engine.** The engine reads `Spider.start()` in `_process_start_next()`; every `Request` it yields is passed to `self.crawl()` (items go to the item pipelines) [[c1]].\n2. **Engine → scheduler.** `crawl()` calls `_schedule_request()` and schedules the next loop iteration [[c2]]. `_schedule_request()` sends the `request_scheduled` signal (a handler can drop the request with `IgnoreRequest`) and calls `scheduler.enqueue_request(request)`; if the scheduler refuses it, the `request_dropped` signal is sent [[c3]].\n3. **Inside the scheduler.** `enqueue_request()` asks the duplicate filter first (unless `dont_filter`), then pushes the request to the disk queue, or to the memory queue when there is none [[c4]].\n4. **Scheduler → engine.** While the engine does not need to back out, `_start_scheduled_requests()` keeps calling `_start_scheduled_request()` [[c5]]. That method takes the next request with `scheduler.next_request()` (the highest priority from the memory and disk queues) and starts `_download(request)` [[c6]][[c7]].\n5. **Engine → downloader.** `_download()` calls `downloader.fetch(request)` and, for a response, logs it and sends the `response_received` signal [[c8]]. `Downloader.fetch()` runs the downloader middlewares through `middleware.download_async(self._enqueue_request, request)` [[c9]]: `process_request` methods first, then the download itself, then `process_response` [[c10]]. `_enqueue_request()` waits for the download delay and puts the request into its download slot's queue [[c11]].\n6. **Response → engine → spider.** `_handle_downloader_output()` gets the result: a `Request` (for example a redirect from a middleware) goes back to `crawl()`, a response goes to `scraper.enqueue_scrape()` [[c12]]. The scraper runs the spider middlewares and calls the request's callback, or `spider._parse` when there is none [[c13]][[c14]].\n7. **Back to the start.** Requests yielded by the callback are passed to `engine.crawl()` again, so they enter the same loop [[c15]].",
+        "tr": "Bir istek örümcek → engine → scheduler → engine → downloader yolunu izler; yanıt engine üzerinden örümceğin callback'ine döner.\n\n1. **Örümcek → engine.** Engine, `_process_start_next()` içinde `Spider.start()` çıktısını okur; gelen her `Request` `self.crawl()` ile işlenir (item'lar item pipeline'larına gider) [[c1]].\n2. **Engine → scheduler.** `crawl()`, `_schedule_request()` fonksiyonunu çağırır ve döngünün bir sonraki adımını planlar [[c2]]. `_schedule_request()` önce `request_scheduled` sinyalini gönderir (bir dinleyici `IgnoreRequest` ile isteği düşürebilir), sonra `scheduler.enqueue_request(request)` ile isteği scheduler'a ekler; scheduler isteği kabul etmezse `request_dropped` sinyali gönderilir [[c3]].\n3. **Scheduler içinde.** `enqueue_request()` önce yinelenen istek filtresine sorar (`dont_filter` yoksa), sonra isteği disk kuyruğuna, disk kuyruğu yoksa bellek kuyruğuna koyar [[c4]].\n4. **Scheduler → engine.** Engine geri çekilmesi gerekmediği sürece `_start_scheduled_requests()` içinde `_start_scheduled_request()` fonksiyonunu çağırmaya devam eder [[c5]]. Bu fonksiyon sıradaki isteği `scheduler.next_request()` ile alır (bellek ve disk kuyruklarındaki en yüksek öncelikli istek) ve `_download(request)` adımını başlatır [[c6]][[c7]].\n5. **Engine → downloader.** `_download()`, `downloader.fetch(request)` çağırır; sonuç bir yanıtsa loglar ve `response_received` sinyalini gönderir [[c8]]. `Downloader.fetch()`, downloader middleware'lerini `middleware.download_async(self._enqueue_request, request)` ile çalıştırır [[c9]]: önce `process_request` metotları, sonra indirme, ardından `process_response` [[c10]]. `_enqueue_request()` indirme gecikmesini bekler ve isteği kendi indirme slotunun kuyruğuna koyar [[c11]].\n6. **Yanıt → engine → örümcek.** Sonucu `_handle_downloader_output()` alır: bir `Request` ise (örneğin bir middleware'den gelen yönlendirme) yeniden `crawl()` ile işlenir, bir yanıtsa `scraper.enqueue_scrape()` fonksiyonuna verilir [[c12]]. Scraper, örümcek middleware'lerini çalıştırır ve isteğin callback'ini, callback yoksa `spider._parse` metodunu çağırır [[c13]][[c14]].\n7. **Başa dönüş.** Callback'in ürettiği yeni istekler yeniden `engine.crawl()` fonksiyonuna verilir ve aynı döngüye girer [[c15]]."
+      }
+    },
+    "axios-merge-config": {
+      "review": "TR rewritten from the code like EN; both now explain that data comes only from the request, how headers are merged and the priority rule for the other fields. axios.create() is cited (lib/axios.js: create() merges the instance config into the defaults with mergeConfig).",
+      "citations": [
+        {
+          "id": "c1",
+          "path": "lib/core/Axios.js",
+          "startLine": 128,
+          "endLine": 187
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/mergeConfig.js",
+          "startLine": 240,
+          "endLine": 279
+        },
+        {
+          "id": "c3",
+          "path": "lib/core/mergeConfig.js",
+          "startLine": 161,
+          "endLine": 207
+        },
+        {
+          "id": "c4",
+          "path": "lib/core/mergeConfig.js",
+          "startLine": 106,
+          "endLine": 111
+        },
+        {
+          "id": "c5",
+          "path": "lib/core/mergeConfig.js",
+          "startLine": 113,
+          "endLine": 120
+        },
+        {
+          "id": "c6",
+          "path": "lib/core/mergeConfig.js",
+          "startLine": 157,
+          "endLine": 159
+        },
+        {
+          "id": "c7",
+          "path": "lib/core/mergeConfig.js",
+          "startLine": 98,
+          "endLine": 104
+        },
+        {
+          "id": "c8",
+          "path": "lib/core/mergeConfig.js",
+          "startLine": 148,
+          "endLine": 155
+        },
+        {
+          "id": "c9",
+          "path": "lib/core/Axios.js",
+          "startLine": 178,
+          "endLine": 237
+        },
+        {
+          "id": "c10",
+          "path": "lib/axios.js",
+          "startLine": 21,
+          "endLine": 44
+        }
+      ],
+      "answer": {
+        "en": "axios merges the instance defaults (`this.defaults`, for example from `axios.create()`) with the config of a single request in `Axios.prototype._request`, through `mergeConfig`; the request config takes priority [[c1]][[c10]].\n\n1. `_request` calls `mergeConfigWithUrl(this.defaults, config, url)` for the `axios(url, config)` shorthand and `mergeConfig(this.defaults, config)` otherwise. Both run `mergeConfigs` with the defaults as `config1` and the request config as `config2` [[c1]][[c2]].\n2. `mergeConfigs` goes through the own keys of both objects into a new null-prototype object and picks a merge strategy per key from `mergeMap`; keys not listed there are deep-merged with `mergeDeepProperties` [[c2]][[c3]][[c7]].\n3. **`data`** (like `url` and `method`) uses `valueFromConfig2`: it is taken only from the request config, never from the defaults [[c3]][[c4]].\n4. **`headers`** use `mergeHeaders`: the default and request header objects are deep-merged, names compared case-insensitively, and a header set in the request wins [[c3]][[c6]]. Later in `_request` the `common` and method buckets of the defaults (for example `headers.get`) are flattened into the request's headers [[c9]].\n5. **Other fields** such as `baseURL`, `timeout`, `adapter`, `responseType` and `withCredentials` use `defaultToConfig2`: the request value if it is defined, otherwise the default [[c3]][[c5]]. `params` are merged recursively (`mergeParams`), and `validateStatus` uses `mergeDirectKeys`: if the request config has the key, its value wins even when it is `null` [[c3]][[c8]].\n6. Values that end up `undefined` are not copied into the merged config [[c2]].",
+        "tr": "axios, örneğin varsayılanlarını (`this.defaults`, ör. `axios.create()` ile verilenler) tek bir isteğin ayarlarıyla `Axios.prototype._request` içinde `mergeConfig` üzerinden birleştirir; öncelik isteğin ayarlarındadır [[c1]][[c10]].\n\n1. `_request`, `axios(url, config)` kısa yazımında `mergeConfigWithUrl(this.defaults, config, url)`, diğer durumlarda `mergeConfig(this.defaults, config)` çağırır. İkisi de `mergeConfigs` fonksiyonunu varsayılanlar `config1`, isteğin ayarları `config2` olacak şekilde çalıştırır [[c1]][[c2]].\n2. `mergeConfigs`, iki nesnenin kendi anahtarlarını prototipsiz yeni bir nesnede toplar ve her anahtar için `mergeMap` tablosundan bir birleştirme kuralı seçer; tabloda olmayan anahtarlar `mergeDeepProperties` ile derinlemesine birleştirilir [[c2]][[c3]][[c7]].\n3. **`data`** (`url` ve `method` gibi) `valueFromConfig2` kullanır: yalnızca isteğin ayarlarından alınır, varsayılanlardan asla gelmez [[c3]][[c4]].\n4. **`headers`** `mergeHeaders` ile birleştirilir: varsayılan ve isteğe ait başlık nesneleri derinlemesine birleştirilir, adlar büyük/küçük harf ayrımı olmadan karşılaştırılır ve istekte verilen başlık kazanır [[c3]][[c6]]. `_request` daha sonra varsayılanların `common` ve metoda özel bölümlerini (ör. `headers.get`) isteğin başlıklarına düzleştirir [[c9]].\n5. **Diğer alanlar** (`baseURL`, `timeout`, `adapter`, `responseType`, `withCredentials` gibi) `defaultToConfig2` kullanır: istekte tanımlıysa isteğin değeri, değilse varsayılan değer [[c3]][[c5]]. `params` iç içe birleştirilir (`mergeParams`); `validateStatus` ise `mergeDirectKeys` kullanır: isteğin ayarlarında bu anahtar varsa, değeri `null` olsa bile o kazanır [[c3]][[c8]].\n6. Sonucu `undefined` olan değerler birleştirilmiş ayarlara yazılmaz [[c2]]."
+      }
+    },
+    "axios-interceptors": {
+      "review": "TR typo fixed ('sondan ekneye'); EN step 2: the setting is read from the request's config.transitional, not from the interceptor. Test and README citations dropped.",
+      "citations": [
+        {
+          "id": "c1",
+          "path": "lib/core/Axios.js",
+          "startLine": 228,
+          "endLine": 287
+        },
+        {
+          "id": "c2",
+          "path": "docs/pages/advanced/interceptors.md",
+          "startLine": 201,
+          "endLine": 245
+        },
+        {
+          "id": "c3",
+          "path": "lib/defaults/transitional.js",
+          "startLine": 1,
+          "endLine": 11
+        }
+      ],
+      "answer": {
+        "en": "By default request interceptors run in the reverse order of registration (the last one added runs first), while response interceptors run in the order they were added [[c1]][[c2]].\n\n1. In `Axios.prototype._request`, axios goes through the interceptors in `this.interceptors.request`; an interceptor whose `runWhen(config)` returns `false` is skipped [[c1]].\n2. The order depends on `legacyInterceptorReqResOrdering`, which `_request` reads from the request's merged config (`config.transitional`), falling back to the defaults in `lib/defaults/transitional.js`, where it is `true` [[c1]][[c3]].\n3. With `true`, each request interceptor is put at the front of `requestInterceptorChain` with `unshift`, so the last one added runs first; with `false`, it is added with `push` and they run in the order they were added [[c1]].\n4. Response interceptors from `this.interceptors.response` are always added with `push`, so they run in the order they were added [[c1]].\n5. The chain is request interceptors → `dispatchRequest` → response interceptors, run as a promise chain; when every request interceptor is marked `synchronous`, the request interceptors are run synchronously first [[c1]].",
+        "tr": "axios, istek interceptor'larını varsayılan olarak eklenme sırasının tersine çalıştırır (en son eklenen ilk çalışır); yanıt interceptor'ları ise eklendikleri sırayla çalışır [[c1]][[c2]].\n\n1. `Axios.prototype._request` içinde `this.interceptors.request` içindeki interceptor'lar sırayla ele alınır; `runWhen(config)` fonksiyonu `false` döndüren interceptor atlanır [[c1]].\n2. Sırayı `legacyInterceptorReqResOrdering` belirler. `_request` bu değeri isteğin birleştirilmiş ayarlarından (`config.transitional`) okur; orada yoksa `lib/defaults/transitional.js` içindeki varsayılanlar kullanılır ve değer orada `true` [[c1]][[c3]].\n3. Değer `true` iken her istek interceptor'ı `requestInterceptorChain` dizisinin başına `unshift` ile eklenir, yani en son eklenen ilk çalışır; `false` iken `push` ile eklenir ve eklenme sırasıyla çalışırlar [[c1]].\n4. Yanıt interceptor'ları (`this.interceptors.response`) her zaman `push` ile eklenir, bu yüzden eklenme sırasıyla çalışırlar [[c1]].\n5. Zincir istek interceptor'ları → `dispatchRequest` → yanıt interceptor'ları şeklinde kurulur ve promise zinciri olarak çalışır; tüm istek interceptor'ları `synchronous` işaretliyse istek interceptor'ları önce eşzamanlı olarak çalıştırılır [[c1]]."
+      }
+    },
+    "hono-route-mount": {
+      "review": "Checked #clone: the sub-app clone shares the parent's router and route list, so the routes end up in the parent app (the TR draft implied they were added to the sub-app). EN: basepath -> basePath.",
+      "citations": [
+        {
+          "id": "c1",
+          "path": "src/hono-base.ts",
+          "startLine": 199,
+          "endLine": 250
+        },
+        {
+          "id": "c2",
+          "path": "src/hono-base.ts",
+          "startLine": 252,
+          "endLine": 271
+        },
+        {
+          "id": "c3",
+          "path": "src/hono-base.ts",
+          "startLine": 184,
+          "endLine": 193
+        },
+        {
+          "id": "c4",
+          "path": "src/hono-base.ts",
+          "startLine": 316,
+          "endLine": 333
+        }
+      ],
+      "answer": {
+        "en": "`app.route(path, subApp)` copies the sub-app's routes into the parent app's router under the prefix; the sub-app does not stay a separate router [[c1]].\n\n1. `route()` calls `this.basePath(path)` [[c1]]. `basePath()` makes a clone with `#clone()` and sets the clone's `_basePath` to `mergePath(this._basePath, path)` [[c2]].\n2. The clone is not an independent app: `#clone()` passes the parent's `router` to the new instance and sets `clone.routes = this.routes`, so it shares the parent's router and route list; it also gets the parent's error and not-found handlers [[c3]].\n3. `route()` then goes through `app.routes`, the routes registered on the sub-app [[c1]]. If the sub-app has its own error handler (its `errorHandler` is not the default), the route handler is wrapped so that this error handler is active while it runs (`c.errorHandler` is set and restored, and `compose([], app.errorHandler)` handles errors) [[c1]].\n4. For each route it calls `subApp.#addRoute(r.method, r.path, handler, r.basePath)` [[c1]]. `#addRoute()` puts the clone's `_basePath` in front of the path (`mergePath`), adds `[handler, route]` to `this.router` and appends the route to `this.routes` [[c4]]. Both are the parent's objects, so the route is registered in the parent app: a sub-app `GET /user` mounted with `app.route('/api', sub)` answers `GET /api/user` [[c1]][[c4]].\n5. `route()` returns the parent app (`return this`), so calls can be chained [[c1]].",
+        "tr": "`app.route(path, altUygulama)`, alt uygulamanın rotalarını önekle birlikte ana uygulamanın router'ına kopyalar; alt uygulama ayrı bir router olarak kalmaz [[c1]].\n\n1. `route()`, `this.basePath(path)` çağırır [[c1]]. `basePath()`, `#clone()` ile bir kopya oluşturur ve kopyanın `_basePath` değerini `mergePath(this._basePath, path)` yapar [[c2]].\n2. Bu kopya bağımsız bir uygulama değildir: `#clone()` yeni örneğe ana uygulamanın `router` nesnesini verir ve `clone.routes = this.routes` atar; yani kopya, ana uygulamanın router'ını ve rota listesini paylaşır. Ana uygulamanın hata ve bulunamadı işleyicileri de kopyaya geçer [[c3]].\n3. `route()` ardından alt uygulamada tanımlı rotaları (`app.routes`) tek tek ele alır [[c1]]. Alt uygulamanın kendi hata işleyicisi varsa (`errorHandler` varsayılan değilse), rota işleyicisi sarılır; böylece rota çalışırken alt uygulamanın hata işleyicisi geçerli olur (`c.errorHandler` atanır ve sonra geri alınır, hatalar `compose([], app.errorHandler)` ile işlenir) [[c1]].\n4. Her rota için `subApp.#addRoute(r.method, r.path, handler, r.basePath)` çağrılır [[c1]]. `#addRoute()` yolun başına kopyanın `_basePath` değerini ekler (`mergePath`), `[handler, route]` ikilisini `this.router` nesnesine ekler ve rotayı `this.routes` listesine yazar [[c4]]. Bu iki nesne ana uygulamaya ait olduğu için rota ana uygulamaya kaydedilmiş olur: alt uygulamadaki `GET /user`, `app.route('/api', alt)` ile bağlanınca `GET /api/user` isteğine yanıt verir [[c1]][[c4]].\n5. `route()` ana uygulamayı döndürür (`return this`), bu yüzden çağrılar zincirlenebilir [[c1]]."
+      }
+    },
+    "axios-validate-status": {
+      "review": "lib/defaults/index.js (the default validateStatus) and lib/core/settle.js added to both languages; both languages now have the same scope.",
+      "citations": [
+        {
+          "id": "c1",
+          "path": "lib/defaults/index.js",
+          "startLine": 139,
+          "endLine": 178
+        },
+        {
+          "id": "c2",
+          "path": "lib/core/settle.js",
+          "startLine": 5,
+          "endLine": 27
+        },
+        {
+          "id": "c3",
+          "path": "docs/pages/advanced/error-handling.md",
+          "startLine": 51,
+          "endLine": 110
+        },
+        {
+          "id": "c4",
+          "path": "docs/pages/advanced/request-config.md",
+          "startLine": 251,
+          "endLine": 310
+        },
+        {
+          "id": "c5",
+          "path": "lib/core/mergeConfig.js",
+          "startLine": 240,
+          "endLine": 279
+        }
+      ],
+      "answer": {
+        "en": "With the default config, axios resolves a response only when its status is 200–299; any other status rejects the promise with an `AxiosError` [[c1]][[c2]].\n\n1. The default `validateStatus` in `lib/defaults/index.js` is `status >= 200 && status < 300` [[c1]].\n2. When a response arrives, `settle()` calls `response.config.validateStatus(response.status)`. If it returns `false`, the promise is rejected with `Request failed with status code …`, code `ERR_BAD_REQUEST` for 4xx and `ERR_BAD_RESPONSE` otherwise. A response without a status, or a config without `validateStatus`, is resolved [[c2]].\n3. To change this, pass your own `validateStatus` in the request or instance config; it receives the status and returns `true` to resolve. For example, `validateStatus: (status) => status < 500` also resolves 4xx responses [[c3]].\n4. `validateStatus: null` resolves every status [[c2]][[c4]]. An explicit `validateStatus: undefined` does the same by default; with `transitional.validateStatusUndefinedResolves: false` it is treated as if it were not set, so the default check applies [[c4]][[c5]].",
+        "tr": "Varsayılan ayarlarla axios bir yanıtı yalnızca durum kodu 200–299 aralığındaysa başarılı sayar; diğer durum kodlarında promise bir `AxiosError` ile reddedilir [[c1]][[c2]].\n\n1. `lib/defaults/index.js` içindeki varsayılan `validateStatus`, `status >= 200 && status < 300` kontrolüdür [[c1]].\n2. Yanıt geldiğinde `settle()`, `response.config.validateStatus(response.status)` çağırır. Sonuç `false` ise promise `Request failed with status code …` mesajıyla reddedilir; hata kodu 4xx için `ERR_BAD_REQUEST`, diğerleri için `ERR_BAD_RESPONSE` olur. Durum kodu olmayan bir yanıt ya da `validateStatus` içermeyen ayarlar başarılı sayılır [[c2]].\n3. Bunu değiştirmek için istek veya örnek ayarlarında kendi `validateStatus` fonksiyonunuzu verin; fonksiyon durum kodunu alır ve başarılı saymak için `true` döner. Örneğin `validateStatus: (status) => status < 500` 4xx yanıtlarını da başarılı sayar [[c3]].\n4. `validateStatus: null` her durum kodunu başarılı sayar [[c2]][[c4]]. Açıkça verilen `validateStatus: undefined` da varsayılan olarak aynısını yapar; `transitional.validateStatusUndefinedResolves: false` ile hiç verilmemiş gibi davranır ve varsayılan kontrol uygulanır [[c4]][[c5]]."
+      }
+    },
+    "scrapy-middleware-order": {
+      "review": "Citations to the ordering code added (scrapy/utils/conf.py build_component_list, the manager, the _BASE merge); :setting:`...` markup removed.",
+      "citations": [
+        {
+          "id": "c1",
+          "path": "scrapy/core/downloader/_middleware.py",
+          "startLine": 95,
+          "endLine": 99
+        },
+        {
+          "id": "c2",
+          "path": "scrapy/settings/default_settings.py",
+          "startLine": 351,
+          "endLine": 410
+        },
+        {
+          "id": "c3",
+          "path": "scrapy/utils/conf.py",
+          "startLine": 21,
+          "endLine": 64
+        },
+        {
+          "id": "c4",
+          "path": "scrapy/settings/__init__.py",
+          "startLine": 358,
+          "endLine": 405
+        },
+        {
+          "id": "c5",
+          "path": "scrapy/core/downloader/_middleware.py",
+          "startLine": 101,
+          "endLine": 112
+        }
+      ],
+      "answer": {
+        "en": "Each downloader middleware has an order number: Scrapy merges `DOWNLOADER_MIDDLEWARES_BASE` with your `DOWNLOADER_MIDDLEWARES` and sorts the result by that number [[c1]][[c2]][[c3]].\n\n1. `DownloaderMiddlewareManager._get_mwlist_from_settings()` calls `build_component_list(settings.get_component_priority_dict_with_base(\"DOWNLOADER_MIDDLEWARES\"))` [[c1]].\n2. `get_component_priority_dict_with_base()` starts from `DOWNLOADER_MIDDLEWARES_BASE` (the built-in middlewares and their numbers in `default_settings.py`), lets the entries of `DOWNLOADER_MIDDLEWARES` override them (keys are compared by import path, so the same class given twice counts once) and drops entries whose value is `None`; this is how a built-in middleware is disabled [[c4]][[c2]].\n3. `build_component_list()` checks that every value is a number or `None`, removes the `None` values and returns the components sorted by their number, lowest first [[c3]].\n4. The manager registers the middlewares in that order: `process_request` methods are appended, so they run from the lowest number to the highest (closest to the engine first); `process_response` and `process_exception` are added to the front, so they run in the reverse order [[c5]].",
+        "tr": "Her downloader middleware'in bir sıra numarası vardır: Scrapy, `DOWNLOADER_MIDDLEWARES_BASE` ile sizin `DOWNLOADER_MIDDLEWARES` ayarınızı birleştirir ve sonucu bu numaraya göre sıralar [[c1]][[c2]][[c3]].\n\n1. `DownloaderMiddlewareManager._get_mwlist_from_settings()`, `build_component_list(settings.get_component_priority_dict_with_base(\"DOWNLOADER_MIDDLEWARES\"))` çağırır [[c1]].\n2. `get_component_priority_dict_with_base()`, `DOWNLOADER_MIDDLEWARES_BASE` ile başlar (yerleşik middleware'ler ve `default_settings.py` içindeki numaraları), `DOWNLOADER_MIDDLEWARES` içindeki girdilerin bunları ezmesine izin verir (anahtarlar import yoluyla karşılaştırılır, aynı sınıf iki kez verilse de bir kez sayılır) ve değeri `None` olan girdileri atar; yerleşik bir middleware böyle kapatılır [[c4]][[c2]].\n3. `build_component_list()`, her değerin sayı veya `None` olduğunu denetler, `None` değerleri çıkarır ve bileşenleri numaralarına göre küçükten büyüğe sıralı döndürür [[c3]].\n4. Yönetici middleware'leri bu sırayla kaydeder: `process_request` metotları sona eklenir, bu yüzden küçük numaradan büyüğe doğru (engine'e en yakın olan önce) çalışır; `process_response` ve `process_exception` başa eklenir, bu yüzden ters sırada çalışır [[c5]]."
+      }
+    },
+    "hono-compose": {
+      "review": "Rechecked against the cited code (item 13): the TR draft named a `nextFn` that does not exist (the code passes an inline arrow function as next); fixed, and the onNotFound step the EN answer has was added to TR. EN unchanged.",
+      "citations": [
+        {
+          "id": "c1",
+          "path": "src/compose.ts",
+          "startLine": 7,
+          "endLine": 80
+        },
+        {
+          "id": "c2",
+          "path": "src/compose.ts",
+          "startLine": 4,
+          "endLine": 5
+        }
+      ],
+      "answer": {
+        "en": "The middleware chain in Hono is powered by `compose`, which executes an array of middleware functions recursively via a `dispatch` function and handles errors and routing flow [[c1]].\n\n1. The `compose` function accepts a `middleware` array, an optional `onError` handler, and an optional `onNotFound` handler, and returns a function taking `context` and `next` [[c1]].\n2. This returned function initializes `index = -1` and invokes `dispatch(0)` [[c1]].\n3. Inside `async function dispatch(i: number)`, it checks if `i <= index` to prevent calling `next()` multiple times, throwing an error if so; otherwise, it updates `index = i` [[c1]].\n4. It resolves the current `handler` from `middleware[i]` or falls back to `next` if `i === middleware.length` [[c1]].\n5. If a `handler` exists, it attempts to execute `await handler(context, () => { ... })` where the downstream callback calls `dispatch(i + 1)` [[c1]].\n6. If an error is thrown during handler execution, `compose` catches it, converts it using `toError`, assigns it to `context.error`, and invokes `onError` if provided (or rethrows the error) [[c2]][[c1]].\n7. If no handler exists and `context.finalized` is `false`, it runs `onNotFound(context)` if defined [[c1]].\n8. Finally, if a response `res` is returned and either `context.finalized` is `false` or an error occurred, `context.res` is updated with `res`, and `context` is returned [[c1]].",
+        "tr": "Hono'da middleware zinciri, `koa-compose` paketinden esinlenen `compose` fonksiyonu aracılığıyla yönetilir ve sıradaki middleware'in `next()` fonksiyonu ile tetiklenmesiyle çalışır [[c1]].\n\nİşleyiş adımları şu şekildedir:\n\n1. `compose` fonksiyonu, middleware dizisini ve isteğe bağlı hata/bulunamadı yöneticilerini alarak bir `(context, next) => Promise<Context>` fonksiyonu döndürür [[c1]].\n2. Döndürülen fonksiyon çağrıldığında, `dispatch(0)` fonksiyonu ile zincirin ilk elemanı tetiklenir [[c1]].\n3. İçerideki asenkron `dispatch(i)` fonksiyonu, `i <= index` kontrolü yaparak `next()` fonksiyonunun birden fazla kez çağrılıp çağrılmadığını denetler ve hata fırlatır [[c1]].\n4. `middleware[i]` mevcutsa ilgili işleyici (`handler`) alınır ve `context.req.routeIndex` güncellenir; aksi takdirde bitiş kontrolü yapılarak varsa `next` çalıştırılır [[c1]].\n5. İşleyici mevcutsa `await handler(context, () => { ... })` çağrısı `try...catch` içinde çalıştırılır; ikinci argüman olarak verilen fonksiyon (middleware'in `next`'i) `dispatch(i + 1)` çağırarak bir sonraki middleware'e geçer [[c1]].\n6. Çalışma sırasında bir hata fırlatılırsa ve `onError` tanımlıysa, hata `toError(err)` ile dönüştürülüp `context.error` alanına atanır, ardından `onError` çalıştırılır; aksi takdirde hata yeniden fırlatılır [[c2]][[c1]].\n7. İşleyici yoksa ve `context.finalized` `false` ise, tanımlıysa `onNotFound(context)` çalıştırılır [[c1]].\n8. İşleyici bittikten sonra dönen sonuç (`res`) henüz `finalized` değilse veya hata oluştuysa `context.res` içerisine kaydedilir ve `context` döndürülür [[c1]]."
+      }
+    }
+  }
+}

@@ -11,6 +11,7 @@ import { FIXTURE_NAME, FIXTURE_OWNER, FIXTURE_SHA, buildFixtureArchive } from ".
 import { TEST_DATABASE_URL } from "../integration/test-db";
 import { LOCALES, THEMES, type Theme, expect, expectNoHorizontalOverflow, resetDb, setTheme, settings, test } from "./fixtures";
 import { screenshotPath } from "./screenshot-path";
+import { smallestDiagramText } from "../../scripts/lib/diagram-text";
 
 /**
  * Stage 4: Summary and Architecture tabs on the sample fixture. The analysis
@@ -64,13 +65,48 @@ test.describe("Summary tab", () => {
 });
 
 test.describe("Architecture tab", () => {
+  for (const width of [1280, 1440]) {
+    test(`${width}px: the diagram uses the viewport width, its text is at least 11 px, no horizontal scroll`, async ({ page }, info) => {
+      test.skip(!desktop(info.project.name), "wide screens");
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/en/snapshots/${snapshotId}?tab=architecture`);
+      const graph = page.getByTestId("architecture-graph");
+      await expect(graph.getByTestId("graph-node").first()).toBeVisible();
+      await page.waitForTimeout(300); // fitView runs on the next frame
+      const box = (await graph.boundingBox())!;
+      expect(box.width).toBeGreaterThan(width - 40); // wider than the 1024 px page column
+      const text = await smallestDiagramText(page);
+      expect(text.count).toBeGreaterThan(0);
+      expect(text.px, `smallest text: ${text.sample}`).toBeGreaterThanOrEqual(11);
+      await expectNoHorizontalOverflow(page);
+    });
+  }
+
+  test("full screen: the button opens the diagram over the page, Escape returns", async ({ page }, info) => {
+    test.skip(!desktop(info.project.name), "the diagram is the desktop default");
+    await page.goto(`/en/snapshots/${snapshotId}?tab=architecture`);
+    const button = page.getByTestId("graph-fullscreen");
+    await button.click();
+    const graph = page.getByTestId("architecture-graph");
+    await expect(graph).toHaveAttribute("data-fullscreen", "true");
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    const box = (await graph.boundingBox())!;
+    const vp = page.viewportSize()!;
+    expect(box.width).toBe(vp.width);
+    expect(box.height).toBe(vp.height);
+    expect((await smallestDiagramText(page)).px).toBeGreaterThanOrEqual(11);
+    await page.keyboard.press("Escape");
+    await expect(graph).not.toHaveAttribute("data-fullscreen", "true");
+    await expect(button).toHaveAccessibleName("Full screen");
+  });
+
   test("diagram hides tests by default and counts the hidden edges; the toggle shows them", async ({ page }, info) => {
     test.skip(!desktop(info.project.name), "the diagram is the desktop default");
     await page.goto(`/en/snapshots/${snapshotId}?tab=architecture`);
     const graph = page.getByTestId("architecture-graph");
     await expect(graph.getByTestId("graph-node")).toHaveCount(8);
     await expect(graph.locator('[data-slug="tests"]')).toHaveCount(0);
-    await expect(page.getByTestId("hidden-edges")).toContainText("tests hidden");
+    await expect(page.getByTestId("hidden-edges")).toContainText(/\d+ dependenc(y|ies) hidden \(\d+ involves? test modules/);
     // Controlled by the URL: click, then wait for the state.
     await page.getByTestId("show-tests").click();
     await expect(page.getByTestId("show-tests")).toBeChecked();

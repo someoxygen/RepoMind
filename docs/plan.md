@@ -395,7 +395,7 @@ POST /ask → Zod → bölge kontrolü → IP kotası (10/gün)
 - Çeviriler: aynı `doc_group`'tan en fazla bir sayfa gösterilir; sorunun dili, yoksa temel (İngilizce) sayfa.
 - Bağlam: ilk 8 dosya, dosya başına en fazla 3 parça, ilk 3 dosyanın en fazla 4 import komşusu (iki yön, önce source, birer parça), toplam ~10.000 token.
 - Sorgu embedding'leri `query_embeddings`'te önbelleğe alınır; gerçek çağrı öncesi Neuron rezervasyonu yapılır, `usage_events`'e metinsiz yazılır. CI sahte sağlayıcıyla aynı yolu kullanır.
-- **Aşama 3B:** sorgu genişletme (3.1 FL, `expand.v1`, JSON terim listesi yalnız FTS/sembol/dosya adı listelerine girer) dev setinde MRR'ı 0,650 → 0,829 yükseltti ama 10K bütçede bağlam isabetini değiştirmedi; soru başına ek istek nedeniyle **kapalı** (`QUERY_EXPANSION=off`; `tr`/`all` seçenek olarak durur).
+- **Aşama 3B:** sorgu genişletme (3.1 FL, `expand.v1`, JSON terim listesi yalnız FTS/sembol/dosya adı listelerine girer) dev setinde MRR'ı 0,650 → 0,829 yükseltti ama 10K bütçede bağlam isabetini değiştirmedi; soru başına ek istek nedeniyle **kapalı** (`QUERY_EXPANSION=off`; `tr`/`all` seçenek olarak durur). Aşama 5'te yanıt eval'inin dev setinde bir kez yeniden denendi (`all`): Recall@5 %66,7 → %62,5, ölçüt tutmadı, **kapalı kaldı**.
 - **Aşama 3B:** bağlam bütçesi katmanlı: ilk 3 dosyanın en iyi parçası → bunların import komşuları → kalan ilk 8 dosyanın en iyi parçası → ek parçalar ilgiye göre (en iyi puanın %25'i altı atılır). Dev: 4K bütçede bağlam isabeti 79 → 96 %, 10K'da komşu sayısı 1,96 → 3,50. İlk 3 vektör dosyasına yer ayırma denendi, kazanç yok, kaldırıldı. Yeni test seti (`questions-3b.json`, bir kez): Recall@5 87,5 %, bağlam isabeti 87,5 %.
 - **Aşama 3B incelemesi (2026-12-27):** kod niyetli sorularda bağlama en fazla 2 doküman dosyası, dosya başına 1 parça (`maxDocsFilesForCode`); ilk 3 kaynak dosya kosinüs sırasıyla 3 parçaya doldurulur (`fillTopSource`); komşu parçası en fazla 800 token. Neden: 3 axios sorusundan biri bağlam eksikliğiydi (`mergeConfig.js`'in yalnız sarmalayıcısı alınmıştı, yer 4 doküman dosyasına gitmişti). Dev arama seti değişmedi (Recall@5 %100, bağlam isabeti 10K ve 4K'da %100). `LEGACY_3B_CONTEXT` eski seçimi ölçüm için korur.
 
@@ -499,7 +499,7 @@ Karar:
 | 2 İndeksleme | GitHub, tarball, filtre, tree-sitter, importlar, **Cloudflare bge-m3**, kuyruk + **lease_version**, **devam etme**, **`db:cleanup`**, **arşiv güvenliği testleri**, indeksleme ekranı | Fixture + küçük gerçek repo; satırlar doğru; kesilen iş güvenle tekrar |
 | 3 Arama ve yanıt ✅ 2026-12-27 (3A arama; 3B yanıt + arayüz, düzeltmelerle onaylandı; 3.1 FL zincirde; `xhr.js` abort sorusu bilinen sınırlama) | FTS (OR) + vektör (TR + EN) + RRF, kanıt yeterliliği, **ModelRouter, kota tabloları, bölge kontrolü, bildirim**, SSE, Sor sekmesi + kod paneli, **prompt injection testleri**, **10 soruluk eval** | TR/EN sorular, geçerli kaynaklı akan yanıt; ModelRouter testleri geçer |
 | 4 Mimari + özet ✅ 2026-12-28 (onay sonrası: `answer.v3` varsayılan değerler, analizde 3.5 FL varsayılan, diyagram etiketleri; `docs/stage-4/README.md` §7) | Gruplama, LLM adlandırma, Mimari sekmesi, **repo özeti ve Özet sekmesi** | Her kenar import satırına izlenebilir (`pnpm verify:architecture`: 3094/3094 import, 20/20 GitHub ile aynı) |
-| 5 Sağlamlık (rapor: `docs/stage-5/README.md`; onay bekliyor) | **30 soruluk eval**, **Hydrogen ↔ Flash-Lite karşılaştırması**, a11y, kontrast, taşma, görsel testler; kayıtlı yanıt taslakları, güvenlik testleri ve başlıklar, sayfa hızı | Tüm testler geçer, rapor |
+| 5 Sağlamlık ✅ 2026-12-28 (17 düzeltmeyle onaylandı, `docs/stage-5/README.md` §9: hazırlanmış kayıtlı yanıt etiketi, RST temizliği, okunur ölçekte diyagram + tam ekran, TR terim listesi / `analyze.v2`; sorgu genişletme dev'de denendi, kapalı kaldı) | **30 soruluk eval**, **Hydrogen ↔ Flash-Lite karşılaştırması**, a11y, kontrast, taşma, görsel testler; kayıtlı yanıt taslakları, güvenlik testleri ve başlıklar, sayfa hızı | Tüm testler geçer, rapor |
 | 6 Yayın | **`demo:publish`**, Vercel + Neon, deploy rehberi, README | README ile başkası çalıştırabilir |
 
 > **Hatırlatmalar**: Aşama 2 başında demo repoları (`honojs/hono`, `scrapy/scrapy`, `axios/axios`) doğrula. **Aşama 3'ten önce kullanıcıdan AI Studio'daki gerçek RPM/TPM/RPD değerlerini iste.** (Aşama 3B'de alındı: Hydrogen 5/250K/20, 3.5 FL 15/250K/500, 3.1 FL panelde yok; uygulama değerleri §5.1.)
@@ -598,7 +598,7 @@ LLM_STREAM_TIMEOUT_MS=45000
 LLM_THINKING_ANSWER=
 LLM_THINKING_ANALYZE=gemini-4-hydrogen=low
 ASK_DEADLINE_MS=55000       # Sor rotası maxDuration 60 sn
-QUERY_EXPANSION=off         # off | tr | all (Aşama 3B ölçümü: kapalı)
+QUERY_EXPANSION=off         # off | tr | all (Aşama 3B ve Aşama 5 ölçümü: kapalı)
 
 # Kota (AI Studio panelindeki değerlerle güncellenecek)
 QUOTA_GEMINI_4_HYDROGEN_RPM=4

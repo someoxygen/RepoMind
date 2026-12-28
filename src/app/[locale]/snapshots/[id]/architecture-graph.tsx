@@ -1,9 +1,9 @@
 "use client";
 
 import "@xyflow/react/dist/base.css";
-import { BaseEdge, type Edge, EdgeLabelRenderer, type EdgeProps, Handle, MarkerType, type Node, type NodeProps, Position, ReactFlow, ReactFlowProvider, useNodesInitialized, useReactFlow, type Viewport } from "@xyflow/react";
+import { BaseEdge, type Edge, EdgeLabelRenderer, type EdgeProps, Handle, MarkerType, type Node, type NodeProps, Position, ReactFlow, ReactFlowProvider, useReactFlow, type Viewport } from "@xyflow/react";
 import { useTranslations } from "next-intl";
-import { memo, useEffect, useMemo, useRef } from "react";
+import { type CSSProperties, type RefObject, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ArchitectureModule, ModuleEdge } from "@/contracts/architecture";
 import { LABEL_HEIGHT, NODE_HEIGHT, NODE_WIDTH, edgeKey, layoutGraph, routePath } from "./architecture-view";
 
@@ -65,7 +65,45 @@ const RoutedEdgeView = memo(function RoutedEdgeView({ id, data, style, markerEnd
 
 const edgeTypes = { routed: RoutedEdgeView };
 
-const FIT = { padding: 0.04, minZoom: 0.2, maxZoom: 1.1 };
+/**
+ * Fitting never goes below zoom 1: the smallest text (slug, edge labels) is 11 px at zoom 1, so it stays
+ * readable. A graph that does not fit opens at this scale and is panned (drag, or the mouse wheel; Ctrl +
+ * wheel or the buttons zoom).
+ */
+const FIT = { padding: 0.04, minZoom: 1, maxZoom: 1.1 };
+/** Space kept around the box when it is widened to the viewport (px). */
+const EDGE_GAP = 16;
+
+/**
+ * On wide screens (and when the panel is not sharing the row with the code panel) the box is widened
+ * beyond the page column to the viewport width, measured so it never causes horizontal scrolling.
+ */
+function useWideBox(ref: RefObject<HTMLDivElement | null>, enabled: boolean): CSSProperties {
+  const [style, setStyle] = useState<CSSProperties>({});
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!enabled || !el?.parentElement) {
+      setStyle({});
+      return;
+    }
+    const parent = el.parentElement;
+    const update = () => {
+      const vw = document.documentElement.clientWidth;
+      const r = parent.getBoundingClientRect();
+      if (vw < 1024 || r.width < vw / 2) return setStyle({});
+      setStyle({ width: vw - 2 * EDGE_GAP, marginLeft: EDGE_GAP - r.left, maxWidth: "none" });
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(parent);
+    window.addEventListener("resize", update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [ref, enabled]);
+  return style;
+}
 
 export interface GraphProps {
   modules: ArchitectureModule[];
@@ -99,14 +137,7 @@ function Graph({ modules, edges, locale, selected, selectedEdge, viewport, onVie
     userMoved.current = true;
     void (dir === "in" ? flow.zoomIn() : flow.zoomOut()).then(() => onViewport(flow.getViewport()));
   };
-  // fitView does nothing before React Flow has measured the nodes: wait for that.
-  const measured = useNodesInitialized();
-  useEffect(() => {
-    if (userMoved.current || !measured) return;
-    const id = requestAnimationFrame(() => void flow.fitView(FIT));
-    return () => cancelAnimationFrame(id);
-  }, [layoutKey, measured, flow]);
-  // The box follows the graph's shape (wide graphs get a lower box), so fitting does not shrink the text for nothing.
+  // Size of the graph at zoom 1; the box is as tall as this needs (up to the viewport).
   const bounds = useMemo(() => {
     let w = 0;
     let h = 0;
@@ -116,6 +147,40 @@ function Graph({ modules, edges, locale, selected, selectedEdge, viewport, onVie
     }
     return { w: Math.max(w, NODE_WIDTH) + 24, h: Math.max(h, NODE_HEIGHT) + 24 };
   }, [layout]);
+  const [full, setFull] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const wide = useWideBox(box, !full);
+  const [overflows, setOverflows] = useState(false);
+  // Fits the graph; when it does not fit at the readable scale it opens at the left edge (the layout
+  // runs left to right, so that is where the flow starts), vertically centred where possible.
+  const fit = useCallback(() => {
+    const el = box.current;
+    if (!el) return;
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    const over = bounds.w > w || bounds.h > h;
+    setOverflows(over);
+    // Nodes have fixed sizes (width/height are passed), so fitView works before React Flow measures them.
+    if (!over) return void flow.fitView(FIT);
+    void flow.setViewport({ x: 8, y: bounds.h > h ? 8 : (h - bounds.h) / 2, zoom: 1 });
+  }, [bounds, flow]);
+  useEffect(() => {
+    if (userMoved.current) return;
+    const id = requestAnimationFrame(fit);
+    return () => cancelAnimationFrame(id);
+  }, [layoutKey, fit, full, wide.width]);
+  // Full screen: Escape leaves it, and the page behind does not scroll.
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
+    window.addEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+    };
+  }, [full]);
   const near = useMemo(() => {
     const s = new Set<string>();
     if (!selected) return s;
@@ -173,7 +238,17 @@ function Graph({ modules, edges, locale, selected, selectedEdge, viewport, onVie
   flowEdges.sort((a, b) => Number(a.data?.active) - Number(b.data?.active));
 
   return (
-    <div className="relative max-h-[720px] min-h-[360px] w-full rounded-md border border-border bg-background" style={{ aspectRatio: `${bounds.w} / ${bounds.h}` }} data-testid="architecture-graph">
+    <div
+      ref={box}
+      className={full ? "fixed inset-0 z-50 bg-background" : "relative w-full rounded-md border border-border bg-background"}
+      // As tall as the graph at zoom 1 needs, up to the viewport (minus header and controls).
+      style={full ? undefined : { ...wide, height: `min(${bounds.h + 48}px, calc(100dvh - 8rem))`, minHeight: 360 }}
+      data-testid="architecture-graph"
+      data-fullscreen={full ? "true" : undefined}
+      role={full ? "dialog" : undefined}
+      aria-modal={full ? true : undefined}
+      aria-label={full ? t("graphLabel") : undefined}
+    >
       <ReactFlow
         nodes={nodes}
         edges={flowEdges}
@@ -186,9 +261,10 @@ function Graph({ modules, edges, locale, selected, selectedEdge, viewport, onVie
         edgesFocusable
         minZoom={0.2}
         maxZoom={2}
-        // First open (no saved view): the whole graph fits, also when a module comes from the URL.
-        fitView={!viewport}
-        fitViewOptions={FIT}
+        panOnScroll
+        zoomOnScroll={false}
+        // First open (no saved view): fit() places the graph, also when a module comes from the URL.
+        onInit={() => !userMoved.current && fit()}
         defaultViewport={viewport ?? undefined}
         onMoveEnd={(e, v) => {
           // Programmatic moves (fitView) have no event. Only the user's own view is kept (and restored
@@ -203,6 +279,11 @@ function Graph({ modules, edges, locale, selected, selectedEdge, viewport, onVie
         proOptions={{ hideAttribution: true }}
         aria-label={t("graphLabel")}
       />
+      {overflows && (
+        <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-surface/90 px-2 py-1 text-xs text-muted shadow-sm" data-testid="graph-pan-hint">
+          {t("panHint")}
+        </p>
+      )}
       <div className="absolute right-2 top-2 flex flex-col overflow-hidden rounded-md border border-border bg-surface text-sm shadow-sm">
         <button type="button" className="px-2.5 py-1 hover:bg-surface-raised" onClick={() => zoomBy("in")} aria-label={t("zoomIn")} title={t("zoomIn")}>
           +
@@ -210,8 +291,19 @@ function Graph({ modules, edges, locale, selected, selectedEdge, viewport, onVie
         <button type="button" className="border-t border-border px-2.5 py-1 hover:bg-surface-raised" onClick={() => zoomBy("out")} aria-label={t("zoomOut")} title={t("zoomOut")}>
           −
         </button>
-        <button type="button" className="border-t border-border px-2.5 py-1 hover:bg-surface-raised" onClick={() => ((userMoved.current = false), void flow.fitView(FIT))} aria-label={t("fit")} title={t("fit")} data-testid="graph-fit">
+        <button type="button" className="border-t border-border px-2.5 py-1 hover:bg-surface-raised" onClick={() => ((userMoved.current = false), fit())} aria-label={t("fit")} title={t("fit")} data-testid="graph-fit">
           ⤢
+        </button>
+        <button
+          type="button"
+          className="border-t border-border px-2.5 py-1 hover:bg-surface-raised"
+          onClick={() => setFull((f) => !f)}
+          aria-pressed={full}
+          aria-label={full ? t("exitFullscreen") : t("fullscreen")}
+          title={full ? t("exitFullscreen") : t("fullscreen")}
+          data-testid="graph-fullscreen"
+        >
+          {full ? "✕" : "⛶"}
         </button>
       </div>
     </div>

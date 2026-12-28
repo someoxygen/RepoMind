@@ -8,7 +8,7 @@ Repository: <https://github.com/someoxygen/RepoMind>
 
 RepoMind indexes a public GitHub repository, draws its architecture from real imports and answers questions with file and line citations. Portfolio project; not affiliated with GitHub or GitHub Next's Repo Mind.
 
-**Status: Stages 1-4 approved (Stage 4: repo analysis, Summary and Architecture tabs); Stage 5 (quality, security, accessibility) done and waiting for approval.** Repositories are downloaded as archives (never executed), filtered, chunked with tree-sitter, linked by their imports, embedded with Cloudflare Workers AI (`@cf/baai/bge-m3`, 1024 dimensions) and grouped into folder modules. Search combines exact vector search, full-text search, symbol and file-name matches with RRF and picks context with a tiered token budget. The Ask tab streams answers from the Gemini free tier (gemini-3.5-flash-lite, then gemini-3.1-flash-lite, then saved answers) through a model router (per-model quotas, cooldowns, a 55 s request deadline, region check) with citations that open the cited lines in a code panel, pinned to the commit. Answers to code questions rest on the source code and explain the flow step by step; when the behaviour depends on an option or setting, the code that sets its default is added to the context and the answer never guesses a default it cannot see (prompt `answer.v3`). Pages send a nonce-based Content Security Policy and the usual security headers; the main screens pass an automated WCAG 2.2 AA scan (axe) in both languages and themes and can be used with the keyboard alone. Measurements: [`docs/stage-2/README.md`](docs/stage-2/README.md), [`docs/stage-3a/README.md`](docs/stage-3a/README.md), [`docs/stage-3b/README.md`](docs/stage-3b/README.md), [`docs/stage-5/README.md`](docs/stage-5/README.md) (answer evaluation, security, accessibility, page speed); plan: [`docs/plan.md`](docs/plan.md).
+**Status: Stages 1-5 approved (Stage 5: quality, security, accessibility; approved on 2026-12-28 with follow-up fixes). Stage 6 (deploy) not started.** Repositories are downloaded as archives (never executed), filtered, chunked with tree-sitter, linked by their imports, embedded with Cloudflare Workers AI (`@cf/baai/bge-m3`, 1024 dimensions) and grouped into folder modules. Search combines exact vector search, full-text search, symbol and file-name matches with RRF and picks context with a tiered token budget. The Ask tab streams answers from the Gemini free tier (gemini-3.5-flash-lite, then gemini-3.1-flash-lite, then saved answers) through a model router (per-model quotas, cooldowns, a 55 s request deadline, region check) with citations that open the cited lines in a code panel, pinned to the commit. Answers to code questions rest on the source code and explain the flow step by step; when the behaviour depends on an option or setting, the code that sets its default is added to the context and the answer never guesses a default it cannot see (prompt `answer.v3`). Pages send a nonce-based Content Security Policy and the usual security headers; the main screens pass an automated WCAG 2.2 AA scan (axe) in both languages and themes and can be used with the keyboard alone. Measurements: [`docs/stage-2/README.md`](docs/stage-2/README.md), [`docs/stage-3a/README.md`](docs/stage-3a/README.md), [`docs/stage-3b/README.md`](docs/stage-3b/README.md), [`docs/stage-5/README.md`](docs/stage-5/README.md) (answer evaluation, security, accessibility, page speed); plan: [`docs/plan.md`](docs/plan.md).
 
 ## Requirements
 
@@ -48,7 +48,11 @@ pnpm analysis:rerun <snapshotId>                    # queue only the analyzing s
 LLM_PROVIDER=gemini pnpm worker --until-idle        # run it; at most 2 LLM calls, a failed run keeps the previous analysis
 pnpm analysis:facts <snapshotId>                    # recompute only the deterministic facts (no LLM)
 pnpm verify:architecture                            # every module edge traced to import lines; 20 imports compared with GitHub
+pnpm analysis:tr-terms [--apply]                    # apply the Turkish term list to stored analyses (dry run by default)
+pnpm screenshots:diagram [baseUrl]                  # demo diagrams at 1280/1440 px: smallest text (>= 11 px), overflow, screenshots
 ```
+
+The diagram never shrinks text below its readable size (11 px): on wide screens it uses the full window width, a graph that does not fit opens at its left edge and is panned (drag or scroll; Ctrl + wheel zooms), and a full-screen button opens it over the page. Turkish texts keep the established terms ("promise", "interceptor", "dokümantasyon"; `src/modules/architecture/tr-terms.ts`): the list is part of the prompt (`analyze.v2`) and applied to every Turkish text the model returns.
 
 ### Ask questions
 
@@ -111,6 +115,17 @@ LLM_PROVIDER=gemini EMBEDDING_PROVIDER=cloudflare pnpm eval --split dev --label 
 LLM_PROVIDER=gemini pnpm eval --judge <runId> --judge-model gemini-3.5-flash-lite        # blind judge
 pnpm eval --report <runIdA>,<runIdB> --judge-model gemini-3.5-flash-lite                  # Markdown table
 ```
+
+Stage 5 results (30 questions written from the code and committed before any run: 15 development, 15 test; axios, hono and scrapy; Turkish and English; 6 unanswerable, 6 that depend on a default setting). Answers from `gemini-3.5-flash-lite` (`answer.v3`), blind judge `gemini-3.5-flash-lite` (Hydrogen was unavailable on 2026-12-28; see the report). The test split was run once and not used for tuning; the development split is where the failures were studied:
+
+| Split | Recall@5 | Valid citations | Citations supporting the claim | Unanswerable → refused | Answerable → refused | Correct / partial / wrong |
+|---|---|---|---|---|---|---|
+| Development (15) | 66.7% | 22/22 | 20/22 (90.9%) | 3/3 | 2/12 | 7 / 2 / 1 |
+| Test (15, run once) | 87.5% | 28/28 | 27/28 (96.4%) | 3/3 | 0/12 | 12 / 0 / 0 |
+
+With 15 questions per split the gap between the two is not a firm quality difference: three development questions hit places where search misses the file that sets a default. Human review of a 30% sample (9 items) agreed with the judge on 8 of 9 overall verdicts and on every citation verdict (the reviewer used AI assistance; 5 of the 9 were unanswerable questions). Query expansion was tried once on the development split and stayed off (Recall@5 66.7% → 62.5%). Details: [`docs/stage-5/README.md`](docs/stage-5/README.md), per-question tables: [`docs/stage-5/eval-runs.md`](docs/stage-5/eval-runs.md).
+
+Saved answers (shown when live answers are unavailable) are either saved model answers or answers prepared by hand from the cited code and reviewed; the Ask tab labels which one it is. `pnpm saved:draft --report` checks every citation against the snapshot's chunks and that the code names in each cited sentence appear in the cited code.
 
 ## Profiles
 

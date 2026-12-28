@@ -1,14 +1,17 @@
-# Kayıtlı yanıtlar (Aşama 5, onay bekliyor)
+# Kayıtlı yanıtlar (Aşama 5)
 
-Canlı yanıt kapalıyken (günlük kota dolduğunda veya canlı sorunun kapalı olduğu bölgelerde) gösterilecek yanıtların taslağı. Her demo repo için 4 soru, TR ve EN.
+Canlı yanıt kapalıyken (günlük kota dolduğunda veya canlı sorunun kapalı olduğu bölgelerde) gösterilecek yanıtlar. Her demo repo için 4 soru, TR ve EN.
 
-- Üretim yolu: `answer.v3`, aynı arama ve bağlam, model `gemini-3.5-flash-lite` (sabitlendi). Ham denemeler: `evals/saved/drafts.jsonl` (üzerine yazılmaz); birleşik veri: `evals/saved/answers.json`.
-- TR ve EN yanıtlar ayrı üretildi; atıflar tek listede birleştirildi (`demo_questions.citations` tek liste tutar), işaretler yeniden numaralandı.
-- **Durum: taslak.** `demo_questions` tablosuna yazılmadı; onayınızdan sonra `demo:publish` (Aşama 6) ile yayımlanacak.
+- **Model yanıtı**: üretim yolu (`answer.v3`, aynı arama ve bağlam, model `gemini-3.5-flash-lite` sabit). Ham denemeler: `evals/saved/drafts.jsonl` (üzerine yazılmaz). TR ve EN ayrı üretildi; atıflar tek listede birleştirildi, işaretler yeniden numaralandı.
+- **Hazırlanmış ve gözden geçirilmiş yanıt**: incelemeden sonra atıf yapılan koddan elle yazıldı (`evals/saved/reviewed.json`); arayüzde bu etiketle gösterilir, model çıktısı gibi gösterilmez.
+- Birleşik veri: `evals/saved/answers.json`. Her atıf snapshot'ta tam bu satırlarla bir parçaya karşılık gelir (denetlendi); "Sembol denetimi" atıflı cümlelerdeki kod adlarının atıf yapılan kodda geçip geçmediğini gösterir.
+- `demo_questions` tablosuna yazılmadı; yayım Aşama 6'da `demo:publish` ile.
 
 ## axios/axios @ `336118113ba9`
 
 ### axios-adapters
+
+**Kaynak:** model yanıtı (`gemini-3.5-flash-lite`) · **Durum:** onaylandı (2026-12-28)
 
 **TR:** axios isteği gönderirken XHR, fetch ve Node http adaptörlerinden hangisini nasıl seçiyor?
 
@@ -31,6 +34,8 @@ Axios chooses an adapter by iterating through an ordered priority list of adapte
 3. For each entry, if it is not already a resolved handle, it retrieves the adapter from `knownAdapters` using the lowercased adapter name (`'xhr'`, `'http'`, or `'fetch'`), throwing an `AxiosError` with message `Unknown adapter '<id>'` if it is undefined [[c3]][[c1]].
 4. It checks whether the adapter is supported and available using `utils.isFunction(adapter) || (adapter = adapter.get(config))` [[c1]]. For example, the built-in `fetch` adapter defines a `get` method that resolves the fetch implementation [[c3]], while `xhr` and `http` evaluate to functions (or `false` when unsupported, such as `xhr` in Node.js) [[c4]].
 5. Once a supported adapter is found, the loop breaks and returns that adapter function [[c1]]. If no suitable adapter is available after checking the list, it throws an `AxiosError` indicating that no suitable adapter could dispatch the request [[c1]].
+
+> Sembol denetimi: TR tüm adlar atıf yapılan kodda var; EN tüm adlar atıf yapılan kodda var
 
 <details><summary>Kaynak satırları</summary>
 
@@ -275,26 +280,31 @@ Axios chooses an adapter by iterating through an ordered priority list of adapte
 
 ### axios-interceptors
 
+**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
+
+> Gözden geçirme: TR typo fixed ('sondan ekneye'); EN step 2: the setting is read from the request's config.transitional, not from the interceptor. Test and README citations dropped.
+
 **TR:** axios'ta istek ve yanıt interceptor'ları hangi sırayla çalışıyor?
 
-Axios, istek (request) interceptor'larını varsayılan olarak sondan ekneye doğru ters sırada (LIFO), yanıt (response) interceptor'larını ise eklendikleri sırayla (FIFO) çalıştırır [[c1]][[c2]][[c3]]. İstek interceptor'larının sırası `transitional.legacyInterceptorReqResOrdering` ayarına bağlıdır; bu ayar `lib/defaults/transitional.js` içinde `true` olarak tanımlanmıştır [[c1]][[c4]].
+axios, istek interceptor'larını varsayılan olarak eklenme sırasının tersine çalıştırır (en son eklenen ilk çalışır); yanıt interceptor'ları ise eklendikleri sırayla çalışır [[c1]][[c2]].
 
-İstek ve yanıt zincirlerinin çalışma adımları şu şekildedir:
-
-1. `Axios` nesnesinin `this.interceptors.request` yöneticisi `forEach` yöntemiyle taranır [[c5]][[c1]].
-2. Her bir istek interceptor'ı için `interceptor.runWhen` fonksiyonu varsa kontrol edilir; eğer `false` döndürürse interceptor atlanır [[c5]][[c1]].
-3. `transitional.legacyInterceptorReqResOrdering` değerine (varsayılanı `true`) bağlı olarak, `requestInterceptorChain` dizisine interceptor'lar `unshift` (ters sıra) veya `push` (eklenme sırası) yöntemiyle eklenir [[c1]][[c4]].
-4. Yanıt interceptor'ları `this.interceptors.response.forEach` kullanılarak sırayla `responseInterceptorChain` dizisine `push` edilir [[c1]].
-5. İstek interceptor'larının eşzamanlı (synchronous) olup olmadığına bağlı olarak zincir `Promise` yapılarıyla veya senkron bir `while` döngüsüyle yürütülür [[c1]].
+1. `Axios.prototype._request` içinde `this.interceptors.request` içindeki interceptor'lar sırayla ele alınır; `runWhen(config)` fonksiyonu `false` döndüren interceptor atlanır [[c1]].
+2. Sırayı `legacyInterceptorReqResOrdering` belirler. `_request` bu değeri isteğin birleştirilmiş ayarlarından (`config.transitional`) okur; orada yoksa `lib/defaults/transitional.js` içindeki varsayılanlar kullanılır ve değer orada `true` [[c1]][[c3]].
+3. Değer `true` iken her istek interceptor'ı `requestInterceptorChain` dizisinin başına `unshift` ile eklenir, yani en son eklenen ilk çalışır; `false` iken `push` ile eklenir ve eklenme sırasıyla çalışırlar [[c1]].
+4. Yanıt interceptor'ları (`this.interceptors.response`) her zaman `push` ile eklenir, bu yüzden eklenme sırasıyla çalışırlar [[c1]].
+5. Zincir istek interceptor'ları → `dispatchRequest` → yanıt interceptor'ları şeklinde kurulur ve promise zinciri olarak çalışır; tüm istek interceptor'ları `synchronous` işaretliyse istek interceptor'ları önce eşzamanlı olarak çalıştırılır [[c1]].
 
 **EN:** In what order do axios request and response interceptors run?
 
-Request interceptors run in reverse order (LIFO) by default, whereas response interceptors run in the order they were added (FIFO) [[c2]].
+By default request interceptors run in the reverse order of registration (the last one added runs first), while response interceptors run in the order they were added [[c1]][[c2]].
 
-1. When a request is dispatched, axios iterates over the request interceptors registered in `this.interceptors.request` [[c5]][[c1]].
-2. Each interceptor's transitional option `legacyInterceptorReqResOrdering` (defaulting to `true` as defined in `lib/defaults/transitional.js`) determines how they are accumulated [[c1]][[c4]].
-3. Under the default legacy ordering (`legacyInterceptorReqResOrdering: true`), request interceptors are added to the front of the chain using `Array.prototype.unshift`, causing them to execute in reverse order (last added, first run) [[c1]][[c2]][[c4]]. If `legacyInterceptorReqResOrdering` is set to `false`, they are added with `Array.prototype.push` and execute in forward order [[c1]][[c6]][[c7]].
-4. Response interceptors registered in `this.interceptors.response` are always pushed into the response chain using `Array.prototype.push`, ensuring they execute in the order they were added (FIFO) [[c1]][[c2]].
+1. In `Axios.prototype._request`, axios goes through the interceptors in `this.interceptors.request`; an interceptor whose `runWhen(config)` returns `false` is skipped [[c1]].
+2. The order depends on `legacyInterceptorReqResOrdering`, which `_request` reads from the request's merged config (`config.transitional`), falling back to the defaults in `lib/defaults/transitional.js`, where it is `true` [[c1]][[c3]].
+3. With `true`, each request interceptor is put at the front of `requestInterceptorChain` with `unshift`, so the last one added runs first; with `false`, it is added with `push` and they run in the order they were added [[c1]].
+4. Response interceptors from `this.interceptors.response` are always added with `push`, so they run in the order they were added [[c1]].
+5. The chain is request interceptors → `dispatchRequest` → response interceptors, run as a promise chain; when every request interceptor is marked `synchronous`, the request interceptors are run synchronously first [[c1]].
+
+> Sembol denetimi: TR tüm adlar atıf yapılan kodda var; EN tüm adlar atıf yapılan kodda var
 
 <details><summary>Kaynak satırları</summary>
 
@@ -413,72 +423,7 @@ Request interceptors run in reverse order (LIFO) by default, whereas response in
  245  :::
 ```
 
-**c3** `README.md:1501-1560` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/README.md#L1501-L1560))
-
-```md
-1501  
-1502  ```js
-1503  const instance = axios.create();
-1504  
-1505  const interceptor = (id) => (base) => {
-1506    console.log(id);
-1507    return base;
-1508  };
-1509  
-1510  instance.interceptors.request.use(interceptor('Request Interceptor 1'));
-1511  instance.interceptors.request.use(interceptor('Request Interceptor 2'));
-1512  instance.interceptors.request.use(interceptor('Request Interceptor 3'));
-1513  instance.interceptors.response.use(interceptor('Response Interceptor 1'));
-1514  instance.interceptors.response.use(interceptor('Response Interceptor 2'));
-1515  instance.interceptors.response.use(interceptor('Response Interceptor 3'));
-1516  
-1517  await instance.get('/user');
-1518  
-1519  // Console output for a successful request with the default ordering:
-1520  // Request Interceptor 3
-1521  // Request Interceptor 2
-1522  // Request Interceptor 1
-1523  // Response Interceptor 1
-1524  // Response Interceptor 2
-1525  // Response Interceptor 3
-1526  ```
-1527  
-1528  ### Multiple interceptors
-1529  
-1530  When a response is fulfilled and multiple response interceptors are registered:
-1531  
-1532  - Each interceptor runs in registration order.
-1533  - Each interceptor receives the result from the previous interceptor.
-1534  - The chain returns the result from the last interceptor.
-1535  - If a fulfillment interceptor throws, Axios skips the next fulfillment interceptor and calls the next rejection interceptor.
-1536  - After the error is caught, later fulfillment interceptors run again, just like in a promise chain.
-1537  
-1538  Read [the interceptor tests](./tests/browser/interceptors.browser.test.js) to see all this in code.
-1539  
-1540  ## Error types
-1541  
-1542  Axios error messages include details that can help you debug the request.
-1543  
-1544  Axios errors use this structure:
-1545  | Property | Definition |
-1546  | -------- | ---------- |
-1547  | message | A quick summary of the error message and the status it failed with. |
-1548  | name | The error name: usually `AxiosError`, `CanceledError` for cancellations, or the original name of a wrapped error. Use `axios.isAxiosError(error)` to identify Axios errors and `axios.isCancel(error)` to detect cancellations. |
-1549  | stack | Stack trace for the error. |
-1550  | config | An axios config object with specific instance configurations defined by the user from when the request was made |
-1551  | code | Axios error code. The table below lists internal Axios error codes. |
-1552  | status | HTTP response status code. See [here](https://en.wikipedia.org/wiki/List_of_HTTP_status_codes) for common HTTP response status code meanings.
-1553  
-1554  These are the internal Axios error codes:
-1555  
-1556  | Code                      | Definition                                                                                                                                                                                                                                                                                                                                                                                     |
-1557  | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-1558  | ERR_BAD_OPTION_VALUE      | Invalid value provided in axios configuration.                                                                                                                                                                                                                                                                                                                                                 |
-1559  | ERR_BAD_OPTION            | Invalid option provided in axios configuration.                                                                                                                                                                                                                                                                                                                                                |
-1560  | ERR_NOT_SUPPORT           | Feature or method not supported in the current axios environment.                                                                                                                                                                                                                                                                                                                              |
-```
-
-**c4** `lib/defaults/transitional.js:1-11` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/defaults/transitional.js#L1-L11))
+**c3** `lib/defaults/transitional.js:1-11` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/defaults/transitional.js#L1-L11))
 
 ```js
    1  'use strict';
@@ -494,435 +439,41 @@ Request interceptors run in reverse order (LIFO) by default, whereas response in
   11  };
 ```
 
-**c5** `lib/core/Axios.js:178-237` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L178-L237))
-
-```js
- 178  
- 179      // Set config.allowAbsoluteUrls
- 180      if (config.allowAbsoluteUrls !== undefined) {
- 181        // do nothing
- 182      } else if (
- 183        utils.hasOwnProp(this.defaults, 'allowAbsoluteUrls') &&
- 184        this.defaults.allowAbsoluteUrls !== undefined
- 185      ) {
- 186        config.allowAbsoluteUrls = this.defaults.allowAbsoluteUrls;
- 187      } else {
- 188        config.allowAbsoluteUrls = true;
- 189      }
- 190  
- 191      validator.assertOptions(
- 192        config,
- 193        {
- 194          baseUrl: validators.spelling('baseURL'),
- 195          withXsrfToken: validators.spelling('withXSRFToken'),
- 196          serializeErrorResponse: validators.boolean,
- 197        },
- 198        true
- 199      );
- 200  
- 201      // Set config.method
- 202      config.method = (
- 203        utils.getSafeProp(config, 'method') ||
- 204        utils.getSafeProp(this.defaults, 'method') ||
- 205        'get'
- 206      ).toLowerCase();
- 207  
- 208      // Flatten header defaults without consuming literal method-named headers.
- 209      const commonHeaders = utils.getSafeProp(headers, 'common');
- 210      const methodHeaders = utils.getSafeProp(headers, config.method);
- 211      const contextHeaders =
- 212        headers &&
- 213        utils.merge(
- 214          isHeadersBucket(commonHeaders) ? commonHeaders : undefined,
- 215          isHeadersBucket(methodHeaders) ? methodHeaders : undefined
- 216        );
- 217  
- 218      headers &&
- 219        utils.forEach(methodList.concat('common'), (method) => {
- 220          if (isHeadersBucket(utils.getSafeProp(headers, method))) {
- 221            delete headers[method];
- 222          }
- 223        });
- 224  
- 225      config.headers = AxiosHeaders.concat(contextHeaders, headers);
- 226  
- 227      // filter out skipped interceptors
- 228      const requestInterceptorChain = [];
- 229      let synchronousRequestInterceptors = true;
- 230      this.interceptors.request.forEach(function unshiftRequestInterceptors(interceptor) {
- 231        if (typeof interceptor.runWhen === 'function' && interceptor.runWhen(config) === false) {
- 232          return;
- 233        }
- 234  
- 235        synchronousRequestInterceptors = synchronousRequestInterceptors && interceptor.synchronous;
- 236  
- 237        const transitional = config.transitional || transitionalDefaults;
-```
-
-**c6** `tests/browser/interceptors.browser.test.js:223-282` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/tests/browser/interceptors.browser.test.js#L223-L282))
-
-```js
- 223  
- 224      const responsePromise = axios('/foo');
- 225      asyncFlag = true;
- 226  
- 227      const request = await waitForRequest();
- 228      expect(request.requestHeaders.foo).toBe('uh oh, async');
- 229      expect(request.requestHeaders.test).toBe('added by synchronous interceptor');
- 230      request.respondWith();
- 231      await responsePromise;
- 232    });
- 233  
- 234    it('should execute request interceptor in legacy order', async () => {
- 235      let sequence = '';
- 236  
- 237      axios.interceptors.request.use((config) => {
- 238        sequence += '1';
- 239        return config;
- 240      });
- 241  
- 242      axios.interceptors.request.use((config) => {
- 243        sequence += '2';
- 244        return config;
- 245      });
- 246  
- 247      axios.interceptors.request.use((config) => {
- 248        sequence += '3';
- 249        return config;
- 250      });
- 251  
- 252      const responsePromise = axios({ url: '/foo' });
- 253      const request = await waitForRequest();
- 254  
- 255      expect(sequence).toBe('321');
- 256      request.respondWith();
- 257      await responsePromise;
- 258    });
- 259  
- 260    it('should execute request interceptor in order', async () => {
- 261      let sequence = '';
- 262  
- 263      axios.interceptors.request.use((config) => {
- 264        sequence += '1';
- 265        return config;
- 266      });
- 267  
- 268      axios.interceptors.request.use((config) => {
- 269        sequence += '2';
- 270        return config;
- 271      });
- 272  
- 273      axios.interceptors.request.use((config) => {
- 274        sequence += '3';
- 275        return config;
- 276      });
- 277  
- 278      const responsePromise = axios({
- 279        url: '/foo',
- 280        transitional: {
- 281          legacyInterceptorReqResOrdering: false,
- 282        },
-```
-
-**c7** `tests/browser/interceptors.browser.test.js:273-332` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/tests/browser/interceptors.browser.test.js#L273-L332))
-
-```js
- 273      axios.interceptors.request.use((config) => {
- 274        sequence += '3';
- 275        return config;
- 276      });
- 277  
- 278      const responsePromise = axios({
- 279        url: '/foo',
- 280        transitional: {
- 281          legacyInterceptorReqResOrdering: false,
- 282        },
- 283      });
- 284      const request = await waitForRequest();
- 285  
- 286      expect(sequence).toBe('123');
- 287      request.respondWith();
- 288      await responsePromise;
- 289    });
- 290  
- 291    it('runs the interceptor if runWhen function is provided and resolves to true', async () => {
- 292      const onGetCall = (config) => config.method === 'get';
- 293  
- 294      axios.interceptors.request.use(
- 295        (config) => {
- 296          config.headers.test = 'special get headers';
- 297          return config;
- 298        },
- 299        null,
- 300        { runWhen: onGetCall }
- 301      );
- 302  
- 303      const responsePromise = axios('/foo');
- 304      const request = await waitForRequest();
- 305  
- 306      expect(request.requestHeaders.test).toBe('special get headers');
- 307      request.respondWith();
- 308      await responsePromise;
- 309    });
- 310  
- 311    it('does not run the interceptor if runWhen function is provided and resolves to false', async () => {
- 312      const onPostCall = (config) => config.method === 'post';
- 313  
- 314      axios.interceptors.request.use(
- 315        (config) => {
- 316          config.headers.test = 'special get headers';
- 317          return config;
- 318        },
- 319        null,
- 320        { runWhen: onPostCall }
- 321      );
- 322  
- 323      const responsePromise = axios('/foo');
- 324      const request = await waitForRequest();
- 325  
- 326      expect(request.requestHeaders.test).toBeUndefined();
- 327      request.respondWith();
- 328      await responsePromise;
- 329    });
- 330  
- 331    it('does not run async interceptor if runWhen resolves to false (and runs synchronously)', async () => {
- 332      let asyncFlag = false;
-```
-
 </details>
 
 ### axios-merge-config
 
+**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
+
+> Gözden geçirme: TR rewritten from the code like EN; both now explain that data comes only from the request, how headers are merged and the priority rule for the other fields. axios.create() is cited (lib/axios.js: create() merges the instance config into the defaults with mergeConfig).
+
 **TR:** axios örnek (instance) varsayılanlarını istek başına verilen ayarlarla nasıl birleştiriyor?
 
-Axios, isteklerin yapılandırma (config) ayarlarını birleştirirken öncelik sırasını izler: önce kütüphane varsayılanları, ardından örnek (instance) varsayılanları ve son olarak istek sırasında iletilen `config` argümanı uygulanır [[c1]].
+axios, örneğin varsayılanlarını (`this.defaults`, ör. `axios.create()` ile verilenler) tek bir isteğin ayarlarıyla `Axios.prototype._request` içinde `mergeConfig` üzerinden birleştirir; öncelik isteğin ayarlarındadır [[c1]][[c10]].
 
-İşlem akışı şu adımlardan oluşur:
-1. `createInstance` fonksiyonu çağrıldığında, `defaultConfig` ile yeni bir `Axios` nesnesi (`context`) oluşturulur ve istekler `Axios.prototype.request` yöntemi üzerinden yönlendirilir [[c2]].
-2. İstek yöntemleri (`delete`, `get`, `head`, `options`, `post`, `put`, `patch`, `query`) çağrıldığında `mergeConfig` fonksiyonu devreye girer [[c3]].
-3. `mergeConfig` fonksiyonu, örnek varsayılanları ile istek `config` argümanını birleştirerek nihai istek yapılandırmasını oluşturur [[c2]][[c3]][[c1]].
+1. `_request`, `axios(url, config)` kısa yazımında `mergeConfigWithUrl(this.defaults, config, url)`, diğer durumlarda `mergeConfig(this.defaults, config)` çağırır. İkisi de `mergeConfigs` fonksiyonunu varsayılanlar `config1`, isteğin ayarları `config2` olacak şekilde çalıştırır [[c1]][[c2]].
+2. `mergeConfigs`, iki nesnenin kendi anahtarlarını prototipsiz yeni bir nesnede toplar ve her anahtar için `mergeMap` tablosundan bir birleştirme kuralı seçer; tabloda olmayan anahtarlar `mergeDeepProperties` ile derinlemesine birleştirilir [[c2]][[c3]][[c7]].
+3. **`data`** (`url` ve `method` gibi) `valueFromConfig2` kullanır: yalnızca isteğin ayarlarından alınır, varsayılanlardan asla gelmez [[c3]][[c4]].
+4. **`headers`** `mergeHeaders` ile birleştirilir: varsayılan ve isteğe ait başlık nesneleri derinlemesine birleştirilir, adlar büyük/küçük harf ayrımı olmadan karşılaştırılır ve istekte verilen başlık kazanır [[c3]][[c6]]. `_request` daha sonra varsayılanların `common` ve metoda özel bölümlerini (ör. `headers.get`) isteğin başlıklarına düzleştirir [[c9]].
+5. **Diğer alanlar** (`baseURL`, `timeout`, `adapter`, `responseType`, `withCredentials` gibi) `defaultToConfig2` kullanır: istekte tanımlıysa isteğin değeri, değilse varsayılan değer [[c3]][[c5]]. `params` iç içe birleştirilir (`mergeParams`); `validateStatus` ise `mergeDirectKeys` kullanır: isteğin ayarlarında bu anahtar varsa, değeri `null` olsa bile o kazanır [[c3]][[c8]].
+6. Sonucu `undefined` olan değerler birleştirilmiş ayarlara yazılmaz [[c2]].
 
 **EN:** How does axios merge instance defaults with the config passed to a single request?
 
-Axios merges instance defaults with request-specific configuration by utilizing `mergeConfig` or `mergeConfigWithUrl`, depending on whether a URL string is provided as the first argument.
+axios merges the instance defaults (`this.defaults`, for example from `axios.create()`) with the config of a single request in `Axios.prototype._request`, through `mergeConfig`; the request config takes priority [[c1]][[c10]].
 
-1. When a request is invoked via the `request` method on an `Axios` instance, execution enters `_request` in `lib/core/Axios.js` [[c4]][[c5]].
-2. If the first argument passed to the request is a string (shorthand `axios('example/url', config)`), `mergeConfigWithUrl` is called with `this.defaults`, the caller's config object, and the URL string [[c5]].
-3. Within `mergeConfigWithUrl`, `mergeConfigs` is invoked with `skipUrl` set to `true`, and the `url` property is then explicitly set on the resulting configuration object [[c6]][[c7]].
-4. If the first argument is an object (or omitted), `mergeConfig` is called with `this.defaults` and `configOrUrl || {}` [[c5]].
-5. Inside `mergeConfigs`, a new null-prototype object is created, and properties from both configuration objects are iterated and merged using strategies defined in `mergeMap` or a deep-merge utility [[c7]][[c8]].
+1. `_request` calls `mergeConfigWithUrl(this.defaults, config, url)` for the `axios(url, config)` shorthand and `mergeConfig(this.defaults, config)` otherwise. Both run `mergeConfigs` with the defaults as `config1` and the request config as `config2` [[c1]][[c2]].
+2. `mergeConfigs` goes through the own keys of both objects into a new null-prototype object and picks a merge strategy per key from `mergeMap`; keys not listed there are deep-merged with `mergeDeepProperties` [[c2]][[c3]][[c7]].
+3. **`data`** (like `url` and `method`) uses `valueFromConfig2`: it is taken only from the request config, never from the defaults [[c3]][[c4]].
+4. **`headers`** use `mergeHeaders`: the default and request header objects are deep-merged, names compared case-insensitively, and a header set in the request wins [[c3]][[c6]]. Later in `_request` the `common` and method buckets of the defaults (for example `headers.get`) are flattened into the request's headers [[c9]].
+5. **Other fields** such as `baseURL`, `timeout`, `adapter`, `responseType` and `withCredentials` use `defaultToConfig2`: the request value if it is defined, otherwise the default [[c3]][[c5]]. `params` are merged recursively (`mergeParams`), and `validateStatus` uses `mergeDirectKeys`: if the request config has the key, its value wins even when it is `null` [[c3]][[c8]].
+6. Values that end up `undefined` are not copied into the merged config [[c2]].
+
+> Sembol denetimi: TR tüm adlar atıf yapılan kodda var; EN tüm adlar atıf yapılan kodda var
 
 <details><summary>Kaynak satırları</summary>
 
-**c1** `README.md:1301-1360` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/README.md#L1301-L1360))
-
-```md
-1301  axios.defaults.headers.post['Content-Type'] = 'application/x-www-form-urlencoded';
-1302  ```
-1303  
-1304  `headers.common` applies to every request, and `headers.get`, `headers.post`, and the other lower-case method names apply only to requests with that method. These keys are treated as defaults buckets only when their value is a plain object, a null-prototype object, or an `AxiosHeaders` instance, so a literal header named after a method, such as `Link`, is sent as an ordinary header. If you build defaults with your own class, convert the instance first:
-1305  
-1306  ```js
-1307  const instance = axios.create({
-1308    headers: {
-1309      post: { ...customDefaults },
-1310      // or: post: new AxiosHeaders({ ...customDefaults }),
-1311    },
-1312  });
-1313  ```
-1314  
-1315  Otherwise the class instance's string representation is sent as a literal header on every request, including requests with other methods.
-1316  
-1317  ### Custom instance defaults
-1318  
-1319  ```js
-1320  // Set config defaults when creating the instance
-1321  const instance = axios.create({
-1322    baseURL: 'https://api.example.com',
-1323  });
-1324  
-1325  // Alter defaults after instance has been created
-1326  instance.defaults.headers.common['Authorization'] = AUTH_TOKEN;
-1327  ```
-1328  
-1329  ### Config order of precedence
-1330  
-1331  Axios merges config in this order: library defaults from [lib/defaults/index.js](https://github.com/axios/axios/blob/main/lib/defaults/index.js#L49), the instance `defaults` property, and the request `config` argument. Later values take precedence over earlier ones.
-1332  
-1333  Some options are request-specific and are only taken from the request `config`. `data` is one of those options: axios does not inherit or deep-merge request bodies from global or instance defaults. If every request needs shared body fields, add them with a request interceptor or `transformRequest`, and scope that logic carefully so sensitive values are not sent to the wrong endpoint.
-1334  
-1335  ```js
-1336  // Create an instance using the config defaults provided by the library
-1337  // At this point the timeout config value is `0` as is the default for the library
-1338  const instance = axios.create();
-1339  
-1340  // Override timeout default for the library
-1341  // Now all requests using this instance will wait 2.5 seconds before timing out
-1342  instance.defaults.timeout = 2500;
-1343  
-1344  // Override timeout for this request as it's known to take a long time
-1345  instance.get('/longRequest', {
-1346    timeout: 5000,
-1347  });
-1348  ```
-1349  
-1350  ## Interceptors
-1351  
-1352  You can intercept requests or responses before methods like `.get()` or `.post()`
-1353  resolve their promises (before code inside `then` or `catch`, or after `await`)
-1354  
-1355  ```js
-1356  const instance = axios.create();
-1357  
-1358  // Add a request interceptor
-1359  instance.interceptors.request.use(
-1360    function (config) {
-```
-
-**c2** `lib/axios.js:21-44` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/axios.js#L21-L44))
-
-```js
-  21  /**
-  22   * Create an instance of Axios
-  23   *
-  24   * @param {Object} defaultConfig The default config for the instance
-  25   *
-  26   * @returns {Axios} A new instance of Axios
-  27   */
-  28  function createInstance(defaultConfig) {
-  29    const context = new Axios(defaultConfig);
-  30    const instance = bind(Axios.prototype.request, context);
-  31  
-  32    // Copy axios.prototype to instance
-  33    utils.extend(instance, Axios.prototype, context, { allOwnKeys: true });
-  34  
-  35    // Copy context to instance
-  36    utils.extend(instance, context, null, { allOwnKeys: true });
-  37  
-  38    // Factory for creating new instances
-  39    instance.create = function create(instanceConfig) {
-  40      return createInstance(mergeConfig(defaultConfig, instanceConfig));
-  41    };
-  42  
-  43    return instance;
-  44  }
-```
-
-**c3** `lib/core/Axios.js:329-372` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L329-L372))
-
-```js
- 329  }
- 330  
- 331  // Provide aliases for supported request methods
- 332  utils.forEach(['delete', 'get', 'head', 'options'], function forEachMethodNoData(method) {
- 333    /*eslint func-names:0*/
- 334    Axios.prototype[method] = async function (url, config) {
- 335      return this.request(
- 336        mergeConfig(config || {}, {
- 337          method,
- 338          url,
- 339          data: config && utils.hasOwnProp(config, 'data') ? config.data : undefined,
- 340        })
- 341      );
- 342    };
- 343  });
- 344  
- 345  utils.forEach(['post', 'put', 'patch', 'query'], function forEachMethodWithData(method) {
- 346    function generateHTTPMethod(isForm) {
- 347      return async function httpMethod(url, data, config) {
- 348        return this.request(
- 349          mergeConfig(config || {}, {
- 350            method,
- 351            headers: isForm
- 352              ? {
- 353                  'Content-Type': 'multipart/form-data',
- 354                }
- 355              : {},
- 356            url,
- 357            data,
- 358          })
- 359        );
- 360      };
- 361    }
- 362  
- 363    Axios.prototype[method] = generateHTTPMethod();
- 364  
- 365    // QUERY is a safe/idempotent read method; multipart form bodies don't fit
- 366    // its semantics, so no queryForm shorthand is generated.
- 367    if (method !== 'query') {
- 368      Axios.prototype[method + 'Form'] = generateHTTPMethod(true);
- 369    }
- 370  });
- 371  
- 372  export default Axios;
-```
-
-**c4** `lib/core/Axios.js:67-126` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L67-L126))
-
-```js
-  67    /**
-  68     * Dispatch a request
-  69     *
-  70     * @param {String|Object} configOrUrl The config specific for this request (merged with this.defaults)
-  71     * @param {?Object} config
-  72     *
-  73     * @returns {Promise} The Promise to be fulfilled
-  74     */
-  75    async request(configOrUrl, config) {
-  76      try {
-  77        return await this._request(configOrUrl, config);
-  78      } catch (err) {
-  79        if (err instanceof Error) {
-  80          try {
-  81            let dummy = {};
-  82  
-  83            Error.captureStackTrace ? Error.captureStackTrace(dummy) : (dummy = new Error());
-  84  
-  85            const dummyStack = dummy.stack;
-  86            let stack = '';
-  87  
-  88            // slice off the Error: ... line
-  89            if (typeof dummyStack === 'string') {
-  90              const firstNewlineIndex = dummyStack.indexOf('\n');
-  91  
-  92              stack = firstNewlineIndex === -1 ? '' : dummyStack.slice(firstNewlineIndex + 1);
-  93            }
-  94  
-  95            if (!err.stack) {
-  96              err.stack = stack;
-  97            } else if (stack) {
-  98              // Match a common suffix after the 2 top frames when available,
-  99              // otherwise compare the full reconstructed stack.
- 100              const firstNewlineIndex = stack.indexOf('\n');
- 101              const secondNewlineIndex =
- 102                firstNewlineIndex === -1 ? -1 : stack.indexOf('\n', firstNewlineIndex + 1);
- 103              const duplicateCheckSuffix =
- 104                secondNewlineIndex === -1 ? stack : stack.slice(secondNewlineIndex + 1);
- 105  
- 106              // `AxiosError.from()` may have already inlined the wrapped error's
- 107              // stack under a `Caused by:` marker. Keep the reconstructed caller
- 108              // frames ahead of that marker so stack-only reporters do not read
- 109              // them as part of the low-level cause.
- 110              const currentStack = String(err.stack);
- 111              const causeIndex = getCauseStackIndex(err, currentStack);
- 112              const stackHead = causeIndex === -1 ? currentStack : currentStack.slice(0, causeIndex);
- 113              const causeSection = causeIndex === -1 ? '' : currentStack.slice(causeIndex);
- 114  
- 115              if (!stackHead.endsWith(duplicateCheckSuffix)) {
- 116                err.stack = stackHead + '\n' + stack + causeSection;
- 117              }
- 118            }
- 119          } catch (e) {
- 120            // Ignore failures from custom stack hooks or un-writable stack properties.
- 121          }
- 122        }
- 123  
- 124        throw err;
- 125      }
- 126    }
-```
-
-**c5** `lib/core/Axios.js:128-187` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L128-L187))
+**c1** `lib/core/Axios.js:128-187` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L128-L187))
 
 ```js
  128    _request(configOrUrl, config) {
@@ -987,29 +538,7 @@ Axios merges instance defaults with request-specific configuration by utilizing 
  187      } else {
 ```
 
-**c6** `lib/core/mergeConfig.js:222-238` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/mergeConfig.js#L222-L238))
-
-```js
- 222  /**
- 223   * Merges two configs like mergeConfig and sets `url` on the result, for the
- 224   * url-first `axios(url, config)` shorthand. Neither config's `url` is read,
- 225   * so a getter or Proxy trap for it never runs, and the caller's config is
- 226   * never written to.
- 227   *
- 228   * @param {Object} config1
- 229   * @param {Object} config2
- 230   * @param {string} url
- 231   *
- 232   * @returns {Object} New object resulting from merging config2 to config1
- 233   */
- 234  export function mergeConfigWithUrl(config1, config2, url) {
- 235    const config = mergeConfigs(config1, config2, true);
- 236    config.url = url;
- 237    return config;
- 238  }
-```
-
-**c7** `lib/core/mergeConfig.js:240-279` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/mergeConfig.js#L240-L279))
+**c2** `lib/core/mergeConfig.js:240-279` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/mergeConfig.js#L240-L279))
 
 ```js
  240  function mergeConfigs(config1, config2, skipUrl) {
@@ -1054,7 +583,7 @@ Axios merges instance defaults with request-specific configuration by utilizing 
  279  }
 ```
 
-**c8** `lib/core/mergeConfig.js:161-207` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/mergeConfig.js#L161-L207))
+**c3** `lib/core/mergeConfig.js:161-207` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/mergeConfig.js#L161-L207))
 
 ```js
  161  // Null-proto, frozen descriptor so a polluted Object.prototype.get cannot turn
@@ -1106,166 +635,258 @@ Axios merges instance defaults with request-specific configuration by utilizing 
  207  };
 ```
 
+**c4** `lib/core/mergeConfig.js:106-111` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/mergeConfig.js#L106-L111))
+
+```js
+ 106  // eslint-disable-next-line consistent-return
+ 107  function valueFromConfig2(a, b) {
+ 108    if (!utils.isUndefined(b)) {
+ 109      return getMergedValue(undefined, b);
+ 110    }
+ 111  }
+```
+
+**c5** `lib/core/mergeConfig.js:113-120` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/mergeConfig.js#L113-L120))
+
+```js
+ 113  // eslint-disable-next-line consistent-return
+ 114  function defaultToConfig2(a, b) {
+ 115    if (!utils.isUndefined(b)) {
+ 116      return getMergedValue(undefined, b);
+ 117    } else if (!utils.isUndefined(a)) {
+ 118      return getMergedValue(undefined, a);
+ 119    }
+ 120  }
+```
+
+**c6** `lib/core/mergeConfig.js:157-159` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/mergeConfig.js#L157-L159))
+
+```js
+ 157  function mergeHeaders(a, b, prop) {
+ 158    return mergeDeepProperties(headersToObject(a), headersToObject(b), prop, true);
+ 159  }
+```
+
+**c7** `lib/core/mergeConfig.js:98-104` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/mergeConfig.js#L98-L104))
+
+```js
+  98  function mergeDeepProperties(a, b, prop, caseless) {
+  99    if (!utils.isUndefined(b)) {
+ 100      return getMergedValue(a, b, prop, caseless);
+ 101    } else if (!utils.isUndefined(a)) {
+ 102      return getMergedValue(undefined, a, prop, caseless);
+ 103    }
+ 104  }
+```
+
+**c8** `lib/core/mergeConfig.js:148-155` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/mergeConfig.js#L148-L155))
+
+```js
+ 148  // eslint-disable-next-line consistent-return
+ 149  function mergeDirectKeys(a, b, prop, config1, config2) {
+ 150    if (utils.hasOwnProp(config2, prop)) {
+ 151      return getMergedValue(a, b);
+ 152    } else if (utils.hasOwnProp(config1, prop)) {
+ 153      return getMergedValue(undefined, a);
+ 154    }
+ 155  }
+```
+
+**c9** `lib/core/Axios.js:178-237` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/Axios.js#L178-L237))
+
+```js
+ 178  
+ 179      // Set config.allowAbsoluteUrls
+ 180      if (config.allowAbsoluteUrls !== undefined) {
+ 181        // do nothing
+ 182      } else if (
+ 183        utils.hasOwnProp(this.defaults, 'allowAbsoluteUrls') &&
+ 184        this.defaults.allowAbsoluteUrls !== undefined
+ 185      ) {
+ 186        config.allowAbsoluteUrls = this.defaults.allowAbsoluteUrls;
+ 187      } else {
+ 188        config.allowAbsoluteUrls = true;
+ 189      }
+ 190  
+ 191      validator.assertOptions(
+ 192        config,
+ 193        {
+ 194          baseUrl: validators.spelling('baseURL'),
+ 195          withXsrfToken: validators.spelling('withXSRFToken'),
+ 196          serializeErrorResponse: validators.boolean,
+ 197        },
+ 198        true
+ 199      );
+ 200  
+ 201      // Set config.method
+ 202      config.method = (
+ 203        utils.getSafeProp(config, 'method') ||
+ 204        utils.getSafeProp(this.defaults, 'method') ||
+ 205        'get'
+ 206      ).toLowerCase();
+ 207  
+ 208      // Flatten header defaults without consuming literal method-named headers.
+ 209      const commonHeaders = utils.getSafeProp(headers, 'common');
+ 210      const methodHeaders = utils.getSafeProp(headers, config.method);
+ 211      const contextHeaders =
+ 212        headers &&
+ 213        utils.merge(
+ 214          isHeadersBucket(commonHeaders) ? commonHeaders : undefined,
+ 215          isHeadersBucket(methodHeaders) ? methodHeaders : undefined
+ 216        );
+ 217  
+ 218      headers &&
+ 219        utils.forEach(methodList.concat('common'), (method) => {
+ 220          if (isHeadersBucket(utils.getSafeProp(headers, method))) {
+ 221            delete headers[method];
+ 222          }
+ 223        });
+ 224  
+ 225      config.headers = AxiosHeaders.concat(contextHeaders, headers);
+ 226  
+ 227      // filter out skipped interceptors
+ 228      const requestInterceptorChain = [];
+ 229      let synchronousRequestInterceptors = true;
+ 230      this.interceptors.request.forEach(function unshiftRequestInterceptors(interceptor) {
+ 231        if (typeof interceptor.runWhen === 'function' && interceptor.runWhen(config) === false) {
+ 232          return;
+ 233        }
+ 234  
+ 235        synchronousRequestInterceptors = synchronousRequestInterceptors && interceptor.synchronous;
+ 236  
+ 237        const transitional = config.transitional || transitionalDefaults;
+```
+
+**c10** `lib/axios.js:21-44` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/axios.js#L21-L44))
+
+```js
+  21  /**
+  22   * Create an instance of Axios
+  23   *
+  24   * @param {Object} defaultConfig The default config for the instance
+  25   *
+  26   * @returns {Axios} A new instance of Axios
+  27   */
+  28  function createInstance(defaultConfig) {
+  29    const context = new Axios(defaultConfig);
+  30    const instance = bind(Axios.prototype.request, context);
+  31  
+  32    // Copy axios.prototype to instance
+  33    utils.extend(instance, Axios.prototype, context, { allOwnKeys: true });
+  34  
+  35    // Copy context to instance
+  36    utils.extend(instance, context, null, { allOwnKeys: true });
+  37  
+  38    // Factory for creating new instances
+  39    instance.create = function create(instanceConfig) {
+  40      return createInstance(mergeConfig(defaultConfig, instanceConfig));
+  41    };
+  42  
+  43    return instance;
+  44  }
+```
+
 </details>
 
 ### axios-validate-status
 
+**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
+
+> Gözden geçirme: lib/defaults/index.js (the default validateStatus) and lib/core/settle.js added to both languages; both languages now have the same scope.
+
 **TR:** axios varsayılan validateStatus ile hangi HTTP durum kodlarında isteği hata olarak reddediyor, bu nasıl değiştirilir?
 
-Axios, varsayılan olarak durum kodu 200 ile 299 aralığında (2xx aralığı) olmayan yanıtları bir hata olarak reddeder [[c1]][[c2]]. 
+Varsayılan ayarlarla axios bir yanıtı yalnızca durum kodu 200–299 aralığındaysa başarılı sayar; diğer durum kodlarında promise bir `AxiosError` ile reddedilir [[c1]][[c2]].
 
-Bu davranışı değiştirmek için `validateStatus` yapılandırma seçeneği kullanılabilir [[c1]][[c2]]. `validateStatus` fonksiyonu, kabul etmek istediğiniz durum kodu aralığı için `true` döndürmelidir [[c1]][[c2]]. Örneğin, durum kodunun 500'den küçük olduğu durumlarda isteğin başarılı kabul edilmesini şu şekilde sağlayabilirsiniz [[c3]][[c2]]:
-
-```js
-axios.get('/user/12345', {
-  validateStatus: function (status) {
-    return status < 500; // Resolve only if the status code is less than 500
-  },
-});
-```
-
-Ayrıca `validateStatus: null` veya herhangi bir durum için `true` döndüren bir fonksiyon kullanarak tüm yanıt durumlarının reddedilmeden çözümlenmesini (resolve) sağlayabilirsiniz [[c1]][[c2]]. Açıkça `validateStatus: undefined` verilmesi durumunda ise, `transitional.validateStatusUndefinedResolves` değerinin varsayılan olarak `true` olması sayesinde eski (legacy) davranış korunur ve her yanıt durumu çözümlenir [[c1]][[c2]]. Eğer `transitional.validateStatusUndefinedResolves` değerini `false` yaparsanız, açıkça belirtilen `validateStatus: undefined` seçeneği bu seçenek atlanmış gibi davranır ve axios varsayılan doğrulayıcısını kullanarak 2xx aralığında olmayan yanıtları reddeder [[c1]][[c2]].
+1. `lib/defaults/index.js` içindeki varsayılan `validateStatus`, `status >= 200 && status < 300` kontrolüdür [[c1]].
+2. Yanıt geldiğinde `settle()`, `response.config.validateStatus(response.status)` çağırır. Sonuç `false` ise promise `Request failed with status code …` mesajıyla reddedilir; hata kodu 4xx için `ERR_BAD_REQUEST`, diğerleri için `ERR_BAD_RESPONSE` olur. Durum kodu olmayan bir yanıt ya da `validateStatus` içermeyen ayarlar başarılı sayılır [[c2]].
+3. Bunu değiştirmek için istek veya örnek ayarlarında kendi `validateStatus` fonksiyonunuzu verin; fonksiyon durum kodunu alır ve başarılı saymak için `true` döner. Örneğin `validateStatus: (status) => status < 500` 4xx yanıtlarını da başarılı sayar [[c3]].
+4. `validateStatus: null` her durum kodunu başarılı sayar [[c2]][[c4]]. Açıkça verilen `validateStatus: undefined` da varsayılan olarak aynısını yapar; `transitional.validateStatusUndefinedResolves: false` ile hiç verilmemiş gibi davranır ve varsayılan kontrol uygulanır [[c4]][[c5]].
 
 **EN:** With the default validateStatus, for which HTTP status codes does axios reject the request as an error, and how can that be changed?
 
-With the default `validateStatus`, axios rejects request promises for HTTP status codes that are not in the range of 200 through 299 [[c1]]. This behavior can be changed by providing a custom `validateStatus` function in the request configuration or by setting it to `null` [[c1]].
+With the default config, axios resolves a response only when its status is 200–299; any other status rejects the promise with an `AxiosError` [[c1]][[c2]].
 
-1. Pass a custom `validateStatus` function in the request config, which receives the response status code and returns `true` to resolve or `false` to reject [[c3]].
-2. Set `validateStatus` to `null` to accept every response status [[c1]].
-3. Configure `transitional.validateStatusUndefinedResolves` to control how explicit `validateStatus: undefined` behaves [[c1]].
+1. The default `validateStatus` in `lib/defaults/index.js` is `status >= 200 && status < 300` [[c1]].
+2. When a response arrives, `settle()` calls `response.config.validateStatus(response.status)`. If it returns `false`, the promise is rejected with `Request failed with status code …`, code `ERR_BAD_REQUEST` for 4xx and `ERR_BAD_RESPONSE` otherwise. A response without a status, or a config without `validateStatus`, is resolved [[c2]].
+3. To change this, pass your own `validateStatus` in the request or instance config; it receives the status and returns `true` to resolve. For example, `validateStatus: (status) => status < 500` also resolves 4xx responses [[c3]].
+4. `validateStatus: null` resolves every status [[c2]][[c4]]. An explicit `validateStatus: undefined` does the same by default; with `transitional.validateStatusUndefinedResolves: false` it is treated as if it were not set, so the default check applies [[c4]][[c5]].
 
-> İnceleme notu: Soru metni validateStatus adını içeriyor: adı geçmeyen TR soru iki kez ret aldı (arama lib/defaults/index.js dosyasını getirmedi). EN yanıt yalnızca docs sayfalarına atıf yapıyor; değer (200-299) kodla uyumlu (lib/defaults/index.js:162-164).
+> Sembol denetimi: TR tüm adlar atıf yapılan kodda var; EN tüm adlar atıf yapılan kodda var
 
 <details><summary>Kaynak satırları</summary>
 
-**c1** `docs/pages/advanced/request-config.md:251-310` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/docs/pages/advanced/request-config.md#L251-L310))
+**c1** `lib/defaults/index.js:139-178` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/defaults/index.js#L139-L178))
 
-```md
- 251  axios.get('/user', { withCredentials: true, withXSRFToken: true });
- 252  ```
- 253  
- 254  :::
- 255  
- 256  When the XHR adapter needs to read the XSRF cookie and the browser supports the [Cookie Store API](https://developer.mozilla.org/en-US/docs/Web/API/Cookie_Store_API), it reads the cookie asynchronously through `window.cookieStore` instead of synchronously reading `document.cookie`. Browsers without Cookie Store support, or a failed Cookie Store read, use `document.cookie` as before. Both paths URI-decode the cookie value once, leaving malformed escape sequences unchanged. The cookie lookup counts toward the request's `timeout`, and cancellation with an `AbortSignal` or `CancelToken` also applies during the lookup. This is automatic and needs no configuration; the fetch adapter and other cookie handling are unchanged.
- 257  
- 258  ### `onUploadProgress`
- 259  
- 260  The `onUploadProgress` function allows you to listen to the progress of an upload.
- 261  
- 262  ### `onDownloadProgress`
- 263  
- 264  The `onDownloadProgress` function allows you to listen to the progress of a download. Callbacks are throttled; see [Progress capturing](/pages/advanced/progress-capturing#reading-response-data-incrementally) for reading partial response data from these events.
- 265  
- 266  ### `maxContentLength` <Badge type="warning" text="Node.js HTTP/fetch adapter" />
- 267  
- 268  The `maxContentLength` property defines the maximum response size in bytes. The Node.js HTTP adapter enforces it for buffered and streamed responses. The fetch adapter enforces it when the response length is declared, the response stream can be tracked, or the response size can otherwise be determined. Exceeding the limit rejects with `ERR_BAD_RESPONSE`; see [Fetch adapter response size limits](/pages/advanced/fetch-adapter#response-size-limits). The XHR adapter does not enforce it.
- 269  
- 270  > ⚠️ **Security:** defaults to `-1` (unlimited). Unbounded responses combined with gzip/deflate/brotli/zstd decompression allow decompression-bomb DoS.
- 271  > Set an explicit limit when requesting servers you do not fully trust.
- 272  
- 273  ### `maxBodyLength` <Badge type="warning" text="Node.js HTTP/fetch adapter" />
- 274  
- 275  The `maxBodyLength` property defines the maximum request body size in bytes. The Node.js HTTP adapter enforces it, and the fetch adapter enforces it when the request body length can be determined.
- 276  
- 277  ### `redact`
- 278  
- 279  The `redact` property is an optional array of config key names to mask when an `AxiosError` is serialized with `toJSON()`. Matching is case-insensitive and recursive across the serialized request config. Matching values are replaced with `[REDACTED ****]`.
- 280  
- 281  Matching walks plain objects (even ones that define `toJSON()`), arrays, class instances, and `AxiosHeaders`, which is converted to a plain object first. Any other object that has a `toJSON()` method, such as a `URL` object or a class instance that defines `toJSON()`, is serialized as-is, and its contents are not scanned. `redact` also matches key names only, so credentials inside a URL string, such as `url: 'http://user:pass@example.com'`, are not masked. To mask a whole value, list its parent key, for example `redact: ['auth', 'proxy']`.
- 282  
- 283  `redact` only affects error serialization. It does not change request data, headers, or the original config object.
- 284  
- 285  ```js
- 286  axios
- 287    .get('/user/12345', {
- 288      headers: { Authorization: 'Bearer token' },
- 289      auth: { username: 'me', password: 'secret' },
- 290      redact: ['authorization', 'password'],
- 291    })
- 292    .catch((error) => {
- 293      console.log(error.toJSON().config);
- 294    });
- 295  ```
- 296  
- 297  ### `validateStatus`
- 298  
- 299  The `validateStatus` function allows you to override the default status code validation. By default, axios will reject the promise if the status code is not in the range of 200-299. You can override this behavior by providing a custom `validateStatus` function. The function should return `true` if the status code is within the range you want to accept.
- 300  
- 301  By default, explicit `validateStatus: undefined` keeps legacy behavior and resolves every response status because `transitional.validateStatusUndefinedResolves` defaults to `true`. Set `transitional.validateStatusUndefinedResolves` to `false` when you want an explicit `validateStatus: undefined` to behave as if `validateStatus` was omitted, so axios uses the configured/default validator and rejects non-2xx responses by default.
- 302  
- 303  `validateStatus: null` still accepts every response status. If you disable the transitional behavior and intentionally want all statuses to resolve, use `validateStatus: null` or a validator that returns `true`.
- 304  
- 305  ```js
- 306  axios.get('/user/12345', {
- 307    validateStatus: undefined,
- 308    transitional: {
- 309      validateStatusUndefinedResolves: false,
- 310    },
+```js
+ 139        }
+ 140  
+ 141        return data;
+ 142      },
+ 143    ],
+ 144  
+ 145    /**
+ 146     * A timeout in milliseconds to abort a request. If set to 0 (default) a
+ 147     * timeout is not created.
+ 148     */
+ 149    timeout: 0,
+ 150  
+ 151    xsrfCookieName: 'XSRF-TOKEN',
+ 152    xsrfHeaderName: 'X-XSRF-TOKEN',
+ 153  
+ 154    maxContentLength: -1,
+ 155    maxBodyLength: -1,
+ 156  
+ 157    env: {
+ 158      FormData: platform.classes.FormData,
+ 159      Blob: platform.classes.Blob,
+ 160    },
+ 161  
+ 162    validateStatus: function validateStatus(status) {
+ 163      return status >= 200 && status < 300;
+ 164    },
+ 165  
+ 166    headers: {
+ 167      common: {
+ 168        Accept: 'application/json, text/plain, */*',
+ 169        'Content-Type': undefined,
+ 170      },
+ 171    },
+ 172  };
+ 173  
+ 174  utils.forEach(methodList, (method) => {
+ 175    defaults.headers[method] = {};
+ 176  });
+ 177  
+ 178  export default defaults;
 ```
 
-**c2** `README.md:1571-1630` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/README.md#L1571-L1630))
+**c2** `lib/core/settle.js:5-27` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/settle.js#L5-L27))
 
-```md
-1571  | ERR_FORM_DATA_DEPTH_EXCEEDED | An object exceeds the configured `maxDepth` while serializing `params` or form data. Default limit is 100 levels. Parsing FormData into JSON, by `axios.formToJSON()` or when a spec-compliant `FormData` (one with an `entries()` method) or HTML form is sent with `Content-Type: application/json`, has a fixed limit of 100 levels that `maxDepth` does not change.                                                                                                                                                   |
-1572  
-1573  ## Handling errors
-1574  
-1575  By default, Axios rejects responses with status codes outside the 2xx range.
-1576  
-1577  ```js
-1578  axios.get('/user/12345').catch(function (error) {
-1579    if (error.response) {
-1580      // The request was made and the server responded with a status code
-1581      // that falls out of the range of 2xx
-1582      console.log(error.response.data);
-1583      console.log(error.response.status);
-1584      console.log(error.response.headers);
-1585    } else if (error.request) {
-1586      // The request was made but no response was received
-1587      // `error.request` is an instance of XMLHttpRequest in the browser and an instance of
-1588      // http.ClientRequest in node.js
-1589      console.log(error.request);
-1590    } else {
-1591      // Something happened in setting up the request that triggered an Error
-1592      console.log('Error', error.message);
-1593    }
-1594    console.log(error.config);
-1595  });
-1596  ```
-1597  
-1598  Axios rejects an `http:` or `https:` request `url` or `baseURL` that omits `//` after the protocol. For example, `https:example.com` and `https:/example.com` reject with `AxiosError` code `ERR_INVALID_URL` instead of being silently normalized. Pass a well-formed URL such as `https://example.com`.
-1599  
-1600  The error identifies the malformed URL, for example `Invalid URL "https:example.com": missing "//" after protocol`. To keep logs useful without leaking secrets, Axios reports the control-character-normalized URL with credentials, query parameter values, and fragment contents redacted; the scheme, host, path, and query parameter names remain visible.
-1601  
-1602  Use `validateStatus` to override the default condition (`status >= 200 && status < 300`). For responses with an HTTP status code, return `true` to resolve the response promise, or `false` to reject it.
-1603  
-1604  ```js
-1605  axios.get('/user/12345', {
-1606    validateStatus: function (status) {
-1607      return status < 500; // Resolve only if the status code is less than 500
-1608    },
-1609  });
-1610  ```
-1611  
-1612  In this example, a `404` response resolves, while a `500` response rejects.
-1613  
-1614  By default, explicit `validateStatus: undefined` keeps legacy behavior and resolves every response status because `transitional.validateStatusUndefinedResolves` defaults to `true`. Set it to `false` to make explicit `validateStatus: undefined` behave like the option was omitted, so Axios uses the configured/default validator and rejects non-2xx responses by default.
-1615  
-1616  `validateStatus: null` still accepts every response status. If you disable the transitional behavior and intentionally want all statuses to resolve, use `null` or `() => true`.
-1617  
-1618  ```js
-1619  axios.get('/user/12345', {
-1620    validateStatus: undefined,
-1621    transitional: {
-1622      validateStatusUndefinedResolves: false,
-1623    },
-1624  });
-1625  ```
-1626  
-1627  Use `toJSON` to get more information about the HTTP error.
-1628  
-1629  ```js
-1630  axios.get('/user/12345').catch(function (error) {
+```js
+   5  /**
+   6   * Resolve or reject a Promise based on response status.
+   7   *
+   8   * @param {Function} resolve A function that resolves the promise.
+   9   * @param {Function} reject A function that rejects the promise.
+  10   * @param {object} response The response.
+  11   *
+  12   * @returns {object} The response.
+  13   */
+  14  export default function settle(resolve, reject, response) {
+  15    const validateStatus = response.config.validateStatus;
+  16    if (!response.status || !validateStatus || validateStatus(response.status)) {
+  17      resolve(response);
+  18    } else {
+  19      reject(new AxiosError(
+  20        'Request failed with status code ' + response.status,
+  21        response.status >= 400 && response.status < 500 ? AxiosError.ERR_BAD_REQUEST : AxiosError.ERR_BAD_RESPONSE,
+  22        response.config,
+  23        response.request,
+  24        response
+  25      ));
+  26    }
+  27  }
 ```
 
 **c3** `docs/pages/advanced/error-handling.md:51-110` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/docs/pages/advanced/error-handling.md#L51-L110))
@@ -1333,11 +954,123 @@ With the default `validateStatus`, axios rejects request promises for HTTP statu
  110      console.log(error.response.status, error.response.duration);
 ```
 
+**c4** `docs/pages/advanced/request-config.md:251-310` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/docs/pages/advanced/request-config.md#L251-L310))
+
+```md
+ 251  axios.get('/user', { withCredentials: true, withXSRFToken: true });
+ 252  ```
+ 253  
+ 254  :::
+ 255  
+ 256  When the XHR adapter needs to read the XSRF cookie and the browser supports the [Cookie Store API](https://developer.mozilla.org/en-US/docs/Web/API/Cookie_Store_API), it reads the cookie asynchronously through `window.cookieStore` instead of synchronously reading `document.cookie`. Browsers without Cookie Store support, or a failed Cookie Store read, use `document.cookie` as before. Both paths URI-decode the cookie value once, leaving malformed escape sequences unchanged. The cookie lookup counts toward the request's `timeout`, and cancellation with an `AbortSignal` or `CancelToken` also applies during the lookup. This is automatic and needs no configuration; the fetch adapter and other cookie handling are unchanged.
+ 257  
+ 258  ### `onUploadProgress`
+ 259  
+ 260  The `onUploadProgress` function allows you to listen to the progress of an upload.
+ 261  
+ 262  ### `onDownloadProgress`
+ 263  
+ 264  The `onDownloadProgress` function allows you to listen to the progress of a download. Callbacks are throttled; see [Progress capturing](/pages/advanced/progress-capturing#reading-response-data-incrementally) for reading partial response data from these events.
+ 265  
+ 266  ### `maxContentLength` <Badge type="warning" text="Node.js HTTP/fetch adapter" />
+ 267  
+ 268  The `maxContentLength` property defines the maximum response size in bytes. The Node.js HTTP adapter enforces it for buffered and streamed responses. The fetch adapter enforces it when the response length is declared, the response stream can be tracked, or the response size can otherwise be determined. Exceeding the limit rejects with `ERR_BAD_RESPONSE`; see [Fetch adapter response size limits](/pages/advanced/fetch-adapter#response-size-limits). The XHR adapter does not enforce it.
+ 269  
+ 270  > ⚠️ **Security:** defaults to `-1` (unlimited). Unbounded responses combined with gzip/deflate/brotli/zstd decompression allow decompression-bomb DoS.
+ 271  > Set an explicit limit when requesting servers you do not fully trust.
+ 272  
+ 273  ### `maxBodyLength` <Badge type="warning" text="Node.js HTTP/fetch adapter" />
+ 274  
+ 275  The `maxBodyLength` property defines the maximum request body size in bytes. The Node.js HTTP adapter enforces it, and the fetch adapter enforces it when the request body length can be determined.
+ 276  
+ 277  ### `redact`
+ 278  
+ 279  The `redact` property is an optional array of config key names to mask when an `AxiosError` is serialized with `toJSON()`. Matching is case-insensitive and recursive across the serialized request config. Matching values are replaced with `[REDACTED ****]`.
+ 280  
+ 281  Matching walks plain objects (even ones that define `toJSON()`), arrays, class instances, and `AxiosHeaders`, which is converted to a plain object first. Any other object that has a `toJSON()` method, such as a `URL` object or a class instance that defines `toJSON()`, is serialized as-is, and its contents are not scanned. `redact` also matches key names only, so credentials inside a URL string, such as `url: 'http://user:pass@example.com'`, are not masked. To mask a whole value, list its parent key, for example `redact: ['auth', 'proxy']`.
+ 282  
+ 283  `redact` only affects error serialization. It does not change request data, headers, or the original config object.
+ 284  
+ 285  ```js
+ 286  axios
+ 287    .get('/user/12345', {
+ 288      headers: { Authorization: 'Bearer token' },
+ 289      auth: { username: 'me', password: 'secret' },
+ 290      redact: ['authorization', 'password'],
+ 291    })
+ 292    .catch((error) => {
+ 293      console.log(error.toJSON().config);
+ 294    });
+ 295  ```
+ 296  
+ 297  ### `validateStatus`
+ 298  
+ 299  The `validateStatus` function allows you to override the default status code validation. By default, axios will reject the promise if the status code is not in the range of 200-299. You can override this behavior by providing a custom `validateStatus` function. The function should return `true` if the status code is within the range you want to accept.
+ 300  
+ 301  By default, explicit `validateStatus: undefined` keeps legacy behavior and resolves every response status because `transitional.validateStatusUndefinedResolves` defaults to `true`. Set `transitional.validateStatusUndefinedResolves` to `false` when you want an explicit `validateStatus: undefined` to behave as if `validateStatus` was omitted, so axios uses the configured/default validator and rejects non-2xx responses by default.
+ 302  
+ 303  `validateStatus: null` still accepts every response status. If you disable the transitional behavior and intentionally want all statuses to resolve, use `validateStatus: null` or a validator that returns `true`.
+ 304  
+ 305  ```js
+ 306  axios.get('/user/12345', {
+ 307    validateStatus: undefined,
+ 308    transitional: {
+ 309      validateStatusUndefinedResolves: false,
+ 310    },
+```
+
+**c5** `lib/core/mergeConfig.js:240-279` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/mergeConfig.js#L240-L279))
+
+```js
+ 240  function mergeConfigs(config1, config2, skipUrl) {
+ 241    // eslint-disable-next-line no-param-reassign
+ 242    config1 = config1 || {};
+ 243    config2 = config2 || {};
+ 244  
+ 245    // Use a null-prototype object so that downstream reads such as `config.auth`
+ 246    // or `config.baseURL` cannot inherit polluted values from Object.prototype.
+ 247    // `hasOwnProperty` is restored as a non-enumerable own slot to preserve
+ 248    // ergonomics for user code that relies on it.
+ 249    const config = Object.create(null);
+ 250    Object.defineProperty(config, 'hasOwnProperty', hasOwnPropertyDescriptor);
+ 251  
+ 252    const keys = ownEnumerableKeysOfBoth(config1, config2);
+ 253  
+ 254    for (let i = 0, len = keys.length; i < len; i++) {
+ 255      const prop = keys[i];
+ 256      if (prop === '__proto__' || prop === 'constructor' || prop === 'prototype') continue;
+ 257      if (skipUrl && prop === 'url') continue;
+ 258      const merge = utils.hasOwnProp(mergeMap, prop) ? mergeMap[prop] : mergeDeepProperties;
+ 259      const a = utils.hasOwnProp(config1, prop) ? config1[prop] : undefined;
+ 260      const b = utils.hasOwnProp(config2, prop) ? config2[prop] : undefined;
+ 261      const configValue =
+ 262        merge === mergeDirectKeys ? merge(a, b, prop, config1, config2) : merge(a, b, prop);
+ 263      (utils.isUndefined(configValue) && merge !== mergeDirectKeys) || (config[prop] = configValue);
+ 264    }
+ 265  
+ 266    if (
+ 267      utils.hasOwnProp(config2, 'validateStatus') &&
+ 268      utils.isUndefined(config2.validateStatus) &&
+ 269      getMergedTransitionalOption(config1, config2, 'validateStatusUndefinedResolves') === false
+ 270    ) {
+ 271      if (utils.hasOwnProp(config1, 'validateStatus')) {
+ 272        config.validateStatus = getMergedValue(undefined, config1.validateStatus);
+ 273      } else {
+ 274        delete config.validateStatus;
+ 275      }
+ 276    }
+ 277  
+ 278    return config;
+ 279  }
+```
+
 </details>
 
 ## honojs/hono @ `e5918fd32b51`
 
 ### hono-router
+
+**Kaynak:** model yanıtı (`gemini-3.5-flash-lite`) · **Durum:** onaylandı (2026-12-28)
 
 **TR:** Hono varsayılan olarak hangi router'ı kullanıyor ve SmartRouter router seçimini nasıl yapıyor?
 
@@ -1361,6 +1094,8 @@ Here is how `SmartRouter` picks a router step by step:
 3. It then calls `router.match(method, path)` on that router [[c2]].
 4. If an `UnsupportedPathError` is caught during this process, it catches the error and continues to the next router in the list [[c2]].
 5. Once a router successfully matches without throwing an `UnsupportedPathError`, `SmartRouter` binds its own `match` method to the successful router's `match` function, sets its active router, clears the routes array, and returns the result [[c2]].
+
+> Sembol denetimi: TR tüm adlar atıf yapılan kodda var; EN tüm adlar atıf yapılan kodda var
 
 <details><summary>Kaynak satırları</summary>
 
@@ -1472,6 +1207,10 @@ Here is how `SmartRouter` picks a router step by step:
 
 ### hono-compose
 
+**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
+
+> Gözden geçirme: Rechecked against the cited code (item 13): the TR draft named a `nextFn` that does not exist (the code passes an inline arrow function as next); fixed, and the onNotFound step the EN answer has was added to TR. EN unchanged.
+
 **TR:** Hono'da middleware zinciri (compose ve next) nasıl çalışıyor?
 
 Hono'da middleware zinciri, `koa-compose` paketinden esinlenen `compose` fonksiyonu aracılığıyla yönetilir ve sıradaki middleware'in `next()` fonksiyonu ile tetiklenmesiyle çalışır [[c1]].
@@ -1482,9 +1221,10 @@ Hono'da middleware zinciri, `koa-compose` paketinden esinlenen `compose` fonksiy
 2. Döndürülen fonksiyon çağrıldığında, `dispatch(0)` fonksiyonu ile zincirin ilk elemanı tetiklenir [[c1]].
 3. İçerideki asenkron `dispatch(i)` fonksiyonu, `i <= index` kontrolü yaparak `next()` fonksiyonunun birden fazla kez çağrılıp çağrılmadığını denetler ve hata fırlatır [[c1]].
 4. `middleware[i]` mevcutsa ilgili işleyici (`handler`) alınır ve `context.req.routeIndex` güncellenir; aksi takdirde bitiş kontrolü yapılarak varsa `next` çalıştırılır [[c1]].
-5. İşleyici mevcutsa, `handler(context, nextFn)` bloğu `try...catch` içerisinde çalıştırılır [[c1]]. Burada `nextFn` çağrıldığında, `dispatch(i + 1)` çağrılarak bir sonraki middleware'e geçilir [[c1]].
-6. Çalışma sırasında bir hata fırlatılırsa ve `onError` tanımlıysa, hata `toError(err)` ile dönüştürülüp `context.error` alanına atanır, ardından `onError` çalıştırılır; aksi takdirde hata yeniden fırlatılır [[c1]].
-7. İşleyici bittikten sonra dönen sonuç (`res`) henüz `finalized` değilse veya hata oluştuysa `context.res` içerisine kaydedilir ve `context` döndürülür [[c1]].
+5. İşleyici mevcutsa `await handler(context, () => { ... })` çağrısı `try...catch` içinde çalıştırılır; ikinci argüman olarak verilen fonksiyon (middleware'in `next`'i) `dispatch(i + 1)` çağırarak bir sonraki middleware'e geçer [[c1]].
+6. Çalışma sırasında bir hata fırlatılırsa ve `onError` tanımlıysa, hata `toError(err)` ile dönüştürülüp `context.error` alanına atanır, ardından `onError` çalıştırılır; aksi takdirde hata yeniden fırlatılır [[c2]][[c1]].
+7. İşleyici yoksa ve `context.finalized` `false` ise, tanımlıysa `onNotFound(context)` çalıştırılır [[c1]].
+8. İşleyici bittikten sonra dönen sonuç (`res`) henüz `finalized` değilse veya hata oluştuysa `context.res` içerisine kaydedilir ve `context` döndürülür [[c1]].
 
 **EN:** How does the middleware chain (compose and next) work in Hono?
 
@@ -1498,6 +1238,8 @@ The middleware chain in Hono is powered by `compose`, which executes an array of
 6. If an error is thrown during handler execution, `compose` catches it, converts it using `toError`, assigns it to `context.error`, and invokes `onError` if provided (or rethrows the error) [[c2]][[c1]].
 7. If no handler exists and `context.finalized` is `false`, it runs `onNotFound(context)` if defined [[c1]].
 8. Finally, if a response `res` is returned and either `context.finalized` is `false` or an error occurred, `context.res` is updated with `res`, and `context` is returned [[c1]].
+
+> Sembol denetimi: TR tüm adlar atıf yapılan kodda var; EN tüm adlar atıf yapılan kodda var
 
 <details><summary>Kaynak satırları</summary>
 
@@ -1591,6 +1333,8 @@ The middleware chain in Hono is powered by `compose`, which executes an array of
 
 ### hono-json
 
+**Kaynak:** model yanıtı (`gemini-3.5-flash-lite`) · **Durum:** onaylandı (2026-12-28)
+
 **TR:** Hono'da c.json yanıtı nasıl oluşturuyor, Content-Type ve durum kodu nasıl ayarlanıyor?
 
 Hono'da `c.json()` metodu, sağlanan nesneyi `JSON.stringify()` kullanarak bir JSON dizgesine dönüştürür [[c1]]. Eğer elde edilen gövde `undefined` ise 'Value is not JSON serializable' hatası fırlatılır [[c1]]. 
@@ -1608,6 +1352,8 @@ The `c.json()` method serializes the provided object into a JSON string, sets a 
 2. It converts the object to a JSON string using `JSON.stringify(object)`, throwing a `TypeError` if the value is not JSON serializable [[c1]].
 3. It sets the default `Content-Type` header to `application/json` via `setDefaultContentType('application/json', headers)` [[c1]].
 4. Finally, it creates and returns the response using `#newResponse`, passing the serialized body, the status/options argument, and the updated headers [[c1]].
+
+> Sembol denetimi: TR tüm adlar atıf yapılan kodda var; EN atıflı kodda bulunmayan: `Context (c1)`
 
 <details><summary>Kaynak satırları</summary>
 
@@ -1679,26 +1425,31 @@ The `c.json()` method serializes the provided object into a JSON string, sets a 
 
 ### hono-route-mount
 
+**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
+
+> Gözden geçirme: Checked #clone: the sub-app clone shares the parent's router and route list, so the routes end up in the parent app (the TR draft implied they were added to the sub-app). EN: basepath -> basePath.
+
 **TR:** Hono'da app.route() bir alt uygulamayı bir yol önekiyle nasıl bağlıyor?
 
-Hono'da `app.route()` metodu, bir alt Hono uygulamasını verilen bir yol öneki altında mevcut uygulamaya bağlar [[c1]].
+`app.route(path, altUygulama)`, alt uygulamanın rotalarını önekle birlikte ana uygulamanın router'ına kopyalar; alt uygulama ayrı bir router olarak kalmaz [[c1]].
 
-İşleyiş adımları şu şekildedir:
-
-1. `route()` metodu çağrıldığında, `this.basePath(path)` yardımıyla verilen yol önekine sahip yeni bir `subApp` örneği oluşturulur [[c1]][[c2]].
-2. Alt uygulamanın `app.routes` dizisindeki her bir rota üzerinde dönülerek ele alınılır [[c1]].
-3. Eğer alt uygulamanın hata yöneticisi varsayılan `errorHandler` ile aynı ise, rota işleyicisi doğrudan alınır [[c1]].
-4. Farklı bir hata yöneticisi varsa, istek işlendiğinde alt uygulamanın hata yöneticisini `c.errorHandler` üzerine atayan ve `compose` fonksiyonunu çalıştıran sarmalayıcı bir asenkron işleyici oluşturulur [[c1]].
-5. Son olarak, `subApp.#addRoute()` metodu çağrılarak rotanın metodu, yolu, işleyicisi ve taban yolu alt uygulamaya eklenir [[c1]][[c3]].
+1. `route()`, `this.basePath(path)` çağırır [[c1]]. `basePath()`, `#clone()` ile bir kopya oluşturur ve kopyanın `_basePath` değerini `mergePath(this._basePath, path)` yapar [[c2]].
+2. Bu kopya bağımsız bir uygulama değildir: `#clone()` yeni örneğe ana uygulamanın `router` nesnesini verir ve `clone.routes = this.routes` atar; yani kopya, ana uygulamanın router'ını ve rota listesini paylaşır. Ana uygulamanın hata ve bulunamadı işleyicileri de kopyaya geçer [[c3]].
+3. `route()` ardından alt uygulamada tanımlı rotaları (`app.routes`) tek tek ele alır [[c1]]. Alt uygulamanın kendi hata işleyicisi varsa (`errorHandler` varsayılan değilse), rota işleyicisi sarılır; böylece rota çalışırken alt uygulamanın hata işleyicisi geçerli olur (`c.errorHandler` atanır ve sonra geri alınır, hatalar `compose([], app.errorHandler)` ile işlenir) [[c1]].
+4. Her rota için `subApp.#addRoute(r.method, r.path, handler, r.basePath)` çağrılır [[c1]]. `#addRoute()` yolun başına kopyanın `_basePath` değerini ekler (`mergePath`), `[handler, route]` ikilisini `this.router` nesnesine ekler ve rotayı `this.routes` listesine yazar [[c4]]. Bu iki nesne ana uygulamaya ait olduğu için rota ana uygulamaya kaydedilmiş olur: alt uygulamadaki `GET /user`, `app.route('/api', alt)` ile bağlanınca `GET /api/user` isteğine yanıt verir [[c1]][[c4]].
+5. `route()` ana uygulamayı döndürür (`return this`), bu yüzden çağrılar zincirlenebilir [[c1]].
 
 **EN:** How does app.route() mount a sub-app under a path prefix in Hono?
 
-The `app.route()` method mounts another Hono instance under a specified path prefix by registering each of the sub-app's routes onto the parent app with the prefix applied [[c1]].
+`app.route(path, subApp)` copies the sub-app's routes into the parent app's router under the prefix; the sub-app does not stay a separate router [[c1]].
 
-1. The `route()` method calls `this.basepath(path)` to create a `subApp` whose base path is merged with the given `path` [[c1]][[c2]].
-2. It maps over `app.routes` from the sub-application to iterate through every route definition [[c1]].
-3. For each route, it checks if `app.errorHandler` matches the default `errorHandler`, and if not, wraps the route handler to set up the sub-app's custom error handler and composition during execution [[c1]].
-4. Finally, it invokes `subApp.#addRoute(r.method, r.path, handler, r.basePath)` to add the route to the router with the correct method, path, handler, and base path [[c1]].
+1. `route()` calls `this.basePath(path)` [[c1]]. `basePath()` makes a clone with `#clone()` and sets the clone's `_basePath` to `mergePath(this._basePath, path)` [[c2]].
+2. The clone is not an independent app: `#clone()` passes the parent's `router` to the new instance and sets `clone.routes = this.routes`, so it shares the parent's router and route list; it also gets the parent's error and not-found handlers [[c3]].
+3. `route()` then goes through `app.routes`, the routes registered on the sub-app [[c1]]. If the sub-app has its own error handler (its `errorHandler` is not the default), the route handler is wrapped so that this error handler is active while it runs (`c.errorHandler` is set and restored, and `compose([], app.errorHandler)` handles errors) [[c1]].
+4. For each route it calls `subApp.#addRoute(r.method, r.path, handler, r.basePath)` [[c1]]. `#addRoute()` puts the clone's `_basePath` in front of the path (`mergePath`), adds `[handler, route]` to `this.router` and appends the route to `this.routes` [[c4]]. Both are the parent's objects, so the route is registered in the parent app: a sub-app `GET /user` mounted with `app.route('/api', sub)` answers `GET /api/user` [[c1]][[c4]].
+5. `route()` returns the parent app (`return this`), so calls can be chained [[c1]].
+
+> Sembol denetimi: TR tüm adlar atıf yapılan kodda var; EN tüm adlar atıf yapılan kodda var
 
 <details><summary>Kaynak satırları</summary>
 
@@ -1784,7 +1535,22 @@ The `app.route()` method mounts another Hono instance under a specified path pre
  271    }
 ```
 
-**c3** `src/hono-base.ts:316-333` ([GitHub](https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/hono-base.ts#L316-L333))
+**c3** `src/hono-base.ts:184-193` ([GitHub](https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/hono-base.ts#L184-L193))
+
+```ts
+ 184    #clone(): Hono<E, S, BasePath, CurrentPath> {
+ 185      const clone = new Hono<E, S, BasePath, CurrentPath>({
+ 186        router: this.router,
+ 187        getPath: this.getPath,
+ 188      })
+ 189      clone.errorHandler = this.errorHandler
+ 190      clone.#notFoundHandler = this.#notFoundHandler
+ 191      clone.routes = this.routes
+ 192      return clone
+ 193    }
+```
+
+**c4** `src/hono-base.ts:316-333` ([GitHub](https://github.com/honojs/hono/blob/e5918fd32b515eae9fdc6660b2213e301ff51aaf/src/hono-base.ts#L316-L333))
 
 ```ts
  316    #addRoute(method: string, path: string, handler: H, baseRoutePath?: string): void {
@@ -1813,107 +1579,228 @@ The `app.route()` method mounts another Hono instance under a specified path pre
 
 ### scrapy-flow
 
+**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
+
+> Gözden geçirme: Rewritten as spider -> engine -> scheduler -> engine -> downloader -> response, every step with its code; the TR draft missed the scheduler step.
+
 **TR:** Scrapy'de bir istek örümcekten engine, scheduler ve downloader üzerinden nasıl geçiyor?
 
-Scrapy'de bir istek (request) örümcekten başlatılarak engine, scheduler ve downloader bileşenleri üzerinden belirli bir akışla işlenir.
+Bir istek örümcek → engine → scheduler → engine → downloader yolunu izler; yanıt engine üzerinden örümceğin callback'ine döner.
 
-1. Örümcek açıldığında, `ExecutionEngine.open_spider_async` metodu çağrılarak motor hazırlıkları yapılır ve zamanlanmış istekler `_start_scheduled_requests` ile işlenmek üzere planlanır [[c1]].
-2. Scheduler üzerindeki istekler, `Scheduler.next_request` metodu çağrılarak bellek veya disk kuyruklarından öncelik sırasına göre alınır [[c2]].
-3. İndirilecek istek `Downloader` bileşenine iletilir ve transfer süreci tamamlandığında `Downloader._end_transfer` metodu çağrılarak istek downloader'dan ayrılır [[c3]].
+1. **Örümcek → engine.** Engine, `_process_start_next()` içinde `Spider.start()` çıktısını okur; gelen her `Request` `self.crawl()` ile işlenir (item'lar item pipeline'larına gider) [[c1]].
+2. **Engine → scheduler.** `crawl()`, `_schedule_request()` fonksiyonunu çağırır ve döngünün bir sonraki adımını planlar [[c2]]. `_schedule_request()` önce `request_scheduled` sinyalini gönderir (bir dinleyici `IgnoreRequest` ile isteği düşürebilir), sonra `scheduler.enqueue_request(request)` ile isteği scheduler'a ekler; scheduler isteği kabul etmezse `request_dropped` sinyali gönderilir [[c3]].
+3. **Scheduler içinde.** `enqueue_request()` önce yinelenen istek filtresine sorar (`dont_filter` yoksa), sonra isteği disk kuyruğuna, disk kuyruğu yoksa bellek kuyruğuna koyar [[c4]].
+4. **Scheduler → engine.** Engine geri çekilmesi gerekmediği sürece `_start_scheduled_requests()` içinde `_start_scheduled_request()` fonksiyonunu çağırmaya devam eder [[c5]]. Bu fonksiyon sıradaki isteği `scheduler.next_request()` ile alır (bellek ve disk kuyruklarındaki en yüksek öncelikli istek) ve `_download(request)` adımını başlatır [[c6]][[c7]].
+5. **Engine → downloader.** `_download()`, `downloader.fetch(request)` çağırır; sonuç bir yanıtsa loglar ve `response_received` sinyalini gönderir [[c8]]. `Downloader.fetch()`, downloader middleware'lerini `middleware.download_async(self._enqueue_request, request)` ile çalıştırır [[c9]]: önce `process_request` metotları, sonra indirme, ardından `process_response` [[c10]]. `_enqueue_request()` indirme gecikmesini bekler ve isteği kendi indirme slotunun kuyruğuna koyar [[c11]].
+6. **Yanıt → engine → örümcek.** Sonucu `_handle_downloader_output()` alır: bir `Request` ise (örneğin bir middleware'den gelen yönlendirme) yeniden `crawl()` ile işlenir, bir yanıtsa `scraper.enqueue_scrape()` fonksiyonuna verilir [[c12]]. Scraper, örümcek middleware'lerini çalıştırır ve isteğin callback'ini, callback yoksa `spider._parse` metodunu çağırır [[c13]][[c14]].
+7. **Başa dönüş.** Callback'in ürettiği yeni istekler yeniden `engine.crawl()` fonksiyonuna verilir ve aynı döngüye girer [[c15]].
 
 **EN:** How does a request travel from the spider through the engine, scheduler and downloader in Scrapy?
 
-A request travels from the spider through the engine, scheduler, and downloader in Scrapy via a coordinated sequence of asynchronous operations managed by the execution engine and component slots.
+A request goes spider → engine → scheduler → engine → downloader, and the response comes back through the engine to the spider callback.
 
-1. The spider yields or generates requests (such as through `Spider.start` or callbacks).
-2. The `ExecutionEngine` receives requests and interacts with components.
-3. Requests are passed to the `Scheduler` (such as `Scheduler`), which uses priority queues and checks duplicate filters like `DUPEFILTER_CLASS` to store or filter them [[c4]].
-4. The engine retrieves scheduled requests and dispatches them to the `Downloader` (configured via the `DOWNLOADER` setting, defaulting to `"scrapy.core.downloader.Downloader"`) [[c5]][[c6]].
-5. The `Downloader` passes the request through its downloader middlewares (such as those defined in `DOWNLOADER_MIDDLEWARES_BASE`) before fetching the actual content [[c7]][[c8]].
+1. **Spider → engine.** The engine reads `Spider.start()` in `_process_start_next()`; every `Request` it yields is passed to `self.crawl()` (items go to the item pipelines) [[c1]].
+2. **Engine → scheduler.** `crawl()` calls `_schedule_request()` and schedules the next loop iteration [[c2]]. `_schedule_request()` sends the `request_scheduled` signal (a handler can drop the request with `IgnoreRequest`) and calls `scheduler.enqueue_request(request)`; if the scheduler refuses it, the `request_dropped` signal is sent [[c3]].
+3. **Inside the scheduler.** `enqueue_request()` asks the duplicate filter first (unless `dont_filter`), then pushes the request to the disk queue, or to the memory queue when there is none [[c4]].
+4. **Scheduler → engine.** While the engine does not need to back out, `_start_scheduled_requests()` keeps calling `_start_scheduled_request()` [[c5]]. That method takes the next request with `scheduler.next_request()` (the highest priority from the memory and disk queues) and starts `_download(request)` [[c6]][[c7]].
+5. **Engine → downloader.** `_download()` calls `downloader.fetch(request)` and, for a response, logs it and sends the `response_received` signal [[c8]]. `Downloader.fetch()` runs the downloader middlewares through `middleware.download_async(self._enqueue_request, request)` [[c9]]: `process_request` methods first, then the download itself, then `process_response` [[c10]]. `_enqueue_request()` waits for the download delay and puts the request into its download slot's queue [[c11]].
+6. **Response → engine → spider.** `_handle_downloader_output()` gets the result: a `Request` (for example a redirect from a middleware) goes back to `crawl()`, a response goes to `scraper.enqueue_scrape()` [[c12]]. The scraper runs the spider middlewares and calls the request's callback, or `spider._parse` when there is none [[c13]][[c14]].
+7. **Back to the start.** Requests yielded by the callback are passed to `engine.crawl()` again, so they enter the same loop [[c15]].
 
-> İnceleme notu: EN yanıtın ilk iki adımı atıfsız; akış doğru ama genel.
+> Sembol denetimi: TR tüm adlar atıf yapılan kodda var; EN tüm adlar atıf yapılan kodda var
 
 <details><summary>Kaynak satırları</summary>
 
-**c1** `scrapy/core/engine.py:791-863` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/engine.py#L791-L863))
+**c1** `scrapy/core/engine.py:464-506` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/engine.py#L464-L506))
 
 ```py
- 791      async def open_spider_async(self, *, close_if_idle: bool = True) -> None:
- 792          """Open the spider.
- 793  
- 794          .. versionadded:: 2.14
- 795  
- 796          .. versionchanged:: 2.20.0
- 797              In earlier versions, a :exc:`~scrapy.exceptions.CloseSpider`
- 798              exception raised while the spider was opening was re-raised.
- 799  
- 800          Raises :exc:`RuntimeError` if a spider has already been opened.
- 801  
- 802          If an exception is raised during opening, the spider is still
- 803          considered open (the engine always transitions to the
- 804          :attr:`EngineState.SPIDER_OPEN` state).
- 805  
- 806          If the engine is requested to close the spider during opening, that is
- 807          done right after the spider is opened.
- 808          """
- 809          assert self.crawler.spider
- 810          if self._state is EngineState.STOPPED:
- 811              raise RuntimeError(
- 812                  f"Cannot open spider {self.crawler.spider.name!r}:"
- 813                  f" the engine has already been stopped"
- 814              )
- 815          if self._state is not EngineState.CREATED:
- 816              raise RuntimeError(
- 817                  f"No free spider slot when opening {self.crawler.spider.name!r}"
- 818              )
- 819          scheduler = build_from_crawler(self.scheduler_cls, self.crawler)
- 820          self._transition_to(EngineState.SPIDER_OPENING)
- 821          logger.info("Spider opened", extra={"spider": self.crawler.spider})
- 822          self.spider = self.crawler.spider
- 823          nextcall = CallLaterOnce(self._start_scheduled_requests)
- 824          self._slot = _Slot(close_if_idle, nextcall, scheduler)
- 825          try:
- 826              # A component that fails to start can ask for the spider to be closed.
- 827              # The rest of the startup runs anyway, so that components that are
- 828              # started also get stopped, and the request is honored once the spider
- 829              # is open.
- 830              try:
- 831                  self._start = await self._scraper.spidermw.process_start()
- 832                  if hasattr(scheduler, "open"):
- 833                      await ensure_awaitable(
- 834                          scheduler.open(self.crawler.spider),
- 835                          _warn=global_object_name(scheduler.open),
- 836                      )
- 837                  await self._scraper.open_spider_async()
- 838              except CloseSpider as exc:
- 839                  await self.close_spider_async(reason=exc.reason, error=exc.error)
- 840              stats = self.crawler.stats
- 841              if argument_is_required(stats.open_spider, "spider"):
- 842                  warnings.warn(
- 843                      f"The open_spider() method of {global_object_name(type(stats))} requires a spider argument,"
- 844                      f" this is deprecated and the argument will not be passed in future Scrapy versions.",
- 845                      ScrapyDeprecationWarning,
- 846                      stacklevel=2,
- 847                  )
- 848                  stats.open_spider(spider=self.crawler.spider)
- 849              else:
- 850                  stats.open_spider()
- 851              results = await self.signals.send_catch_log_async(
- 852                  signals.spider_opened, spider=self.crawler.spider, dont_log=CloseSpider
- 853              )
- 854              for _, result in results:
- 855                  if isinstance(result, CloseSpider):
- 856                      await self.close_spider_async(
- 857                          reason=result.reason, error=result.error
- 858                      )
- 859          finally:
- 860              # Partially open counts as open because we still want to close the
- 861              # components that were opened (close_spider_async() will do that).
- 862              self._transition_to(EngineState.SPIDER_OPEN)
- 863              await self._close_spider_if_pending()
+ 464      async def _process_start_next(self) -> None:
+ 465          """Processes the next item or request from Spider.start().
+ 466  
+ 467          If a request, it is scheduled. If an item, it is sent to item
+ 468          pipelines.
+ 469          """
+ 470          assert self._start is not None
+ 471          # Lets Request.__await__() find this crawler while Spider.start() runs.
+ 472          with _active_crawler_scope(self.crawler):
+ 473              try:
+ 474                  item_or_request = await anext(self._start)
+ 475              except StopAsyncIteration:
+ 476                  self._start = None
+ 477              except CloseSpider as exception:
+ 478                  self._start = None
+ 479                  _schedule_coro(
+ 480                      self.close_spider_async(
+ 481                          reason=exception.reason or "cancelled", error=exception.error
+ 482                      )
+ 483                  )
+ 484              except Exception as exception:
+ 485                  self._start = None
+ 486                  self._start_error = True
+ 487                  logger.exception("Error while reading start items and requests")
+ 488                  self.signals.send_catch_log(
+ 489                      signal=signals.spider_error,
+ 490                      failure=Failure(),
+ 491                      response=None,
+ 492                      spider=self.spider,
+ 493                  )
+ 494                  self.crawler.stats.inc_value("spider_exceptions/count")
+ 495                  self.crawler.stats.inc_value(
+ 496                      f"spider_exceptions/{type(exception).__name__}"
+ 497                  )
+ 498              else:
+ 499                  if not self.spider:
+ 500                      return  # spider already closed
+ 501                  if isinstance(item_or_request, Request):
+ 502                      self.crawl(item_or_request)
+ 503                  else:
+ 504                      assert self._slot is not None
+ 505                      self._scraper._start_itemproc_nowait(item_or_request)
+ 506                      self._slot.nextcall.schedule()
 ```
 
-**c2** `scrapy/core/scheduler.py:452-474` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/scheduler.py#L452-L474))
+**c2** `scrapy/core/engine.py:658-665` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/engine.py#L658-L665))
+
+```py
+ 658      def crawl(self, request: Request) -> None:
+ 659          """Inject the request into the spider <-> downloader pipeline"""
+ 660          if self.spider is None:
+ 661              raise RuntimeError(f"No open spider to crawl: {request}")
+ 662          if self._drained():
+ 663              raise RuntimeError(f"Cannot crawl {request}: the spider is closing")
+ 664          self._schedule_request(request)
+ 665          self._slot.nextcall.schedule()  # type: ignore[union-attr]
+```
+
+**c3** `scrapy/core/engine.py:667-698` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/engine.py#L667-L698))
+
+```py
+ 667      def _schedule_request(self, request: Request) -> None:
+ 668          _start_delay_countdown(request)
+ 669          request_scheduled_result = self.signals.send_catch_log(
+ 670              signals.request_scheduled,
+ 671              request=request,
+ 672              spider=self.spider,
+ 673              dont_log=IgnoreRequest,
+ 674          )
+ 675          for _, result in request_scheduled_result:
+ 676              if isinstance(result, IgnoreRequest):
+ 677                  return
+ 678          assert self._slot is not None
+ 679          if request.meta.get(
+ 680              "skip_dupefilter_once"
+ 681          ) and not _supports_skip_dupefilter_once(self._slot.scheduler):
+ 682              del request.meta["skip_dupefilter_once"]
+ 683              request.dont_filter = True
+ 684              if not self._warned_skip_dupefilter_once:
+ 685                  self._warned_skip_dupefilter_once = True
+ 686                  warnings.warn(
+ 687                      f"{global_object_name(type(self._slot.scheduler))} does "
+ 688                      f"not set supports_skip_dupefilter_once to True, so "
+ 689                      f"requests with the skip_dupefilter_once meta key get "
+ 690                      f"dont_filter=True instead, which requests derived from "
+ 691                      f"them inherit. Support for such schedulers is deprecated.",
+ 692                      ScrapyDeprecationWarning,
+ 693                      stacklevel=2,
+ 694                  )
+ 695          if not self._slot.scheduler.enqueue_request(request):
+ 696              self.signals.send_catch_log(
+ 697                  signals.request_dropped, request=request, spider=self.spider
+ 698              )
+```
+
+**c4** `scrapy/core/scheduler.py:424-450` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/scheduler.py#L424-L450))
+
+```py
+ 424      def enqueue_request(self, request: Request) -> bool:
+ 425          """
+ 426          Unless the received request is filtered out by the Dupefilter, attempt to push
+ 427          it into the disk queue, falling back to pushing it into the memory queue.
+ 428  
+ 429          Increment the appropriate stats, such as: :stat:`scheduler/enqueued`,
+ 430          :stat:`scheduler/enqueued/disk`, :stat:`scheduler/enqueued/memory`.
+ 431  
+ 432          Return ``True`` if the request was stored successfully, ``False`` otherwise.
+ 433          """
+ 434          skip_dupefilter = request.meta.pop("skip_dupefilter_once", False)
+ 435          if (
+ 436              not request.dont_filter
+ 437              and not skip_dupefilter
+ 438              and self.df.request_seen(request)
+ 439          ):
+ 440              self.df.log(request, self.spider)
+ 441              return False
+ 442          dqok = self._dqpush(request)
+ 443          assert self.stats is not None
+ 444          if dqok:
+ 445              self.stats.inc_value("scheduler/enqueued/disk")
+ 446          else:
+ 447              self._mqpush(request)
+ 448              self.stats.inc_value("scheduler/enqueued/memory")
+ 449          self.stats.inc_value("scheduler/enqueued")
+ 450          return True
+```
+
+**c5** `scrapy/core/engine.py:538-548` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/engine.py#L538-L548))
+
+```py
+ 538      def _start_scheduled_requests(self) -> None:
+ 539          if self._state is not EngineState.RUNNING or self.paused:
+ 540              return
+ 541          assert self._slot is not None
+ 542  
+ 543          while not self.needs_backout():
+ 544              if not self._start_scheduled_request():
+ 545                  break
+ 546  
+ 547          if self.spider_is_idle() and self._slot.close_if_idle:
+ 548              self._spider_idle()
+```
+
+**c6** `scrapy/core/engine.py:567-604` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/engine.py#L567-L604))
+
+```py
+ 567      def _start_scheduled_request(self) -> bool:
+ 568          assert self._slot is not None  # typing
+ 569          assert self.spider is not None  # typing
+ 570  
+ 571          request = self._slot.scheduler.next_request()
+ 572          if request is None:
+ 573              self.signals.send_catch_log(signals.scheduler_empty)
+ 574              return False
+ 575  
+ 576          self._slot.add_request(request)
+ 577          d: Deferred[Response | Request] = self._download(request)
+ 578          d.addBoth(self._handle_downloader_output, request)
+ 579          d.addErrback(
+ 580              lambda f: logger.info(
+ 581                  "Error while handling downloader output",
+ 582                  exc_info=failure_to_exc_info(f),
+ 583                  extra={"spider": self.spider},
+ 584              )
+ 585          )
+ 586  
+ 587          d2: Deferred[None] = d.addBoth(partial(self._remove_request, request=request))
+ 588          d2.addErrback(
+ 589              lambda f: logger.info(
+ 590                  "Error while removing request from slot",
+ 591                  exc_info=failure_to_exc_info(f),
+ 592                  extra={"spider": self.spider},
+ 593              )
+ 594          )
+ 595          slot = self._slot
+ 596          d2.addBoth(lambda _: slot.nextcall.schedule())
+ 597          d2.addErrback(
+ 598              lambda f: logger.info(
+ 599                  "Error while scheduling new request",
+ 600                  exc_info=failure_to_exc_info(f),
+ 601                  extra={"spider": self.spider},
+ 602              )
+ 603          )
+ 604          return True
+```
+
+**c7** `scrapy/core/scheduler.py:452-474` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/scheduler.py#L452-L474))
 
 ```py
  452      def next_request(self) -> Request | None:
@@ -1941,508 +1828,369 @@ A request travels from the spider through the engine, scheduler, and downloader 
  474          return request
 ```
 
-**c3** `scrapy/core/downloader/__init__.py:721-734` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/downloader/__init__.py#L721-L734))
+**c8** `scrapy/core/engine.py:737-779` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/engine.py#L737-L779))
 
 ```py
- 721      def _end_transfer(self, slot: Slot, request: Request) -> None:
- 722          slot.transferring.remove(request)
- 723          unscheduled = request in self.middleware._unscheduled_requests
- 724          if unscheduled:
- 725              self._unscheduled_transfers -= 1
- 726              self._unscheduled_rough_size -= self.middleware._rough_size(request)
- 727          self._process_queue(slot)
- 728          if unscheduled:
- 729              self._resume_size_blocked()
- 730          self.signals.send_catch_log(
- 731              signal=signals.request_left_downloader,
- 732              request=request,
- 733              spider=self.crawler.spider,
- 734          )
+ 737      @inlineCallbacks
+ 738      def _download(
+ 739          self, request: Request, *, unscheduled: bool = False
+ 740      ) -> Generator[Deferred[Any], Any, Response | Request]:
+ 741          assert self._slot is not None  # typing
+ 742          assert self.spider is not None
+ 743  
+ 744          if unscheduled and hasattr(self.downloader, "_add_unscheduled_request"):
+ 745              self.downloader._add_unscheduled_request(request)
+ 746  
+ 747          # Lets Request.__await__() find this crawler while the downloader
+ 748          # middlewares run.
+ 749          with _active_crawler_scope(self.crawler):
+ 750              try:
+ 751                  result: Response | Request
+ 752                  if self._downloader_fetch_needs_spider:
+ 753                      result = yield self.downloader.fetch(request, self.spider)
+ 754                  else:
+ 755                      result = yield self.downloader.fetch(request)
+ 756                  if not isinstance(result, (Response, Request)):
+ 757                      raise TypeError(
+ 758                          f"Incorrect type: expected Response or Request, got {type(result)}: {result!r}"
+ 759                      )
+ 760                  if isinstance(result, Response):
+ 761                      if result.request is None:
+ 762                          result.request = request
+ 763                      logkws = self.logformatter.crawled(
+ 764                          result.request, result, self.spider
+ 765                      )
+ 766                      if logkws is not None:
+ 767                          logger.log(
+ 768                              *logformatter_adapter(logkws),
+ 769                              extra={"spider": self.spider},
+ 770                          )
+ 771                      self.signals.send_catch_log(
+ 772                          signal=signals.response_received,
+ 773                          response=result,
+ 774                          request=result.request,
+ 775                          spider=self.spider,
+ 776                      )
+ 777                  return result
+ 778              finally:
+ 779                  self._slot.nextcall.schedule()
 ```
 
-**c4** `scrapy/core/scheduler.py:176-307` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/scheduler.py#L176-L307))
+**c9** `scrapy/core/downloader/__init__.py:287-320` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/downloader/__init__.py#L287-L320))
 
 ```py
- 176  class Scheduler(BaseScheduler):
- 177      r"""Default scheduler.
- 178  
- 179      Requests are stored into priority queues
- 180      (:setting:`SCHEDULER_PRIORITY_QUEUE`) that sort requests by
- 181      :attr:`~scrapy.http.Request.priority`.
- 182  
- 183      By default, memory-based priority queues are used for all requests.
- 184      When using :setting:`JOBDIR`, disk-based priority queues are also created,
- 185      and only unserializable requests are stored in the memory-based priority
- 186      queues. For a given priority value, requests in memory take precedence over
- 187      requests in disk.
- 188  
- 189      Each priority queue stores requests in separate internal queues, one per
- 190      priority value. The memory priority queue uses
- 191      :setting:`SCHEDULER_MEMORY_QUEUE` queues, while the disk priority queue
- 192      uses :setting:`SCHEDULER_DISK_QUEUE` queues. The internal queues determine
- 193      :ref:`request order <request-order>` when requests have the same priority.
- 194      :ref:`Start requests <start-requests>` are stored into separate internal
- 195      queues by default, and :ref:`ordered differently <start-request-order>`.
- 196  
- 197      Duplicate requests are filtered out with an instance of
- 198      :setting:`DUPEFILTER_CLASS`.
- 199  
- 200      .. _request-order:
- 201  
- 202      Request order
- 203      =============
- 204  
- 205      With default settings, pending requests are stored in a LIFO_ queue
- 206      (:ref:`except for start requests <start-request-order>`). As a result,
- 207      crawling happens in `DFO order`_, which is usually the most convenient
- 208      crawl order. However, you can enforce :ref:`BFO <bfo>` or :ref:`a custom
- 209      order <custom-request-order>` (:ref:`except for the first few requests
- 210      <concurrency-v-order>`).
- 211  
- 212      .. _LIFO: https://en.wikipedia.org/wiki/Stack_(abstract_data_type)
- 213      .. _DFO order: https://en.wikipedia.org/wiki/Depth-first_search
- 214  
- 215      .. _start-request-order:
- 216  
- 217      Start request order
- 218      -------------------
- 219  
- 220      :ref:`Start requests <start-requests>` are sent in the order they are
- 221      yielded from :meth:`~scrapy.Spider.start`, and given the same
- 222      :attr:`~scrapy.http.Request.priority`, other requests take precedence over
- 223      start requests.
- 224  
- 225      You can set :setting:`SCHEDULER_START_MEMORY_QUEUE` and
- 226      :setting:`SCHEDULER_START_DISK_QUEUE` to ``None`` to handle start requests
- 227      the same as other requests when it comes to order and priority.
- 228  
- 229  
- 230      .. _bfo:
- 231  
- 232      Crawling in BFO order
- 233      ---------------------
- 234  
- 235      If you do want to crawl in `BFO order`_, you can do it by setting the
- 236      following :ref:`settings <topics-settings>`:
- 237  
- 238      | :setting:`DEPTH_PRIORITY` = ``1``
- 239      | :setting:`SCHEDULER_DISK_QUEUE` =
- 240        ``"scrapy.squeues.PickleFifoDiskQueue"``
- 241      | :setting:`SCHEDULER_MEMORY_QUEUE` = ``"scrapy.squeues.FifoMemoryQueue"``
- 242  
- 243      .. _BFO order: https://en.wikipedia.org/wiki/Breadth-first_search
- 244  
- 245  
- 246      .. _custom-request-order:
- 247  
- 248      Crawling in a custom order
- 249      --------------------------
- 250  
- 251      You can manually set :attr:`~scrapy.http.Request.priority` on requests to
- 252      force a specific request order.
- 253  
- 254  
- 255      .. _concurrency-v-order:
- 256  
- 257      Concurrency affects order
- 258      -------------------------
- 259  
- 260      While pending requests are below the configured values of
- 261      :setting:`CONCURRENT_REQUESTS` or
- 262      :setting:`CONCURRENT_REQUESTS_PER_DOMAIN`, those requests are sent
- 263      concurrently.
- 264  
- 265      As a result, the first few requests of a crawl may not follow the desired
- 266      order. Lowering those settings to ``1`` enforces the desired order except
- 267      for the very first request, but it significantly slows down the crawl as a
- 268      whole.
- 269  
- 270      Job directory contents
- 271      ======================
- 272  
- 273      .. warning:: The files that this class generates in the :ref:`job directory
- 274          <job-dir>` are an implementation detail, and may change without a
- 275          warning in a future version of Scrapy. Do not rely on the following
- 276          information for anything other than debugging purposes.
- 277  
- 278      When using :setting:`JOBDIR`, this scheduler class:
- 279  
- 280      -   Creates a directory named ``requests.queue`` inside the :ref:`job
- 281          directory <job-dir>`, meant to keep track of all requests stored in
- 282          the scheduler (i.e. not downloaded yet).
- 283  
- 284      -   Generates inside that directory an ``active.json`` file with a JSON
- 285          representation of the state (``startprios``) of
- 286          :setting:`SCHEDULER_PRIORITY_QUEUE`.
- 287  
- 288          The file is generated whenever the job stops (cleanly) and is loaded
- 289          when resuming the job. If :setting:`JOBDIR_SYNC_EVERY` is set and the
- 290          priority queue implements
- 291          :attr:`~scrapy.pqueues.PriorityQueueProtocol.changed` and
- 292          :meth:`~scrapy.pqueues.PriorityQueueProtocol.state`, the file is also
- 293          generated while the job runs.
- 294  
- 295      -   Instantiates the configured :setting:`SCHEDULER_PRIORITY_QUEUE` with
- 296          ``requests.queue/`` as persistence directory (*key*) and
- 297          :setting:`SCHEDULER_DISK_QUEUE` as *downstream_queue_cls*. The priority
- 298          queue may create additional files and directories inside that
- 299          directory, directly or though instances of
- 300          :setting:`SCHEDULER_DISK_QUEUE`.
- 301  
- 302      This scheduler class also uses the configured :setting:`DUPEFILTER_CLASS`,
- 303      which may also write data inside the job directory.
- 304      """
- 305  
- 306      supports_skip_dupefilter_once = True
- 307  
-```
-
-**c5** `scrapy/core/engine.py:191-254` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/engine.py#L191-L254))
-
-```py
- 191      def __init__(
- 192          self,
- 193          crawler: Crawler,
- 194          spider_closed_callback: (
- 195              Callable[[Spider], Coroutine[Any, Any, None] | Deferred[None] | None] | None
- 196          ) = None,
- 197      ) -> None:
- 198          self.crawler: Crawler = crawler
- 199          self.settings: Settings = crawler.settings
- 200          self.signals: SignalManager = crawler.signals
- 201          self.logformatter: LogFormatter = crawler.logformatter
- 202          self._slot: _Slot | None = None
- 203          self._warned_skip_dupefilter_once: bool = False
- 204          self.spider: Spider | None = None
- 205          self._state: EngineState = EngineState.CREATED
- 206          # The reason and error flag of a close requested while the spider is
- 207          # opening.
- 208          self._pending_close: tuple[str, bool] | None = None
- 209          self._stop_mode: _StopMode = "graceful"
- 210          self._downloader_fast_stopped: bool = False
- 211          self.paused: bool = False
- 212          if spider_closed_callback is not None:
- 213              warnings.warn(
- 214                  "The spider_closed_callback argument of ExecutionEngine is"
- 215                  " deprecated: closing the spider now stops the engine, and"
- 216                  " Crawler.crawl_async() completes when that happens.",
- 217                  ScrapyDeprecationWarning,
- 218                  stacklevel=2,
- 219              )
- 220          self._spider_closed_callback: (
- 221              Callable[[Spider], Coroutine[Any, Any, None] | Deferred[None] | None] | None
- 222          ) = spider_closed_callback
- 223          self.start_time: float | None = None
- 224          self._start: AsyncIterator[Any] | None = None
- 225          # Whether Spider.start() raised, i.e. some start items or requests may
- 226          # never have reached the engine.
- 227          self._start_error: bool = False
- 228          self._closewait: Deferred[None] | None = None
- 229          self._sending_engine_started: bool = False
- 230          self._start_request_processing_awaitable: (
- 231              asyncio.Future[None] | Deferred[None] | None
- 232          ) = None
- 233          downloader_cls: type[Downloader] = load_object(self.settings["DOWNLOADER"])
- 234          try:
- 235              self.scheduler_cls: type[BaseScheduler] = self._get_scheduler_class(
- 236                  crawler.settings
- 237              )
- 238              self.downloader: Downloader = downloader_cls(crawler)
- 239              self._downloader_fetch_needs_spider: bool = argument_is_required(
- 240                  self.downloader.fetch, "spider"
- 241              )
- 242              if self._downloader_fetch_needs_spider:
- 243                  warnings.warn(
- 244                      f"The fetch() method of {global_object_name(downloader_cls)} requires a spider argument,"
- 245                      f" this is deprecated and the argument will not be passed in future Scrapy versions.",
- 246                      ScrapyDeprecationWarning,
- 247                      stacklevel=2,
- 248                  )
- 249  
- 250              self._scraper: Scraper = Scraper(crawler)
- 251          except Exception:
- 252              if hasattr(self, "downloader"):
- 253                  self.downloader.close()
- 254              raise
-```
-
-**c6** `scrapy/settings/default_settings.py:301-360` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/settings/default_settings.py#L301-L360))
-
-```py
- 301  DEFAULT_DROPITEM_LOG_LEVEL = "WARNING"
- 302  
- 303  DEFAULT_ITEM_CLASS = "scrapy.item.Item"
+ 287      @inlineCallbacks
+ 288      @_warn_spider_arg
+ 289      def fetch(
+ 290          self, request: Request, spider: Spider | None = None
+ 291      ) -> Generator[Deferred[Any], Any, Response | Request]:
+ 292          # Set on the first download, once there is an event loop or reactor
+ 293          # for response finalizers, which can run in any thread, to call back
+ 294          # into. close() unsets it.
+ 295          if (
+ 296              self._accepting_requests
+ 297              and self.middleware._on_unscheduled_response_release is None
+ 298          ):
+ 299              call_from_thread: Callable[[Callable[[], None]], object]
+ 300              if is_asyncio_available():
+ 301                  call_from_thread = _get_running_or_installed_loop().call_soon_threadsafe
+ 302              else:
+ 303                  from twisted.internet import reactor
  304  
- 305  DEFAULT_REQUEST_HEADERS = {
- 306      "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
- 307      "Accept-Language": "en",
- 308  }
- 309  
- 310  DEPTH_LIMIT = 0
- 311  DEPTH_PRIORITY = 0
- 312  DEPTH_STATS_VERBOSE = False
- 313  
- 314  DNSCACHE_ENABLED = True
- 315  DNSCACHE_SIZE = 10000
- 316  DNS_RESOLVER = "scrapy.resolver.CachingThreadedResolver"
- 317  DNS_TIMEOUT = 60
- 318  
- 319  DOWNLOAD_BIND_ADDRESS = None
- 320  
- 321  DOWNLOAD_DELAY = 0
- 322  DOWNLOAD_DELAY_JITTER = 0.5
- 323  
- 324  DOWNLOAD_FAIL_ON_DATALOSS = True
- 325  
- 326  DOWNLOAD_HANDLERS: dict[str, str] = {}
- 327  DOWNLOAD_HANDLERS_BASE = {
- 328      "data": "scrapy.core.downloader.handlers.datauri.DataURIDownloadHandler",
- 329      "file": "scrapy.core.downloader.handlers.file.FileDownloadHandler",
- 330      "http": "scrapy.core.downloader.handlers.http11.HTTP11DownloadHandler",
- 331      "https": "scrapy.core.downloader.handlers.http11.HTTP11DownloadHandler",
- 332      "s3": "scrapy.core.downloader.handlers.s3.S3DownloadHandler",
- 333      "ftp": "scrapy.core.downloader.handlers.ftp.FTPDownloadHandler",
- 334  }
- 335  DOWNLOAD_HANDLERS_BY_NAME: dict[str, str] = {}
- 336  
- 337  # Firefox, the most lenient of the reference web browsers, allows 384k.
- 338  DOWNLOAD_HEADERS_MAXSIZE = 384 * 1024  # 384k
- 339  # Chromium, the least lenient of the reference web browsers, allows 256k.
- 340  DOWNLOAD_HEADERS_WARNSIZE = 256 * 1024  # 256k
- 341  
- 342  DOWNLOAD_MAXSIZE = 1024 * 1024 * 1024  # 1024m
- 343  DOWNLOAD_WARNSIZE = 32 * 1024 * 1024  # 32m
- 344  
- 345  DOWNLOAD_SLOTS: dict[str, dict[str, Any]] = {}
- 346  
- 347  DOWNLOAD_TIMEOUT = 180  # 3mins
- 348  
- 349  DOWNLOAD_TLS_MAX_VERSION = None
- 350  DOWNLOAD_TLS_MIN_VERSION = None
- 351  
- 352  DOWNLOAD_VERIFY_CERTIFICATES = False
- 353  
- 354  DOWNLOADER = "scrapy.core.downloader.Downloader"
- 355  
- 356  DOWNLOADER_CLIENTCONTEXTFACTORY = "SENTINEL"
- 357  DOWNLOADER_CLIENT_TLS_CIPHERS = "DEFAULT"
- 358  DOWNLOADER_CLIENT_TLS_METHOD = "TLS"
- 359  DOWNLOADER_CLIENT_TLS_VERBOSE_LOGGING = False
- 360  
+ 305                  call_from_thread = reactor.callFromThread
+ 306              self.middleware._on_unscheduled_response_release = lambda size: (
+ 307                  call_from_thread(partial(self._on_unscheduled_response_release, size))
+ 308              )
+ 309          self.active.add(request)
+ 310          self.middleware._count_rough_size(request)
+ 311          try:
+ 312              result: Response | Request = yield (
+ 313                  deferred_from_coro(
+ 314                      self.middleware.download_async(self._enqueue_request, request)
+ 315                  )
+ 316              )
+ 317              return result
+ 318          finally:
+ 319              self.active.remove(request)
+ 320              self.middleware._discount_rough_size(request)
 ```
 
-**c7** `scrapy/core/downloader/__init__.py:359-411` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/downloader/__init__.py#L359-L411))
+**c10** `scrapy/core/downloader/_middleware.py:181-196` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/downloader/_middleware.py#L181-L196))
 
 ```py
- 359      def _size_stall_ended(self) -> bool:
- 360          """Return whether to let a scheduled request through
- 361          RESPONSE_MAX_ACTIVE_SIZE because it has held scheduled requests back
- 362          for _SIZE_BYPASS_DELAY seconds with no download or scraping in
- 363          progress and no response released, or because garbage collection
- 364          lifted it.
- 365  
- 366          This keeps responses that something keeps alive, e.g. in a reference
- 367          cycle, from stalling the crawl.
- 368          """
- 369          start_time, size = self._size_stall
- 370          current_time = monotonic()
- 371          current_size = self.middleware._total_active_size
- 372          engine = self.crawler.engine
- 373          scheduled = bool(
- 374              engine and engine._slot and engine._slot.scheduler.has_pending_requests()
- 375          )
- 376          # A response that is still being scraped is not garbage yet.
- 377          scraping = bool(
- 378              engine and engine._scraper.slot and not engine._scraper.slot.is_idle()
- 379          )
- 380          if (
- 381              self.active
- 382              or scraping
- 383              or not scheduled
- 384              or start_time is None
- 385              or current_size < size
- 386          ):
- 387              self._size_stall = (current_time, current_size)
- 388              return False
- 389          if current_time - start_time < self._SIZE_BYPASS_DELAY:
- 390              return False
- 391          self._size_stall = (None, 0)
- 392          if self._collect_responses():
- 393              return not self._exceeds_max_active_size()
- 394          assert self._stats is not None
- 395          self._stats.inc_value("response_max_active_size/bypass_count")
- 396          if not self._size_stall_warned:
- 397              self._size_stall_warned = True
- 398              logger.warning(
- 399                  f"Letting a request through RESPONSE_MAX_ACTIVE_SIZE: "
- 400                  f"responses, e.g. "
- 401                  f"{_examples(self.middleware._tracked_responses)}, have used "
- 402                  f"{current_size} B for at least {self._SIZE_BYPASS_DELAY:g} "
- 403                  f"seconds with no request being downloaded, and garbage "
- 404                  f"collection did not release them. If your code keeps "
- 405                  f"responses, e.g. in the meta or cb_kwargs of scheduled "
- 406                  f"requests, release them. See "
- 407                  f"https://docs.scrapy.org/en/latest/topics/settings.html#response-max-active-size "
- 408                  f"and the response_max_active_size/bypass_count stat. "
- 409                  f"This message is only logged once."
- 410              )
- 411          return True
+ 181      async def download_async(
+ 182          self,
+ 183          download_func: Callable[[Request], Coroutine[Any, Any, Response]],
+ 184          request: Request,
+ 185      ) -> Response | Request:
+ 186  
+ 187          try:
+ 188              result: Response | Request = await self._process_request(
+ 189                  request, download_func
+ 190              )
+ 191          except Exception as ex:
+ 192              await _process_pending_io()
+ 193              # either returns a request or response (which we pass to process_response())
+ 194              # or reraises the exception
+ 195              result, _ = await self._process_exception(ex, request)
+ 196          return await self._process_response(result, request)
 ```
 
-**c8** `scrapy/settings/default_settings.py:351-410` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/settings/default_settings.py#L351-L410))
+**c11** `scrapy/core/downloader/__init__.py:479-509` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/downloader/__init__.py#L479-L509))
 
 ```py
- 351  
- 352  DOWNLOAD_VERIFY_CERTIFICATES = False
- 353  
- 354  DOWNLOADER = "scrapy.core.downloader.Downloader"
- 355  
- 356  DOWNLOADER_CLIENTCONTEXTFACTORY = "SENTINEL"
- 357  DOWNLOADER_CLIENT_TLS_CIPHERS = "DEFAULT"
- 358  DOWNLOADER_CLIENT_TLS_METHOD = "TLS"
- 359  DOWNLOADER_CLIENT_TLS_VERBOSE_LOGGING = False
- 360  
- 361  DOWNLOADER_MIDDLEWARES: dict[str, int] = {}
- 362  DOWNLOADER_MIDDLEWARES_BASE = {
- 363      # Engine side
- 364      "scrapy.downloadermiddlewares.offsite.OffsiteMiddleware": 50,
- 365      "scrapy.downloadermiddlewares.robotstxt.RobotsTxtMiddleware": 100,
- 366      "scrapy.downloadermiddlewares.uriuserinfo.UriUserInfoMiddleware": 200,
- 367      "scrapy.downloadermiddlewares.httpauth.HttpAuthMiddleware": 300,
- 368      "scrapy.downloadermiddlewares.downloadtimeout.DownloadTimeoutMiddleware": 350,
- 369      "scrapy.downloadermiddlewares.defaultheaders.DefaultHeadersMiddleware": 400,
- 370      "scrapy.downloadermiddlewares.useragent.UserAgentMiddleware": 500,
- 371      "scrapy.downloadermiddlewares.retry.RetryMiddleware": 550,
- 372      "scrapy.downloadermiddlewares.jsonvalidation.JsonValidationMiddleware": 560,
- 373      "scrapy.downloadermiddlewares.redirect.MetaRefreshMiddleware": 580,
- 374      "scrapy.downloadermiddlewares.httpcompression.HttpCompressionMiddleware": 590,
- 375      "scrapy.downloadermiddlewares.redirect.RedirectMiddleware": 600,
- 376      "scrapy.downloadermiddlewares.cookies.CookiesMiddleware": 700,
- 377      "scrapy.downloadermiddlewares.httpproxy.HttpProxyMiddleware": 750,
- 378      "scrapy.downloadermiddlewares.stats.DownloaderStats": 850,
- 379      "scrapy.downloadermiddlewares.httpcache.HttpCacheMiddleware": 900,
- 380      # Downloader side
- 381  }
- 382  DOWNLOADER_MIDDLEWARE_RESPONSE_EXCEPTIONS = False
- 383  
- 384  DOWNLOADER_STATS = True
- 385  
- 386  DUPEFILTER_CLASS = "scrapy.dupefilters.RFPDupeFilter"
- 387  DUPEFILTER_DEBUG = False
- 388  
- 389  EDITOR = "vi"
- 390  if sys.platform == "win32":
- 391      EDITOR = "%s -m idlelib.idle"
- 392  
- 393  EVENT_LOOP_LAG_THRESHOLD = 10.0
- 394  
- 395  EXTENSIONS: dict[str, int] = {}
- 396  EXTENSIONS_BASE = {
- 397      "scrapy.extensions.corestats.CoreStats": 0,
- 398      "scrapy.extensions.logcount.LogCount": 0,
- 399      "scrapy.extensions.telnet.TelnetConsole": 0,
- 400      "scrapy.extensions.memusage.MemoryUsage": 0,
- 401      "scrapy.extensions.memdebug.MemoryDebugger": 0,
- 402      "scrapy.extensions.closespider.CloseSpider": 0,
- 403      "scrapy.extensions.feedexport.FeedExporter": 0,
- 404      "scrapy.extensions.logstats.LogStats": 0,
- 405      "scrapy.extensions.spiderstate.SpiderState": 0,
- 406      "scrapy.extensions.throttle.AutoThrottle": 0,
- 407      "scrapy.extensions.remote_control.RemoteControl": 0,
- 408      "scrapy.extensions.event_loop_lag.EventLoopLagMonitor": 0,
- 409  }
- 410  
+ 479      # passed as download_func into self.middleware.download() in self.fetch()
+ 480      async def _enqueue_request(self, request: Request) -> Response:
+ 481          await self._delay_request(request)
+ 482          if not self._accepting_requests:
+ 483              raise DownloadCancelledError(
+ 484                  "The downloader is shutting down and not accepting new requests"
+ 485              )
+ 486          key, slot = self._get_slot(request)
+ 487          # Requests derived from this one (redirects, retries) copy its meta.
+ 488          # The stamp tells a slot the downloader assigned, which they must
+ 489          # resolve again for their own URL, from one set by the user, which
+ 490          # they keep.
+ 491          previous: str | None = request.meta.get(self.DOWNLOAD_SLOT)
+ 492          if previous is None or previous == request.meta.get(_STAMPED_SLOT_META_KEY):
+ 493              request.meta[_STAMPED_SLOT_META_KEY] = key
+ 494          request.meta[self.DOWNLOAD_SLOT] = key
+ 495          slot.active.add(request)
+ 496          self.signals.send_catch_log(
+ 497              signal=signals.request_reached_downloader,
+ 498              request=request,
+ 499              spider=self.crawler.spider,
+ 500          )
+ 501          d: Deferred[Response] = Deferred()
+ 502          slot.queue.append((request, d))
+ 503          if request not in self.middleware._unscheduled_requests:
+ 504              slot._scheduled_queued += 1
+ 505          self._process_queue(slot)
+ 506          try:
+ 507              return await maybe_deferred_to_future(d)  # fired in _wait_for_download()
+ 508          finally:
+ 509              slot.active.remove(request)
+```
+
+**c12** `scrapy/core/engine.py:606-632` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/engine.py#L606-L632))
+
+```py
+ 606      @inlineCallbacks
+ 607      def _handle_downloader_output(
+ 608          self, result: Request | Response | Failure, request: Request
+ 609      ) -> Generator[Deferred[Any], Any, None]:
+ 610          if (
+ 611              isinstance(result, Failure)
+ 612              and self._stop_mode == "fast"
+ 613              and result.check(
+ 614                  DownloadCancelledError,
+ 615                  CancelledError,
+ 616                  asyncio.exceptions.CancelledError,
+ 617              )
+ 618          ):
+ 619              return
+ 620  
+ 621          # downloader middleware can return requests (for example, redirects)
+ 622          if isinstance(result, Request):
+ 623              self.crawl(result)
+ 624              return
+ 625  
+ 626          try:
+ 627              yield self._scraper.enqueue_scrape(result, request)
+ 628          except Exception:
+ 629              assert self.spider is not None
+ 630              logger.exception(
+ 631                  "Error while enqueuing scrape", extra={"spider": self.spider}
+ 632              )
+```
+
+**c13** `scrapy/core/_scraper.py:250-310` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/_scraper.py#L250-L310))
+
+```py
+ 250      async def _scrape(self, result: Response | Failure, request: Request) -> None:
+ 251          """Handle the downloaded response or failure through the spider callback/errback."""
+ 252          if not isinstance(result, (Response, Failure)):
+ 253              raise TypeError(
+ 254                  f"Incorrect type: expected Response or Failure, got {type(result)}: {result!r}"
+ 255              )
+ 256  
+ 257          # Lets Request.__await__() find this crawler for as long as the
+ 258          # callback, its spider middlewares and its item pipelines run.
+ 259          with _active_crawler_scope(self.crawler):
+ 260              output: Iterable[Any] | AsyncIterator[Any]
+ 261              if isinstance(result, Response):
+ 262                  try:
+ 263                      # call the spider middlewares and the request callback with the response
+ 264                      output = await self.spidermw.scrape_response_async(
+ 265                          self.call_spider_async, result, request
+ 266                      )
+ 267                  except Exception as spider_exc:
+ 268                      self._handle_spider_error(spider_exc, request, result)
+ 269                  else:
+ 270                      await self.handle_spider_output_async(output, request, result)
+ 271                  return
+ 272  
+ 273              if result.check(CloseSpider):
+ 274                  exc = result.value
+ 275                  assert isinstance(exc, CloseSpider)  # typing
+ 276                  _schedule_coro(
+ 277                      self.crawler.engine.close_spider_async(
+ 278                          reason=exc.reason or "cancelled", error=exc.error
+ 279                      )
+ 280                  )
+ 281                  return
+ 282  
+ 283              try:
+ 284                  # call the request errback with the downloader error and the
+ 285                  # spider middlewares with its output
+ 286                  output = await self.spidermw._scrape_failure_async(
+ 287                      self.call_spider_async, result, request
+ 288                  )
+ 289              except Exception as spider_exc:
+ 290                  # the errback didn't silence the exception
+ 291                  assert self.crawler.spider
+ 292                  if not result.check(IgnoreRequest):
+ 293                      logkws = self.logformatter.download_error(
+ 294                          result, request, self.crawler.spider
+ 295                      )
+ 296                      logger.log(
+ 297                          *logformatter_adapter(logkws),
+ 298                          extra={"spider": self.crawler.spider},
+ 299                          exc_info=failure_to_exc_info(result),
+ 300                      )
+ 301                  if spider_exc is not result.value:
+ 302                      # the errback raised a different exception, handle it
+ 303                      self._handle_spider_error(spider_exc, request, result)
+ 304              else:
+ 305                  await self.handle_spider_output_async(output, request, result)
+ 306              finally:
+ 307                  # Twisted keeps failures in frames of their own traceback, a
+ 308                  # reference cycle that would keep alive any response that those
+ 309                  # frames refer to.
+ 310                  clear_frames(result.tb)
+```
+
+**c14** `scrapy/core/_scraper.py:327-386` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/_scraper.py#L327-L386))
+
+```py
+ 327      async def call_spider_async(
+ 328          self, result: Response | Failure, request: Request
+ 329      ) -> Iterable[Any] | AsyncIterator[Any]:
+ 330          """Call the request callback or errback with the response or failure.
+ 331  
+ 332          .. versionadded:: 2.13
+ 333          """
+ 334          await _process_pending_io_before_callback()
+ 335          assert self.crawler.spider
+ 336          if isinstance(result, Response):
+ 337              if getattr(result, "request", None) is None:
+ 338                  result.request = request
+ 339              assert result.request
+ 340              parent_id = result.request.id
+ 341              callback = result.request.callback or self.crawler.spider._parse
+ 342              warn_on_generator_with_return_value(self.crawler.spider, callback)
+ 343              output = callback(result, **result.request.cb_kwargs)
+ 344              if isinstance(output, Deferred):
+ 345                  warnings.warn(
+ 346                      f"{callback} returned a Deferred."
+ 347                      f" Returning Deferreds from spider callbacks is deprecated.",
+ 348                      ScrapyDeprecationWarning,
+ 349                      stacklevel=2,
+ 350                  )
+ 351          else:  # result is a Failure
+ 352              cast("FailureWithRequest", result).request = request
+ 353              parent_id = request.id
+ 354              if request.errback:
+ 355                  warn_on_generator_with_return_value(
+ 356                      self.crawler.spider, request.errback
+ 357                  )
+ 358                  output = request.errback(result)
+ 359              else:
+ 360                  output = result
+ 361              if isinstance(output, Failure):
+ 362                  assert output.value is not None
+ 363                  exception = output.value.with_traceback(output.tb)
+ 364                  # The traceback of the exception includes this frame, so these
+ 365                  # local variables would keep them in a reference cycle, and
+ 366                  # with them the response.
+ 367                  del result, output
+ 368                  try:
+ 369                      raise exception
+ 370                  finally:
+ 371                      del exception
+ 372              # else the errback returned actual output (like a callback),
+ 373              # which needs to be passed to iterate_spider_output()
+ 374              if isinstance(output, Deferred):
+ 375                  warnings.warn(
+ 376                      f"{request.errback} returned a Deferred."
+ 377                      f" Returning Deferreds from spider errbacks is deprecated.",
+ 378                      ScrapyDeprecationWarning,
+ 379                      stacklevel=2,
+ 380                  )
+ 381          if iscoroutine(output):
+ 382              output = await output
+ 383          output = await ensure_awaitable(iterate_spider_output(output))
+ 384          if isinstance(output, AsyncIterator):
+ 385              return _aset_parent_id(output, parent_id)
+ 386          return _set_parent_id(output, parent_id)
+```
+
+**c15** `scrapy/core/_scraper.py:483-495` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/_scraper.py#L483-L495))
+
+```py
+ 483      async def _process_spidermw_output_async(
+ 484          self, output: Any, response: Response | Failure
+ 485      ) -> None:
+ 486          """Process each Request/Item (given in the output parameter) returned
+ 487          from the spider.
+ 488  
+ 489          Items are sent to the item pipelines, requests are scheduled.
+ 490          """
+ 491          if isinstance(output, Request):
+ 492              self.crawler.engine.crawl(request=output)
+ 493              return
+ 494          if output is not None:
+ 495              await self.start_itemproc_async(output, response=response)
 ```
 
 </details>
 
 ### scrapy-middleware-order
 
+**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
+
+> Gözden geçirme: Citations to the ordering code added (scrapy/utils/conf.py build_component_list, the manager, the _BASE merge); :setting:`...` markup removed.
+
 **TR:** Scrapy downloader middleware'lerinin sırası nasıl belirleniyor?
 
-Scrapy downloader middleware'lerinin sırası, :setting:`DOWNLOADER_MIDDLEWARES` ve :setting:`DOWNLOADER_MIDDLEWARES_BASE` ayarlarının birleştirilip, sıralama değerlerine göre artan düzende sıralanmasıyla belirlenir [[c1]].
+Her downloader middleware'in bir sıra numarası vardır: Scrapy, `DOWNLOADER_MIDDLEWARES_BASE` ile sizin `DOWNLOADER_MIDDLEWARES` ayarınızı birleştirir ve sonucu bu numaraya göre sıralar [[c1]][[c2]][[c3]].
 
-1. Kullanıcının projesinde tanımladığı :setting:`DOWNLOADER_MIDDLEWARES` sözlüğü, Scrapy'nin varsayılan olarak tanımladığı :setting:`DOWNLOADER_MIDDLEWARES_BASE` sözlüğü ile birleştirilir [[c1]].
-2. Değeri `None` olarak atanan yerleşik middleware'ler devre dışı bırakılır [[c1]].
-3. Kalan middleware'ler, sözlük değerleri (sıralama numaraları) baz alınarak artan sırada (100, 200, 300, ...) sıralanır [[c1]].
-4. Sıralama sonucunda düşük numaraya sahip middleware'ler motora daha yakın, yüksek numaraya sahip middleware'ler ise downloader'a daha yakın konuma yerleştirilir [[c1]].
-5. Her bir middleware'in `process_request` metodu artan sırada çağrılırken, `process_response` metodu azalan sırada çağrılır [[c1]].
+1. `DownloaderMiddlewareManager._get_mwlist_from_settings()`, `build_component_list(settings.get_component_priority_dict_with_base("DOWNLOADER_MIDDLEWARES"))` çağırır [[c1]].
+2. `get_component_priority_dict_with_base()`, `DOWNLOADER_MIDDLEWARES_BASE` ile başlar (yerleşik middleware'ler ve `default_settings.py` içindeki numaraları), `DOWNLOADER_MIDDLEWARES` içindeki girdilerin bunları ezmesine izin verir (anahtarlar import yoluyla karşılaştırılır, aynı sınıf iki kez verilse de bir kez sayılır) ve değeri `None` olan girdileri atar; yerleşik bir middleware böyle kapatılır [[c4]][[c2]].
+3. `build_component_list()`, her değerin sayı veya `None` olduğunu denetler, `None` değerleri çıkarır ve bileşenleri numaralarına göre küçükten büyüğe sıralı döndürür [[c3]].
+4. Yönetici middleware'leri bu sırayla kaydeder: `process_request` metotları sona eklenir, bu yüzden küçük numaradan büyüğe doğru (engine'e en yakın olan önce) çalışır; `process_response` ve `process_exception` başa eklenir, bu yüzden ters sırada çalışır [[c5]].
 
 **EN:** How is the order of Scrapy downloader middlewares decided?
 
-The order of Scrapy downloader middlewares is determined by merging the user settings with Scrapy's base settings and sorting them by their assigned numeric order values, where lower numbers run closer to the engine and higher numbers run closer to the downloader [[c1]].
+Each downloader middleware has an order number: Scrapy merges `DOWNLOADER_MIDDLEWARES_BASE` with your `DOWNLOADER_MIDDLEWARES` and sorts the result by that number [[c1]][[c2]][[c3]].
 
-1. Scrapy starts with the base downloader middlewares defined in `DOWNLOADER_MIDDLEWARES_BASE` [[c1]][[c2]][[c3]].
-2. These base middlewares are combined with any custom middlewares defined in the `DOWNLOADER_MIDDLEWARES` setting [[c1]].
-3. The resulting collection is sorted by order, placing lower orders closer to the engine and higher orders closer to the downloader [[c1]].
+1. `DownloaderMiddlewareManager._get_mwlist_from_settings()` calls `build_component_list(settings.get_component_priority_dict_with_base("DOWNLOADER_MIDDLEWARES"))` [[c1]].
+2. `get_component_priority_dict_with_base()` starts from `DOWNLOADER_MIDDLEWARES_BASE` (the built-in middlewares and their numbers in `default_settings.py`), lets the entries of `DOWNLOADER_MIDDLEWARES` override them (keys are compared by import path, so the same class given twice counts once) and drops entries whose value is `None`; this is how a built-in middleware is disabled [[c4]][[c2]].
+3. `build_component_list()` checks that every value is a number or `None`, removes the `None` values and returns the components sorted by their number, lowest first [[c3]].
+4. The manager registers the middlewares in that order: `process_request` methods are appended, so they run from the lowest number to the highest (closest to the engine first); `process_response` and `process_exception` are added to the front, so they run in the reverse order [[c5]].
 
-> İnceleme notu: Yalnızca docs ve default_settings.py atıfı var; sıralamayı yapan kod (scrapy/utils/conf.py build_component_list) bağlama girmedi. İçerik docs ile uyumlu.
+> Sembol denetimi: TR tüm adlar atıf yapılan kodda var; EN tüm adlar atıf yapılan kodda var
 
 <details><summary>Kaynak satırları</summary>
 
-**c1** `docs/topics/downloader-middleware.rst:1-60` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/docs/topics/downloader-middleware.rst#L1-L60))
+**c1** `scrapy/core/downloader/_middleware.py:95-99` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/downloader/_middleware.py#L95-L99))
 
-```rst
-   1  .. module:: scrapy.downloadermiddlewares
-   2  
-   3  .. _topics-downloader-middleware:
-   4  
-   5  =====================
-   6  Downloader Middleware
-   7  =====================
-   8  
-   9  The downloader middleware is a framework of hooks into Scrapy's
-  10  request/response processing.  It's a light, low-level system for globally
-  11  altering Scrapy's requests and responses at the HTTP level. See
-  12  :ref:`concepts` for a rundown of other alternatives.
-  13  
-  14  .. _topics-downloader-middleware-setting:
-  15  
-  16  Activating a downloader middleware
-  17  ==================================
-  18  
-  19  To activate a downloader middleware component, add it to the
-  20  :setting:`DOWNLOADER_MIDDLEWARES` setting, which is a dict whose keys are the
-  21  middleware class paths and their values are the middleware orders.
-  22  
-  23  Here's an example:
-  24  
-  25  .. code-block:: python
-  26  
-  27      DOWNLOADER_MIDDLEWARES = {
-  28          "myproject.middlewares.CustomDownloaderMiddleware": 543,
-  29      }
-  30  
-  31  The :setting:`DOWNLOADER_MIDDLEWARES` setting is merged with the
-  32  :setting:`DOWNLOADER_MIDDLEWARES_BASE` setting defined in Scrapy (and not meant
-  33  to be overridden) and then sorted by order to get the final sorted list of
-  34  enabled middlewares: the first middleware is the one closer to the engine and
-  35  the last is the one closer to the downloader. In other words, the
-  36  :meth:`~DownloaderMiddleware.process_request` method of each middleware will be
-  37  invoked in increasing middleware order (100, 200, 300, ...) and the
-  38  :meth:`~DownloaderMiddleware.process_response` method of each middleware will
-  39  be invoked in decreasing order.
-  40  
-  41  To decide which order to assign to your middleware see the
-  42  :setting:`DOWNLOADER_MIDDLEWARES_BASE` setting and pick a value according to
-  43  where you want to insert the middleware. The order does matter because each
-  44  middleware performs a different action and your middleware could depend on some
-  45  previous (or subsequent) middleware being applied.
-  46  
-  47  If you want to disable a built-in middleware (the ones defined in
-  48  :setting:`DOWNLOADER_MIDDLEWARES_BASE` and enabled by default) you must define it
-  49  in your project's :setting:`DOWNLOADER_MIDDLEWARES` setting and assign ``None``
-  50  as its value.  For example, if you want to disable the user-agent middleware:
-  51  
-  52  .. code-block:: python
-  53  
-  54      DOWNLOADER_MIDDLEWARES = {
-  55          "myproject.middlewares.CustomDownloaderMiddleware": 543,
-  56          "scrapy.downloadermiddlewares.useragent.UserAgentMiddleware": None,
-  57      }
-  58  
-  59  Finally, keep in mind that some middlewares may need to be enabled through a
-  60  particular setting. See each middleware documentation for more info.
+```py
+  95      @classmethod
+  96      def _get_mwlist_from_settings(cls, settings: BaseSettings) -> list[Any]:
+  97          return build_component_list(
+  98              settings.get_component_priority_dict_with_base("DOWNLOADER_MIDDLEWARES")
+  99          )
 ```
 
 **c2** `scrapy/settings/default_settings.py:351-410` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/settings/default_settings.py#L351-L410))
@@ -2510,686 +2258,491 @@ The order of Scrapy downloader middlewares is determined by merging the user set
  410  
 ```
 
-**c3** `docs/topics/settings.rst:1001-1060` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/docs/topics/settings.rst#L1001-L1060))
+**c3** `scrapy/utils/conf.py:21-64` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/utils/conf.py#L21-L64))
 
-```rst
-1001  the TLS-related libraries.
-1002  
-1003  .. note::
-1004  
-1005      Handling of this setting needs to be implemented inside the :ref:`download
-1006      handler <topics-download-handlers>`, so it's not guaranteed to be supported
-1007      by all 3rd-party handlers.
-1008  
-1009  .. setting:: DOWNLOADER_MIDDLEWARES
-1010  
-1011  DOWNLOADER_MIDDLEWARES
-1012  ----------------------
-1013  
-1014  Default: ``{}``
-1015  
-1016  A dict containing the downloader middlewares enabled in your project, and their
-1017  orders. For more info see :ref:`topics-downloader-middleware-setting`.
-1018  
-1019  .. setting:: DOWNLOADER_MIDDLEWARES_BASE
-1020  
-1021  DOWNLOADER_MIDDLEWARES_BASE
-1022  ---------------------------
-1023  
-1024  Default:
-1025  
-1026  .. code-block:: python
-1027  
-1028      {
-1029          "scrapy.downloadermiddlewares.offsite.OffsiteMiddleware": 50,
-1030          "scrapy.downloadermiddlewares.robotstxt.RobotsTxtMiddleware": 100,
-1031          "scrapy.downloadermiddlewares.uriuserinfo.UriUserInfoMiddleware": 200,
-1032          "scrapy.downloadermiddlewares.httpauth.HttpAuthMiddleware": 300,
-1033          "scrapy.downloadermiddlewares.downloadtimeout.DownloadTimeoutMiddleware": 350,
-1034          "scrapy.downloadermiddlewares.defaultheaders.DefaultHeadersMiddleware": 400,
-1035          "scrapy.downloadermiddlewares.useragent.UserAgentMiddleware": 500,
-1036          "scrapy.downloadermiddlewares.retry.RetryMiddleware": 550,
-1037          "scrapy.downloadermiddlewares.jsonvalidation.JsonValidationMiddleware": 560,
-1038          "scrapy.downloadermiddlewares.redirect.MetaRefreshMiddleware": 580,
-1039          "scrapy.downloadermiddlewares.httpcompression.HttpCompressionMiddleware": 590,
-1040          "scrapy.downloadermiddlewares.redirect.RedirectMiddleware": 600,
-1041          "scrapy.downloadermiddlewares.cookies.CookiesMiddleware": 700,
-1042          "scrapy.downloadermiddlewares.httpproxy.HttpProxyMiddleware": 750,
-1043          "scrapy.downloadermiddlewares.stats.DownloaderStats": 850,
-1044          "scrapy.downloadermiddlewares.httpcache.HttpCacheMiddleware": 900,
-1045      }
-1046  
-1047  A dict containing the downloader middlewares enabled by default in Scrapy. Low
-1048  orders are closer to the engine, high orders are closer to the downloader. You
-1049  should never modify this setting in your project, modify
-1050  :setting:`DOWNLOADER_MIDDLEWARES` instead.  For more info see
-1051  :ref:`topics-downloader-middleware-setting`.
-1052  
-1053  .. setting:: DOWNLOADER_MIDDLEWARE_RESPONSE_EXCEPTIONS
-1054  
-1055  DOWNLOADER_MIDDLEWARE_RESPONSE_EXCEPTIONS
-1056  -----------------------------------------
-1057  
-1058  .. versionadded:: 2.20.0
-1059  
-1060  Default: ``False``
+```py
+  21  def build_component_list(
+  22      compdict: MutableMapping[Any, Any],
+  23      *,
+  24      convert: Callable[[Any], Any] = update_classpath,
+  25  ) -> list[Any]:
+  26      """Compose a component list from a :ref:`component priority dictionary
+  27      <component-priority-dictionaries>`."""
+  28  
+  29      def _check_components(complist: Collection[Any]) -> None:
+  30          if len({convert(c) for c in complist}) != len(complist):
+  31              raise ValueError(
+  32                  f"Some paths in {complist!r} convert to the same object, "
+  33                  "please update your settings"
+  34              )
+  35  
+  36      def _map_keys(compdict: Mapping[Any, Any]) -> BaseSettings | dict[Any, Any]:
+  37          if isinstance(compdict, BaseSettings):
+  38              compbs = BaseSettings()
+  39              for k, v in compdict.items():
+  40                  prio = compdict.getpriority(k)
+  41                  assert prio is not None
+  42                  if compbs.getpriority(convert(k)) == prio:
+  43                      raise ValueError(
+  44                          f"Some paths in {list(compdict.keys())!r} "
+  45                          "convert to the same "
+  46                          "object, please update your settings"
+  47                      )
+  48                  compbs.set(convert(k), v, priority=prio)
+  49              return compbs
+  50          _check_components(compdict)
+  51          return {convert(k): v for k, v in compdict.items()}
+  52  
+  53      def _validate_values(compdict: Mapping[Any, Any]) -> None:
+  54          """Fail if a value in the components dict is not a real number or None."""
+  55          for name, value in compdict.items():
+  56              if value is not None and not isinstance(value, numbers.Real):
+  57                  raise ValueError(
+  58                      f"Invalid value {value} for component {name}, "
+  59                      "please provide a real number or None instead"
+  60                  )
+  61  
+  62      _validate_values(compdict)
+  63      compdict = without_none_values(_map_keys(compdict))
+  64      return [k for k, v in sorted(compdict.items(), key=itemgetter(1))]
+```
+
+**c4** `scrapy/settings/__init__.py:358-405` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/settings/__init__.py#L358-L405))
+
+```py
+ 358      def get_component_priority_dict_with_base(self, name: str) -> BaseSettings:
+ 359          """Get a composition of a component priority dictionary setting and
+ 360          its ``_BASE`` counterpart.
+ 361  
+ 362          Keys are resolved to their import path for deduplication and then
+ 363          restored to their latest input representation.
+ 364  
+ 365          :param name: name of the component priority dictionary setting
+ 366          :type name: str
+ 367          """
+ 368          if not isinstance(name, str):
+ 369              raise ValueError(f"Base setting key must be a string, got {name}")
+ 370  
+ 371          normalized_keys = {}
+ 372          obj_keys = set()
+ 373  
+ 374          def track_loaded_key(k: Any) -> None:
+ 375              if k not in obj_keys:
+ 376                  obj_keys.add(k)
+ 377                  return
+ 378              logger.warning(
+ 379                  f"Setting {name} contains multiple keys that refer to the "
+ 380                  f"same object: {global_object_name(k)}. Only the last one will "
+ 381                  f"be kept."
+ 382              )
+ 383  
+ 384          def normalize_key(key: Any) -> str:
+ 385              try:
+ 386                  loaded_key = load_object(key)
+ 387              except (ImportError, NameError, TypeError, ValueError) as exception:
+ 388                  raise ValueError(
+ 389                      f"Could not load {key!r}, a key of the {name} setting: "
+ 390                      f"{exception}. Fix its import path or remove the entry."
+ 391                  ) from exception
+ 392              import_path = global_object_name(loaded_key)
+ 393              normalized_keys[import_path] = key
+ 394              track_loaded_key(loaded_key)
+ 395              return import_path
+ 396  
+ 397          def restore_key(k: str) -> Any:
+ 398              return normalized_keys.get(k, k)
+ 399  
+ 400          result = dict(self[name + "_BASE"] or {})
+ 401          override = {normalize_key(k): v for k, v in (self[name] or {}).items()}
+ 402          result.update(override)
+ 403          return BaseSettings(
+ 404              {restore_key(k): v for k, v in result.items() if v is not None}
+ 405          )
+```
+
+**c5** `scrapy/core/downloader/_middleware.py:101-112` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/downloader/_middleware.py#L101-L112))
+
+```py
+ 101      def _add_middleware(self, mw: Any) -> None:
+ 102          if hasattr(mw, "process_request"):
+ 103              self.methods["process_request"].append(mw.process_request)
+ 104              self._check_mw_method_spider_arg(mw.process_request)
+ 105          process_response = getattr(mw, "process_response", None)
+ 106          self.methods["process_response"].appendleft(process_response)
+ 107          if process_response is not None:
+ 108              self._check_mw_method_spider_arg(process_response)
+ 109          process_exception = getattr(mw, "process_exception", None)
+ 110          self.methods["process_exception"].appendleft(process_exception)
+ 111          if process_exception is not None:
+ 112              self._check_mw_method_spider_arg(process_exception)
 ```
 
 </details>
 
 ### scrapy-dupefilter
 
+**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
+
+> Gözden geçirme: c5 used to show DiskDupeFilter; now based on RFPDupeFilter.request_seen, the fingerprint and default_settings.py:386. shell.py and test citations removed.
+
 **TR:** Scrapy varsayılan DUPEFILTER_CLASS ile bir isteğin daha önce görüldüğüne nasıl karar veriyor?
 
-Scrapy, varsayılan olarak `RFPDupeFilter` sınıfını kullanır ve isteklerin daha önce görülüp görülmediğine istek parmak izlerini (`fingerprint`) bellekte saklayarak karar verir [[c1]][[c2]][[c3]].
+Scrapy varsayılan olarak `scrapy.dupefilters.RFPDupeFilter` sınıfını kullanır (`DUPEFILTER_CLASS` ayarı) [[c1]]. Bir isteğin parmak izi filtrenin parmak izi kümesinde zaten varsa istek daha önce görülmüş sayılır.
 
-İsteğin işlenme adımları şu şekildedir:
-1. İsteğin parmak izi, `RFPDupeFilter` altındaki bir mekanizma ile hesaplanır ve bu parmak izi dahili koleksiyonda aranır [[c4]].
-2. İstek daha önce görülmediyse yeni parmak izi kaydedilir ve `request_seen` metodu `False` döndürür [[c5]][[c3]].
-3. İstek daha önce görülmüşse `request_seen` metodu `True` döndürür [[c5]][[c3]].
-4. `DUPEFILTER_DEBUG` ayarına bağlı olarak, yinelenen bu istekler loglanır veya ilk tekrardan sonra gizlenir [[c3]].
+1. Bir istek zamanlanırken `Scheduler.enqueue_request()`, istekte `dont_filter=True` veya `skip_dupefilter_once` meta anahtarı yoksa `self.df.request_seen(request)` çağırır. Sonuç `True` ise filtre isteği loglar, `enqueue_request()` `False` döner ve istek atılır [[c2]].
+2. `RFPDupeFilter.request_seen()` parmak izini `_fingerprint()` ile hesaplar. Parmak izi `self._fingerprints` kümesindeyse `True` döner; değilse kümeye ekler (`JOBDIR` ayarlıysa `requests.seen` dosyasına da yazar) ve `False` döner [[c3]].
+3. Parmak izini crawler'ın istek parmak izi üreticisi hesaplar; varsayılan `RequestFingerprinter`, `scrapy.utils.request.fingerprint()` fonksiyonunu çağırır [[c3]][[c4]].
+4. `fingerprint()`; isteğin metodundan, kanonik URL'den (`canonicalize_url`, varsayılan olarak `#` sonrası atılır; `verbatim_url` meta anahtarı varsa URL olduğu gibi), hex'e çevrilmiş gövdeden ve yalnızca `include_headers` ile verilen başlıklardan (varsayılan: hiçbiri) bir JSON nesnesi kurar. URL şemasından farklı bir `download_handler` meta değeri de eklenir. Bu JSON'un (anahtarlar sıralı) SHA-1 özeti parmak izidir ve istek başına önbelleğe alınır [[c5]].
+
+Yani metodu ve gövdesi aynı olup URL'leri yalnızca sorgu parametrelerinin sırası gibi farklarla ayrılan istekler yinelenen sayılır; başlıklar ve çerezler varsayılan olarak hesaba katılmaz [[c5]].
 
 **EN:** With the default DUPEFILTER_CLASS, how does Scrapy decide that a request has already been seen?
 
-With the default `DUPEFILTER_CLASS` setting, Scrapy determines that a request has been seen by checking its fingerprint against stored seen request fingerprints using `RFPDupeFilter`.
+By default Scrapy uses `scrapy.dupefilters.RFPDupeFilter` (the `DUPEFILTER_CLASS` setting) [[c1]]. A request counts as already seen when its fingerprint is already in the filter's set of fingerprints.
 
-1. The execution engine invokes `ExecutionEngine._schedule_request()` when a request is scheduled [[c6]].
-2. The method calls `Scheduler.enqueue_request()` on the scheduler slot [[c6]].
-3. Within the duplicate filter (which defaults to `RFPDupeFilter`), the request's fingerprint is computed using the configured request fingerprinter, and `request_seen()` checks and records this fingerprint [[c7]][[c5]].
+1. When a request is scheduled, `Scheduler.enqueue_request()` calls `self.df.request_seen(request)` unless the request has `dont_filter=True` or the `skip_dupefilter_once` meta key. If it returns `True`, the filter logs the request and `enqueue_request()` returns `False`, so the request is dropped [[c2]].
+2. `RFPDupeFilter.request_seen()` computes the fingerprint with `_fingerprint()`. If it is already in `self._fingerprints` it returns `True`; otherwise it adds it (with `JOBDIR`, it also appends it to the `requests.seen` file) and returns `False` [[c3]].
+3. The fingerprint comes from the crawler's request fingerprinter; the default `RequestFingerprinter` calls `scrapy.utils.request.fingerprint()` [[c3]][[c4]].
+4. `fingerprint()` builds a JSON object from the request method, the canonical URL (`canonicalize_url`, without the fragment by default; the URL as given when the `verbatim_url` meta key is set), the body as hex and only the headers listed in `include_headers` (none by default). A `download_handler` meta value that differs from the URL scheme is added as well. The SHA-1 digest of this JSON (keys sorted) is the fingerprint, cached per request [[c5]].
 
-> İnceleme notu: Soru metni DUPEFILTER_CLASS adını içeriyor: adı geçmeyen TR soru bir kez ret aldı, bir kez de varsayılanı yanlış olarak BaseDupeFilter dedi (doğrusu RFPDupeFilter, scrapy/settings/default_settings.py:386). Atıfların bazıları zayıf (scrapy/commands/shell.py, tests/test_dupefilters.py).
+So requests with the same method and body whose URLs differ only in, for example, the order of query parameters are duplicates; headers and cookies are ignored by default [[c5]].
+
+> Sembol denetimi: TR tüm adlar atıf yapılan kodda var; EN tüm adlar atıf yapılan kodda var
 
 <details><summary>Kaynak satırları</summary>
 
-**c1** `scrapy/commands/shell.py:30-157` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/commands/shell.py#L30-L157))
+**c1** `scrapy/settings/default_settings.py:351-410` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/settings/default_settings.py#L351-L410))
 
 ```py
-  30  class Command(ScrapyCommand):
-  31      default_settings: ClassVar[dict[str, Any]] = {
-  32          "DUPEFILTER_CLASS": "scrapy.dupefilters.BaseDupeFilter",
-  33          "LOGSTATS_INTERVAL": 0,
-  34          "TELNETCONSOLE_ENABLED": False,
-  35          "REMOTE_CONTROL_ENABLED": False,
-  36          # The shell keeps the previous response while fetch() downloads the
-  37          # next one.
-  38          "RESPONSE_MAX_ACTIVE_SIZE": 0,
-  39      }
-  40  
-  41      def syntax(self) -> str:
-  42          return "[url|file]"
-  43  
-  44      def short_desc(self) -> str:
-  45          return "Interactive scraping console"
-  46  
-  47      def long_desc(self) -> str:
-  48          return (
-  49              "Interactive console for scraping the given url or file. "
-  50              "Use ./file.html syntax or full path for local file."
-  51          )
-  52  
-  53      def complete_option(self, dest: str) -> Iterable[str]:
-  54          if dest == "spider":
-  55              return self._spider_names()
-  56          return super().complete_option(dest)
-  57  
-  58      def add_options(self, parser: ArgumentParser) -> None:
-  59          super().add_options(parser)
-  60          _add_curl_option(parser)
-  61          parser.add_argument(
-  62              "-c",
-  63              dest="code",
-  64              help="evaluate the code in the shell, print the result and exit",
-  65          )
-  66          parser.add_argument("--spider", dest="spider", help="use this spider")
-  67          parser.add_argument(
-  68              "--no-redirect",
-  69              dest="no_redirect",
-  70              action="store_true",
-  71              default=False,
-  72              help="do not handle HTTP 3xx status codes and print response as-is",
-  73          )
-  74  
-  75      def update_vars(self, vars: dict[str, Any]) -> None:  # noqa: A002
-  76          """You can use this function to update the Scrapy objects that will be
-  77          available in the shell
-  78          """
-  79  
-  80      def run(self, args: list[str], opts: Namespace) -> None:
-  81          url = args[0] if args else None
-  82          request: Request | None = None
-  83          if opts.curl:
-  84              if url:
-  85                  raise UsageError("--curl cannot be combined with a URL argument")
-  86              request = _request_from_curl(opts.curl, dont_filter=True)
-  87              request.meta["handle_http_codes"] = (
-  88                  True if opts.no_redirect else SequenceExclude(range(300, 400))
-  89              )
-  90              url = request.url
-  91          elif url:
-  92              # first argument may be a local file
-  93              url = guess_scheme(url)
-  94  
-  95          assert self.crawler_process
-  96          spider_loader = self.crawler_process.spider_loader
-  97  
-  98          spidercls: type[Spider] = DefaultSpider
-  99          if opts.spider:
- 100              spidercls = spider_loader.load(opts.spider)
- 101          elif request is not None:
- 102              spidercls = spidercls_for_request(
- 103                  spider_loader, request, spidercls, log_multiple=True
- 104              )
- 105          elif url:
- 106              spidercls = spidercls_for_request(
- 107                  spider_loader, Request(url), spidercls, log_multiple=True
- 108              )
- 109  
- 110          # The crawler is created this way since the Shell manually handles the
- 111          # crawling engine, so the set up in the crawl method won't work
- 112          crawler = self.crawler_process._create_crawler(spidercls)
- 113          crawler._apply_settings()
- 114          loop: asyncio.AbstractEventLoop | None = None
- 115          if crawler.settings.getbool("TWISTED_REACTOR_ENABLED"):
- 116              self._init_with_reactor(crawler)
- 117          else:
- 118              self._init_without_reactor(crawler)
- 119              loop = self._get_reactorless_loop()
- 120          shell = Shell(crawler, update_vars=self.update_vars, code=opts.code, loop=loop)
- 121          if request is not None:
- 122              shell.start(request=request, redirect=not opts.no_redirect)
- 123          else:
- 124              shell.start(url=url, redirect=not opts.no_redirect)
- 125  
- 126      def _init_with_reactor(self, crawler: Crawler) -> None:
- 127          # Create the engine in the main thread
- 128          crawler.engine = ExecutionEngine(crawler)
- 129          self._start_crawler_thread()
+ 351  
+ 352  DOWNLOAD_VERIFY_CERTIFICATES = False
+ 353  
+ 354  DOWNLOADER = "scrapy.core.downloader.Downloader"
+ 355  
+ 356  DOWNLOADER_CLIENTCONTEXTFACTORY = "SENTINEL"
+ 357  DOWNLOADER_CLIENT_TLS_CIPHERS = "DEFAULT"
+ 358  DOWNLOADER_CLIENT_TLS_METHOD = "TLS"
+ 359  DOWNLOADER_CLIENT_TLS_VERBOSE_LOGGING = False
+ 360  
+ 361  DOWNLOADER_MIDDLEWARES: dict[str, int] = {}
+ 362  DOWNLOADER_MIDDLEWARES_BASE = {
+ 363      # Engine side
+ 364      "scrapy.downloadermiddlewares.offsite.OffsiteMiddleware": 50,
+ 365      "scrapy.downloadermiddlewares.robotstxt.RobotsTxtMiddleware": 100,
+ 366      "scrapy.downloadermiddlewares.uriuserinfo.UriUserInfoMiddleware": 200,
+ 367      "scrapy.downloadermiddlewares.httpauth.HttpAuthMiddleware": 300,
+ 368      "scrapy.downloadermiddlewares.downloadtimeout.DownloadTimeoutMiddleware": 350,
+ 369      "scrapy.downloadermiddlewares.defaultheaders.DefaultHeadersMiddleware": 400,
+ 370      "scrapy.downloadermiddlewares.useragent.UserAgentMiddleware": 500,
+ 371      "scrapy.downloadermiddlewares.retry.RetryMiddleware": 550,
+ 372      "scrapy.downloadermiddlewares.jsonvalidation.JsonValidationMiddleware": 560,
+ 373      "scrapy.downloadermiddlewares.redirect.MetaRefreshMiddleware": 580,
+ 374      "scrapy.downloadermiddlewares.httpcompression.HttpCompressionMiddleware": 590,
+ 375      "scrapy.downloadermiddlewares.redirect.RedirectMiddleware": 600,
+ 376      "scrapy.downloadermiddlewares.cookies.CookiesMiddleware": 700,
+ 377      "scrapy.downloadermiddlewares.httpproxy.HttpProxyMiddleware": 750,
+ 378      "scrapy.downloadermiddlewares.stats.DownloaderStats": 850,
+ 379      "scrapy.downloadermiddlewares.httpcache.HttpCacheMiddleware": 900,
+ 380      # Downloader side
+ 381  }
+ 382  DOWNLOADER_MIDDLEWARE_RESPONSE_EXCEPTIONS = False
+ 383  
+ 384  DOWNLOADER_STATS = True
+ 385  
+ 386  DUPEFILTER_CLASS = "scrapy.dupefilters.RFPDupeFilter"
+ 387  DUPEFILTER_DEBUG = False
+ 388  
+ 389  EDITOR = "vi"
+ 390  if sys.platform == "win32":
+ 391      EDITOR = "%s -m idlelib.idle"
+ 392  
+ 393  EVENT_LOOP_LAG_THRESHOLD = 10.0
+ 394  
+ 395  EXTENSIONS: dict[str, int] = {}
+ 396  EXTENSIONS_BASE = {
+ 397      "scrapy.extensions.corestats.CoreStats": 0,
+ 398      "scrapy.extensions.logcount.LogCount": 0,
+ 399      "scrapy.extensions.telnet.TelnetConsole": 0,
+ 400      "scrapy.extensions.memusage.MemoryUsage": 0,
+ 401      "scrapy.extensions.memdebug.MemoryDebugger": 0,
+ 402      "scrapy.extensions.closespider.CloseSpider": 0,
+ 403      "scrapy.extensions.feedexport.FeedExporter": 0,
+ 404      "scrapy.extensions.logstats.LogStats": 0,
+ 405      "scrapy.extensions.spiderstate.SpiderState": 0,
+ 406      "scrapy.extensions.throttle.AutoThrottle": 0,
+ 407      "scrapy.extensions.remote_control.RemoteControl": 0,
+ 408      "scrapy.extensions.event_loop_lag.EventLoopLagMonitor": 0,
+ 409  }
+ 410  
+```
+
+**c2** `scrapy/core/scheduler.py:424-450` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/scheduler.py#L424-L450))
+
+```py
+ 424      def enqueue_request(self, request: Request) -> bool:
+ 425          """
+ 426          Unless the received request is filtered out by the Dupefilter, attempt to push
+ 427          it into the disk queue, falling back to pushing it into the memory queue.
+ 428  
+ 429          Increment the appropriate stats, such as: :stat:`scheduler/enqueued`,
+ 430          :stat:`scheduler/enqueued/disk`, :stat:`scheduler/enqueued/memory`.
+ 431  
+ 432          Return ``True`` if the request was stored successfully, ``False`` otherwise.
+ 433          """
+ 434          skip_dupefilter = request.meta.pop("skip_dupefilter_once", False)
+ 435          if (
+ 436              not request.dont_filter
+ 437              and not skip_dupefilter
+ 438              and self.df.request_seen(request)
+ 439          ):
+ 440              self.df.log(request, self.spider)
+ 441              return False
+ 442          dqok = self._dqpush(request)
+ 443          assert self.stats is not None
+ 444          if dqok:
+ 445              self.stats.inc_value("scheduler/enqueued/disk")
+ 446          else:
+ 447              self._mqpush(request)
+ 448              self.stats.inc_value("scheduler/enqueued/memory")
+ 449          self.stats.inc_value("scheduler/enqueued")
+ 450          return True
+```
+
+**c3** `scrapy/dupefilters.py:72-176` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/dupefilters.py#L72-L176))
+
+```py
+  72  class RFPDupeFilter(BaseDupeFilter):
+  73      """Duplicate request filtering class (:setting:`DUPEFILTER_CLASS`) that
+  74      filters out requests with the canonical
+  75      (:func:`w3lib.url.canonicalize_url`) :attr:`~scrapy.http.Request.url`,
+  76      :attr:`~scrapy.http.Request.method` and :attr:`~scrapy.http.Request.body`.
+  77  
+  78      Job directory contents
+  79      ======================
+  80  
+  81      .. warning:: The files that this class generates in the :ref:`job directory
+  82          <job-dir>` are an implementation detail, and may change without a
+  83          warning in a future version of Scrapy. Do not rely on the following
+  84          information for anything other than debugging purposes.
+  85  
+  86      When using :setting:`JOBDIR`, seen fingerprints are tracked in a binary
+  87      file named :file:`requests.seen` in the :ref:`job directory <job-dir>`,
+  88      where each fingerprint is stored as its big-endian, 2-byte length followed
+  89      by the fingerprint itself.
+  90      """
+  91  
+  92      def __init__(
+  93          self,
+  94          path: str | None = None,
+  95          debug: bool = False,
+  96          *,
+  97          fingerprinter: RequestFingerprinterProtocol | None = None,
+  98      ) -> None:
+  99          self.file = None
+ 100          self.fingerprinter: RequestFingerprinterProtocol = (
+ 101              fingerprinter or RequestFingerprinter()
+ 102          )
+ 103          self._fingerprints: set[bytes] = set()
+ 104          self.logdupes = True
+ 105          self.debug = debug
+ 106          self.logger = logging.getLogger(__name__)
+ 107          self._legacy_fingerprint = method_is_overridden(
+ 108              type(self), RFPDupeFilter, "request_fingerprint"
+ 109          )
+ 110          if self._legacy_fingerprint:
+ 111              warn(
+ 112                  "Overriding RFPDupeFilter.request_fingerprint() is deprecated,"
+ 113                  " set the REQUEST_FINGERPRINTER_CLASS setting instead.",
+ 114                  ScrapyDeprecationWarning,
+ 115                  stacklevel=2,
+ 116              )
+ 117          if path:
+ 118              self.file = Path(path, "requests.seen").open("a+b")
+ 119              self.file.seek(0)
+ 120              self._fingerprints.update(_read_fingerprints(self.file.read()))
+ 121  
+ 122      @property
+ 123      def fingerprints(self) -> frozenset[str]:
+ 124          warn(
+ 125              "RFPDupeFilter.fingerprints is deprecated.",
+ 126              ScrapyDeprecationWarning,
+ 127              stacklevel=2,
+ 128          )
+ 129          return frozenset(fp.hex() for fp in self._fingerprints)
  130  
- 131      def _init_without_reactor(self, crawler: Crawler) -> None:
- 132          # Create the engine in the event loop thread
- 133          loop = self._get_reactorless_loop()
- 134          self._start_crawler_thread()
- 135  
- 136          async def _init_engine() -> None:
- 137              crawler.engine = ExecutionEngine(crawler)
- 138  
- 139          future = asyncio.run_coroutine_threadsafe(_init_engine(), loop)
- 140          future.result()
- 141  
- 142      def _get_reactorless_loop(self) -> asyncio.AbstractEventLoop:
- 143          assert self.crawler_process
- 144          assert isinstance(self.crawler_process, AsyncCrawlerProcess)
- 145          loop = self.crawler_process._reactorless_loop
- 146          assert loop
- 147          return loop
+ 131      @classmethod
+ 132      def from_crawler(cls, crawler: Crawler) -> Self:
+ 133          debug = crawler.settings.getbool("DUPEFILTER_DEBUG")
+ 134          return cls(
+ 135              _job_dir(crawler.settings),
+ 136              debug,
+ 137              fingerprinter=crawler.request_fingerprinter,
+ 138          )
+ 139  
+ 140      def request_seen(self, request: Request) -> bool:
+ 141          fp = self._fingerprint(request)
+ 142          if fp in self._fingerprints:
+ 143              return True
+ 144          self._fingerprints.add(fp)
+ 145          if self.file:
+ 146              self.file.write(len(fp).to_bytes(_SIZE_BYTES, "big") + fp)
+ 147          return False
  148  
- 149      def _start_crawler_thread(self) -> None:
- 150          """Run self.crawler_process.start() in a separate thread."""
- 151          assert self.crawler_process
- 152          t = Thread(
- 153              target=self.crawler_process.start,
- 154              kwargs={"stop_after_crawl": False, "install_signal_handlers": False},
- 155          )
- 156          t.daemon = True
- 157          t.start()
-```
-
-**c2** `scrapy/settings/default_settings.py:51-110` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/settings/default_settings.py#L51-L110))
-
-```py
-  51      "CONNECTION_KEEPALIVE_TIMEOUT",
-  52      "COOKIES_DEBUG",
-  53      "COOKIES_ENABLED",
-  54      "CRAWLSPIDER_FOLLOW_LINKS",
-  55      "DEFAULT_DROPITEM_LOG_LEVEL",
-  56      "DEFAULT_ITEM_CLASS",
-  57      "DEFAULT_REQUEST_HEADERS",
-  58      "DEPTH_LIMIT",
-  59      "DEPTH_PRIORITY",
-  60      "DEPTH_STATS_VERBOSE",
-  61      "DNSCACHE_ENABLED",
-  62      "DNSCACHE_SIZE",
-  63      "DNS_TIMEOUT",
-  64      "DOWNLOADER",
-  65      "DOWNLOADER_CLIENTCONTEXTFACTORY",
-  66      "DOWNLOADER_CLIENT_TLS_CIPHERS",
-  67      "DOWNLOADER_CLIENT_TLS_METHOD",
-  68      "DOWNLOADER_CLIENT_TLS_VERBOSE_LOGGING",
-  69      "DOWNLOADER_MIDDLEWARES",
-  70      "DOWNLOADER_MIDDLEWARES_BASE",
-  71      "DOWNLOADER_MIDDLEWARE_RESPONSE_EXCEPTIONS",
-  72      "DOWNLOADER_STATS",
-  73      "DOWNLOAD_BIND_ADDRESS",
-  74      "DOWNLOAD_DELAY",
-  75      "DOWNLOAD_DELAY_JITTER",
-  76      "DOWNLOAD_FAIL_ON_DATALOSS",
-  77      "DOWNLOAD_HANDLERS",
-  78      "DOWNLOAD_HANDLERS_BASE",
-  79      "DOWNLOAD_HANDLERS_BY_NAME",
-  80      "DOWNLOAD_HEADERS_MAXSIZE",
-  81      "DOWNLOAD_HEADERS_WARNSIZE",
-  82      "DOWNLOAD_MAXSIZE",
-  83      "DOWNLOAD_SLOTS",
-  84      "DOWNLOAD_TIMEOUT",
-  85      "DOWNLOAD_TLS_MAX_VERSION",
-  86      "DOWNLOAD_TLS_MIN_VERSION",
-  87      "DOWNLOAD_VERIFY_CERTIFICATES",
-  88      "DOWNLOAD_WARNSIZE",
-  89      "DUPEFILTER_CLASS",
-  90      "DUPEFILTER_DEBUG",
-  91      "EDITOR",
-  92      "EVENT_LOOP_LAG_THRESHOLD",
-  93      "EXTENSIONS",
-  94      "EXTENSIONS_BASE",
-  95      "FEEDS",
-  96      "FEED_EXPORTERS",
-  97      "FEED_EXPORTERS_BASE",
-  98      "FEED_EXPORT_BATCH_ITEM_COUNT",
-  99      "FEED_EXPORT_ENCODING",
- 100      "FEED_EXPORT_FIELDS",
- 101      "FEED_EXPORT_INDENT",
- 102      "FEED_FORMAT",
- 103      "FEED_MODE",
- 104      "FEED_STORAGES",
- 105      "FEED_STORAGES_BASE",
- 106      "FEED_STORAGE_FTP_ACTIVE",
- 107      "FEED_STORAGE_GCS_ACL",
- 108      "FEED_STORAGE_S3_ACL",
- 109      "FEED_STORE_EMPTY",
- 110      "FEED_TEMPDIR",
-```
-
-**c3** `docs/topics/settings.rst:1551-1610` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/docs/topics/settings.rst#L1551-L1610))
-
-```rst
-1551              return cls()
-1552  
-1553          def request_seen(self, request):
-1554              """Returns ``True`` if *request* is a duplicate of another request
-1555              seen in a previous call to :meth:`request_seen`, or ``False``
-1556              otherwise."""
-1557              return False
-1558  
-1559          def open(self):
-1560              """Called before the spider opens. It may be a coroutine function."""
-1561              pass
-1562  
-1563          def close(self, reason):
-1564              """Called before the spider closes. It may be a coroutine function."""
-1565              pass
-1566  
-1567          def log(self, request, spider):
-1568              """Logs that a request has been filtered out.
-1569  
-1570              It is called right after a call to :meth:`request_seen` that
-1571              returns ``True``.
-1572  
-1573              If :meth:`request_seen` always returns ``False``, such as in the
-1574              case of :class:`~scrapy.dupefilters.BaseDupeFilter`, this method
-1575              may be omitted.
-1576              """
-1577              pass
-1578  
-1579  .. autoclass:: scrapy.dupefilters.BaseDupeFilter
-1580  
-1581  .. autoclass:: scrapy.dupefilters.RFPDupeFilter
-1582  
-1583  .. autoclass:: scrapy.dupefilters.DiskDupeFilter
-1584  
-1585  
-1586  .. setting:: DUPEFILTER_DEBUG
-1587  
-1588  DUPEFILTER_DEBUG
-1589  ----------------
-1590  
-1591  Default: ``False``
-1592  
-1593  By default, ``RFPDupeFilter`` only logs the first duplicate request.
-1594  Setting :setting:`DUPEFILTER_DEBUG` to ``True`` will make it log all duplicate requests.
-1595  
-1596  .. setting:: EDITOR
-1597  
-1598  EDITOR
-1599  ------
-1600  
-1601  Default: ``vi`` (on Unix systems) or the IDLE editor (on Windows)
-1602  
-1603  The editor to use for editing spiders with the :command:`edit` command.
-1604  Additionally, if the ``EDITOR`` environment variable is set, the :command:`edit`
-1605  command will prefer it over the default setting.
-1606  
-1607  .. setting:: EVENT_LOOP_LAG_THRESHOLD
-1608  
-1609  EVENT_LOOP_LAG_THRESHOLD
-1610  ------------------------
-```
-
-**c4** `tests/test_dupefilters.py:113-257` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/tests/test_dupefilters.py#L113-L257))
-
-```py
- 113  class TestRFPDupeFilter(DupeFilterTestMixin):
- 114      dupefilter_class = RFPDupeFilter
- 115  
- 116      def test_df_from_crawler_scheduler(self):
- 117          settings = {
- 118              "DUPEFILTER_DEBUG": True,
- 119              "DUPEFILTER_CLASS": FromCrawlerRFPDupeFilter,
- 120          }
- 121          crawler = get_crawler(settings_dict=settings)
- 122          scheduler = build_from_crawler(Scheduler, crawler)
- 123          dupefilter = cast("FromCrawlerRFPDupeFilter", scheduler.df)
- 124          assert dupefilter.debug
- 125          assert dupefilter.method == "from_crawler"
- 126  
- 127      def test_df_direct_scheduler(self):
- 128          settings = {
- 129              "DUPEFILTER_CLASS": DirectDupeFilter,
- 130          }
- 131          crawler = get_crawler(settings_dict=settings)
- 132          scheduler = build_from_crawler(Scheduler, crawler)
- 133          assert cast("DirectDupeFilter", scheduler.df).method == "n/a"
- 134  
- 135      def test_seenreq_truncated(self):
- 136          r1 = Request("http://scrapytest.org/1")
- 137          r2 = Request("http://scrapytest.org/2")
- 138  
- 139          path = tempfile.mkdtemp()
- 140          try:
- 141              df = _get_dupefilter(settings={"JOBDIR": path}, open_=False)
- 142              try:
- 143                  df.open()
- 144                  df.request_seen(r1)
- 145                  df.request_seen(r2)
- 146              finally:
- 147                  df.close("finished")
- 148  
- 149              seen_file = Path(path, "requests.seen")
- 150              seen_file.write_bytes(seen_file.read_bytes()[:-1])
- 151  
- 152              df2 = _get_dupefilter(settings={"JOBDIR": path}, open_=False)
- 153              try:
- 154                  df2.open()
- 155                  assert df2.request_seen(r1)
- 156                  assert not df2.request_seen(r2)
- 157              finally:
- 158                  df2.close("finished")
- 159          finally:
- 160              shutil.rmtree(path)
+ 149      def _fingerprint(self, request: Request) -> bytes:
+ 150          if self._legacy_fingerprint:
+ 151              return bytes.fromhex(self.request_fingerprint(request))
+ 152          return self.fingerprinter.fingerprint(request)
+ 153  
+ 154      def request_fingerprint(self, request: Request) -> str:
+ 155          """Returns a string that uniquely identifies the specified request."""
+ 156          return self.fingerprinter.fingerprint(request).hex()
+ 157  
+ 158      def close(self, reason: str) -> None:
+ 159          if self.file:
+ 160              self.file.close()
  161  
- 162      def test_log(self, caplog: pytest.LogCaptureFixture) -> None:
- 163          settings = {
- 164              "DUPEFILTER_DEBUG": False,
- 165              "DUPEFILTER_CLASS": FromCrawlerRFPDupeFilter,
- 166          }
- 167          crawler = get_crawler(SimpleSpider, settings_dict=settings)
- 168          spider = SimpleSpider.from_crawler(crawler)
- 169          dupefilter = _get_dupefilter(crawler=crawler)
- 170  
- 171          r1 = Request("http://scrapytest.org/index.html")
- 172          r2 = Request("http://scrapytest.org/index.html")
- 173  
- 174          with caplog.at_level(logging.DEBUG):
- 175              dupefilter.log(r1, spider)
- 176              dupefilter.log(r2, spider)
- 177  
- 178          assert crawler.stats.get_value("dupefilter/filtered") == 2
- 179          assert (
- 180              "scrapy.dupefilters",
- 181              logging.DEBUG,
- 182              (
- 183                  "Filtered duplicate request: <GET http://scrapytest.org/index.html> - no more"
- 184                  " duplicates will be shown (see DUPEFILTER_DEBUG to show all duplicates)"
- 185              ),
- 186          ) in caplog.record_tuples
- 187  
- 188          dupefilter.close("finished")
- 189  
- 190      @pytest.mark.parametrize("df", [None, FromCrawlerRFPDupeFilter])
- 191      def test_log_debug(
- 192          self, caplog: pytest.LogCaptureFixture, df: type[BaseDupeFilter] | None
- 193      ) -> None:
- 194          settings: dict[str, Any] = {
- 195              "DUPEFILTER_DEBUG": True,
- 196          }
- 197          if df:
- 198              settings["DUPEFILTER_CLASS"] = df
- 199          crawler = get_crawler(SimpleSpider, settings_dict=settings)
- 200          spider = SimpleSpider.from_crawler(crawler)
- 201          dupefilter = _get_dupefilter(crawler=crawler)
- 202  
- 203          r1 = Request("http://scrapytest.org/index.html")
- 204          r2 = Request(
- 205              "http://scrapytest.org/index.html",
- 206              headers={"Referer": "http://scrapytest.org/INDEX.html"},
- 207          )
- 208  
- 209          with caplog.at_level(logging.DEBUG):
- 210              dupefilter.log(r1, spider)
- 211              dupefilter.log(r2, spider)
- 212  
- 213          assert crawler.stats.get_value("dupefilter/filtered") == 2
- 214          assert (
- 215              "scrapy.dupefilters",
- 216              logging.DEBUG,
- 217              "Filtered duplicate request: <GET http://scrapytest.org/index.html> (referer: None)",
- 218          ) in caplog.record_tuples
- 219          assert (
- 220              "scrapy.dupefilters",
- 221              logging.DEBUG,
- 222              (
- 223                  "Filtered duplicate request: <GET http://scrapytest.org/index.html>"
- 224                  " (referer: http://scrapytest.org/INDEX.html)"
- 225              ),
- 226          ) in caplog.record_tuples
- 227  
- 228          dupefilter.close("finished")
- 229  
- 230      def test_fingerprints_deprecation(self):
- 231          dupefilter = cast("RFPDupeFilter", _get_dupefilter())
- 232          request = Request("http://scrapytest.org/index.html")
- 233          dupefilter.request_seen(request)
- 234          with pytest.warns(
- 235              ScrapyDeprecationWarning,
- 236              match=r"RFPDupeFilter\.fingerprints is deprecated\.",
- 237          ):
- 238              fingerprints = dupefilter.fingerprints
- 239          assert fingerprints == {dupefilter.request_fingerprint(request)}
- 240          dupefilter.close("finished")
- 241  
- 242      def test_request_fingerprint_override_deprecation(self):
- 243          class LegacyDupeFilter(RFPDupeFilter):
- 244              def request_fingerprint(self, request):
- 245                  return hashlib.sha1(request.url.lower().encode()).hexdigest()
- 246  
- 247          with pytest.warns(
- 248              ScrapyDeprecationWarning,
- 249              match=r"Overriding RFPDupeFilter\.request_fingerprint\(\) is deprecated",
- 250          ):
- 251              dupefilter = _get_dupefilter(
- 252                  settings={"DUPEFILTER_CLASS": LegacyDupeFilter}
- 253              )
- 254  
- 255          assert not dupefilter.request_seen(Request("http://scrapytest.org/index.html"))
- 256          assert dupefilter.request_seen(Request("http://scrapytest.org/INDEX.html"))
- 257          dupefilter.close("finished")
+ 162      def log(self, request: Request, spider: Spider) -> None:
+ 163          if self.debug:
+ 164              msg = "Filtered duplicate request: %(request)s (referer: %(referer)s)"
+ 165              args = {"request": request, "referer": referer_str(request)}
+ 166              self.logger.debug(msg, args, extra={"spider": spider})
+ 167          elif self.logdupes:
+ 168              msg = (
+ 169                  "Filtered duplicate request: %(request)s"
+ 170                  " - no more duplicates will be shown"
+ 171                  " (see DUPEFILTER_DEBUG to show all duplicates)"
+ 172              )
+ 173              self.logger.debug(msg, {"request": request}, extra={"spider": spider})
+ 174              self.logdupes = False
+ 175  
+ 176          spider.crawler.stats.inc_value("dupefilter/filtered")
 ```
 
-**c5** `scrapy/dupefilters.py:179-244` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/dupefilters.py#L179-L244))
+**c4** `scrapy/utils/request.py:127-151` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/utils/request.py#L127-L151))
 
 ```py
- 179  class DiskDupeFilter(RFPDupeFilter):
- 180      """Duplicate request filtering class (:setting:`DUPEFILTER_CLASS`) that
- 181      keeps seen request fingerprints on disk, in an SQLite database, instead of
- 182      in memory, trading some speed for a much lower memory usage on crawls that
- 183      send a large number of requests.
- 184  
- 185      .. versionadded:: 2.20.0
- 186  
- 187      Job directory contents
- 188      ======================
- 189  
- 190      .. warning:: The files that this class generates in the :ref:`job directory
- 191          <job-dir>` are an implementation detail, and may change without a
- 192          warning in a future version of Scrapy. Do not rely on the following
- 193          information for anything other than debugging purposes.
- 194  
- 195      When using :setting:`JOBDIR`, seen fingerprints are tracked in an SQLite
- 196      database named :file:`requests.seen.db` in the :ref:`job directory
- 197      <job-dir>`.
- 198      """
- 199  
- 200      def __init__(
- 201          self,
- 202          path: str | None = None,
- 203          debug: bool = False,
- 204          *,
- 205          fingerprinter: RequestFingerprinterProtocol | None = None,
- 206      ) -> None:
- 207          super().__init__(debug=debug, fingerprinter=fingerprinter)
- 208          if path:
- 209              self._tempdir: str | None = None
- 210          else:
- 211              self._tempdir = path = mkdtemp()
- 212          self._db = sqlite3.connect(Path(path, "requests.seen.db"))
- 213          self._db.execute("PRAGMA journal_mode=WAL").close()
- 214          self._db.execute("PRAGMA synchronous=NORMAL")
- 215          self._db.execute(
- 216              "CREATE TABLE IF NOT EXISTS seen (fingerprint BLOB PRIMARY KEY)"
- 217              " WITHOUT ROWID"
- 218          )
- 219          self._sync_every = 0
- 220          self._changes = 0
- 221  
- 222      @classmethod
- 223      def from_crawler(cls, crawler: Crawler) -> Self:
- 224          dupefilter = super().from_crawler(crawler)
- 225          dupefilter._sync_every = crawler.settings.getint("JOBDIR_SYNC_EVERY")
- 226          return dupefilter
- 227  
- 228      def request_seen(self, request: Request) -> bool:
- 229          fp = self._fingerprint(request)
- 230          cursor = self._db.execute("INSERT OR IGNORE INTO seen VALUES (?)", (fp,))
- 231          if not cursor.rowcount:
- 232              return True
- 233          if self._sync_every:
- 234              self._changes += 1
- 235              if self._changes >= self._sync_every:
- 236                  self._changes = 0
- 237                  self._db.commit()
- 238          return False
- 239  
- 240      def close(self, reason: str) -> None:
- 241          self._db.commit()
- 242          self._db.close()
- 243          if self._tempdir:
- 244              rmtree(self._tempdir)
+ 127  class RequestFingerprinter:
+ 128      """Default fingerprinter.
+ 129  
+ 130      .. versionchanged:: 2.20.0
+ 131         :reqmeta:`download_handler` is taken into account.
+ 132  
+ 133      It takes into account a canonical version
+ 134      (:func:`w3lib.url.canonicalize_url`) of :attr:`request.url
+ 135      <scrapy.Request.url>` and the values of :attr:`request.method
+ 136      <scrapy.Request.method>` and :attr:`request.body
+ 137      <scrapy.Request.body>`, unless :reqmeta:`verbatim_url` is true for that
+ 138      request. It also takes into account :reqmeta:`download_handler` when it
+ 139      does not match the URL scheme. It then generates an `SHA1
+ 140      <https://en.wikipedia.org/wiki/SHA-1>`_ hash.
+ 141      """
+ 142  
+ 143      @classmethod
+ 144      def from_crawler(cls, crawler: Crawler) -> Self:
+ 145          return cls(crawler)
+ 146  
+ 147      def __init__(self, crawler: Crawler | None = None):
+ 148          self._fingerprint = fingerprint
+ 149  
+ 150      def fingerprint(self, request: Request) -> bytes:
+ 151          return self._fingerprint(request)
 ```
 
-**c6** `scrapy/core/engine.py:667-698` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/engine.py#L667-L698))
+**c5** `scrapy/utils/request.py:36-120` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/utils/request.py#L36-L120))
 
 ```py
- 667      def _schedule_request(self, request: Request) -> None:
- 668          _start_delay_countdown(request)
- 669          request_scheduled_result = self.signals.send_catch_log(
- 670              signals.request_scheduled,
- 671              request=request,
- 672              spider=self.spider,
- 673              dont_log=IgnoreRequest,
- 674          )
- 675          for _, result in request_scheduled_result:
- 676              if isinstance(result, IgnoreRequest):
- 677                  return
- 678          assert self._slot is not None
- 679          if request.meta.get(
- 680              "skip_dupefilter_once"
- 681          ) and not _supports_skip_dupefilter_once(self._slot.scheduler):
- 682              del request.meta["skip_dupefilter_once"]
- 683              request.dont_filter = True
- 684              if not self._warned_skip_dupefilter_once:
- 685                  self._warned_skip_dupefilter_once = True
- 686                  warnings.warn(
- 687                      f"{global_object_name(type(self._slot.scheduler))} does "
- 688                      f"not set supports_skip_dupefilter_once to True, so "
- 689                      f"requests with the skip_dupefilter_once meta key get "
- 690                      f"dont_filter=True instead, which requests derived from "
- 691                      f"them inherit. Support for such schedulers is deprecated.",
- 692                      ScrapyDeprecationWarning,
- 693                      stacklevel=2,
- 694                  )
- 695          if not self._slot.scheduler.enqueue_request(request):
- 696              self.signals.send_catch_log(
- 697                  signals.request_dropped, request=request, spider=self.spider
- 698              )
-```
-
-**c7** `docs/topics/request-response.rst:251-310` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/docs/topics/request-response.rst#L251-L310))
-
-```rst
- 251  
- 252  There are some aspects of scraping, such as filtering out duplicate requests
- 253  (see :setting:`DUPEFILTER_CLASS`) or caching responses (see
- 254  :setting:`HTTPCACHE_POLICY`), where you need the ability to generate a short,
- 255  unique identifier from a :class:`~scrapy.Request` object: a request
- 256  fingerprint.
- 257  
- 258  You often do not need to worry about request fingerprints, the default request
- 259  fingerprinter works for most projects.
- 260  
- 261  However, there is no universal way to generate a unique identifier from a
- 262  request, because different situations require comparing requests differently.
- 263  For example, sometimes you may need to compare URLs case-insensitively, include
- 264  URL fragments, exclude certain URL query parameters, include some or all
- 265  headers, etc.
- 266  
- 267  To change how request fingerprints are built for your requests, use the
- 268  :setting:`REQUEST_FINGERPRINTER_CLASS` setting.
- 269  
- 270  .. setting:: REQUEST_FINGERPRINTER_CLASS
- 271  
- 272  REQUEST_FINGERPRINTER_CLASS
- 273  ~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 274  
- 275  Default: :class:`scrapy.utils.request.RequestFingerprinter`
- 276  
- 277  A :ref:`request fingerprinter class <custom-request-fingerprinter>` or its
- 278  import path.
- 279  
- 280  .. autoclass:: scrapy.utils.request.RequestFingerprinter
- 281  
- 282  .. _custom-request-fingerprinter:
- 283  
- 284  Writing your own request fingerprinter
- 285  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 286  
- 287  A request fingerprinter is a :ref:`component <topics-components>` that must
- 288  implement the following method:
- 289  
- 290  .. currentmodule:: None
- 291  
- 292  .. method:: fingerprint(self, request: scrapy.Request)
- 293  
- 294     Return a :class:`bytes` object that uniquely identifies *request*.
- 295  
- 296     See also :ref:`request-fingerprint-restrictions`.
- 297  
- 298  .. currentmodule:: scrapy.http
- 299  
- 300  The :meth:`fingerprint` method of the default request fingerprinter,
- 301  :class:`scrapy.utils.request.RequestFingerprinter`, uses
- 302  :func:`scrapy.utils.request.fingerprint` with its default parameters. For some
- 303  common use cases you can use :func:`scrapy.utils.request.fingerprint` as well
- 304  in your :meth:`fingerprint` method implementation:
- 305  
- 306  .. autofunction:: scrapy.utils.request.fingerprint
- 307  
- 308  By default, request fingerprinting canonicalizes the request URL. If
- 309  :reqmeta:`verbatim_url` is set to ``True``, fingerprinting does not
- 310  canonicalize the URL, and the ``keep_fragments`` parameter is ignored (it is
+  36  def fingerprint(
+  37      request: Request,
+  38      *,
+  39      include_headers: Iterable[bytes | str] | None = None,
+  40      keep_fragments: bool = False,
+  41  ) -> bytes:
+  42      """
+  43      Return the request fingerprint.
+  44  
+  45      The request fingerprint is a hash that uniquely identifies the resource the
+  46      request points to. For example, take the following two urls:
+  47      ``http://www.example.com/query?id=111&cat=222``,
+  48      ``http://www.example.com/query?cat=222&id=111``.
+  49  
+  50      Even though those are two different URLs both point to the same resource
+  51      and are equivalent (i.e. they should return the same response).
+  52  
+  53      Another example are cookies used to store session ids. Suppose the
+  54      following page is only accessible to authenticated users:
+  55      ``http://www.example.com/members/offers.html``.
+  56  
+  57      Lots of sites use a cookie to store the session id, which adds a random
+  58      component to the HTTP Request and thus should be ignored when calculating
+  59      the fingerprint.
+  60  
+  61      For this reason, request headers are ignored by default when calculating
+  62      the fingerprint. If you want to include specific headers use the
+  63      include_headers argument, which is a list of Request headers to include.
+  64  
+  65      Also, servers usually ignore fragments in urls when handling requests,
+  66      so they are also ignored by default when calculating the fingerprint.
+  67      If you want to include them, set the keep_fragments argument to True
+  68      (for instance when handling requests with a headless browser).
+  69  
+  70      keep_fragments is not a substitute for rendering JavaScript to reach
+  71      content loaded based on the URL fragment; see
+  72      :ref:`topics-dynamic-content` for that instead.
+  73      """
+  74      processed_include_headers: tuple[bytes, ...] | None = None
+  75      if include_headers:
+  76          processed_include_headers = tuple(
+  77              to_bytes(h.lower()) for h in sorted(include_headers)
+  78          )
+  79      verbatim_url = bool(request.meta.get("verbatim_url"))
+  80      effective_keep_fragments = keep_fragments and not verbatim_url
+  81      # A handler ID matching the URL scheme is the one that would be used
+  82      # anyway, so it is left out to keep such fingerprints unchanged.
+  83      handler_id: str | None = request.meta.get("download_handler")
+  84      if handler_id is not None and handler_id == urlparse_cached(request).scheme:
+  85          handler_id = None
+  86      cache = _fingerprint_cache.setdefault(request, {})
+  87      cache_key = (
+  88          processed_include_headers,
+  89          effective_keep_fragments,
+  90          verbatim_url,
+  91          handler_id,
+  92      )
+  93      if cache_key not in cache:
+  94          # To decode bytes reliably (JSON does not support bytes), regardless of
+  95          # character encoding, we use bytes.hex()
+  96          headers: dict[str, list[str]] = {}
+  97          if processed_include_headers:
+  98              for header in processed_include_headers:
+  99                  if header in request.headers:
+ 100                      headers[header.hex()] = [
+ 101                          header_value.hex()
+ 102                          for header_value in request.headers.getlist(header)
+ 103                      ]
+ 104          if verbatim_url:
+ 105              url = request.url
+ 106          else:
+ 107              url = canonicalize_url(request.url, keep_fragments=keep_fragments)
+ 108          fingerprint_data = {
+ 109              "method": request.method,
+ 110              "url": url,
+ 111              "body": (request.body or b"").hex(),
+ 112              "headers": headers,
+ 113          }
+ 114          if handler_id is not None:
+ 115              fingerprint_data["download_handler"] = handler_id
+ 116          fingerprint_json = json.dumps(fingerprint_data, sort_keys=True)
+ 117          cache[cache_key] = hashlib.sha1(  # noqa: S324
+ 118              fingerprint_json.encode()
+ 119          ).digest()
+ 120      return cache[cache_key]
 ```
 
 </details>
 
 ### scrapy-autothrottle
+
+**Kaynak:** model yanıtı (`gemini-3.5-flash-lite`) · **Durum:** onaylandı (2026-12-28)
 
 **TR:** Scrapy AutoThrottle indirme gecikmesini nasıl ayarlıyor?
 
@@ -3216,6 +2769,8 @@ Scrapy's AutoThrottle extension adjusts download delays dynamically based on res
 4. A new delay is calculated as the average of the slot's current delay and the `target_delay`, taking the maximum of `target_delay` and that mean value [[c1]][[c2]].
 5. The new delay is constrained between `self.mindelay` and `self.maxdelay` [[c1]][[c2]].
 6. If the response status is not 200 and the new delay is smaller than the old delay, the adjustment is skipped to prevent error pages from improperly reducing the delay [[c1]][[c2]]. Otherwise, `slot.delay` is updated to the `new_delay` [[c1]].
+
+> Sembol denetimi: TR tüm adlar atıf yapılan kodda var; EN tüm adlar atıf yapılan kodda var
 
 <details><summary>Kaynak satırları</summary>
 

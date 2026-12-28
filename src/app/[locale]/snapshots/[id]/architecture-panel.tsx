@@ -139,7 +139,7 @@ export function ArchitecturePanel({
             {" · "}
             <span data-testid="hidden-edges">
               {t("hiddenEdges", { count: hidden })} (
-              {[g.hiddenByTests ? `${g.hiddenByTests} ${t("hiddenByTests")}` : null, g.hiddenByThreshold ? `${g.hiddenByThreshold} ${t("hiddenByThreshold", { min })}` : null].filter(Boolean).join(", ")})
+              {[g.hiddenByTests ? t("hiddenByTests", { count: g.hiddenByTests }) : null, g.hiddenByThreshold ? t("hiddenByThreshold", { count: g.hiddenByThreshold, min }) : null].filter(Boolean).join(", ")})
             </span>
           </>
         )}

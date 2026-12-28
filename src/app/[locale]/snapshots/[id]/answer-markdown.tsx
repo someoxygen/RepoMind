@@ -28,6 +28,32 @@ export function safeUrl(url: string): string {
   }
 }
 
+/** Roles whose target is prose, not a code name. */
+const PROSE_ROLES = new Set(["ref", "doc", "term", "abbr", "pep", "rfc"]);
+const ROLE = /(?<![\w`]):(?:[a-z]+:)?([a-z][a-z-]*):`([^`\n]+)`/g;
+
+/**
+ * Sphinx/RST roles copied from docstrings (`:class:\`~scrapy.Request\``,
+ * `:setting:\`DOWNLOAD_TIMEOUT\``, `:ref:\`text <target>\``) become readable text:
+ * code names as inline code (`~a.b.C` shows `C`), prose roles as their label.
+ * Fenced code blocks are left as they are.
+ */
+export function readableRst(text: string): string {
+  return text
+    .split(/(^(?:```|~~~)[^\n]*\n[\s\S]*?(?:^(?:```|~~~)[^\n]*$|(?![\s\S])))/m)
+    .map((part, i) =>
+      i % 2 === 1
+        ? part
+        : part.replace(ROLE, (_m, role: string, body: string) => {
+            const label = /^(.*\S)\s*<[^<>]+>$/.exec(body)?.[1] ?? body;
+            if (PROSE_ROLES.has(role)) return label;
+            const name = label.replace(/^[!~]/, "");
+            return `\`${label.startsWith("~") ? name.split(".").pop() : name}\``;
+          }),
+    )
+    .join("");
+}
+
 /** Valid markers only (the server already removed unknown ids). */
 export function withCitationLinks(text: string, citations: ReadonlyMap<string, Citation>): string {
   return text.replace(/\[\[(c\d+)\]\]/g, (_m, id: string) => (citations.has(id) ? `[${id.slice(1)}](cite:${id})` : ""));
@@ -81,7 +107,7 @@ export function AnswerMarkdown({ text, citations, onCite, citeLabel }: { text: s
   return (
     <div className="text-[0.95rem] wrap-break-word" data-testid="answer-markdown">
       <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[[rehypeSanitize, schema]]} skipHtml urlTransform={safeUrl} components={components}>
-        {withCitationLinks(text, citations)}
+        {withCitationLinks(readableRst(text), citations)}
       </ReactMarkdown>
     </div>
   );

@@ -25,9 +25,9 @@ export async function getSnapshotFile(db: Database, snapshotId: string, path: st
 
 /** Saved demo answers of a snapshot, in position order (filled by `pnpm demo:publish`, Stage 5). */
 export async function getSavedAnswers(db: Database, snapshotId: string): Promise<SavedAnswersResponse> {
-  const rows = await db.execute<{ id: string; question: { tr: string; en: string }; saved_answer: { tr: string; en: string } | null; citations: unknown[]; answer_model: string | null }>(sql`
-    SELECT id, question, saved_answer, citations, answer_model FROM demo_questions WHERE snapshot_id = ${snapshotId} ORDER BY position`);
+  const rows = await db.execute<{ id: string; question: { tr: string; en: string }; saved_answer: { tr: string; en: string } | null; citations: unknown[]; answer_model: string | null; answer_origin: "model" | "reviewed" }>(sql`
+    SELECT id, question, saved_answer, citations, answer_model, answer_origin FROM demo_questions WHERE snapshot_id = ${snapshotId} ORDER BY position`);
   return savedAnswersResponse.parse({
-    items: rows.map((r) => ({ id: r.id, question: r.question, answer: r.saved_answer, citations: r.citations, model: r.answer_model })),
+    items: rows.map((r) => ({ id: r.id, question: r.question, answer: r.saved_answer, citations: r.citations, model: r.answer_model, origin: r.answer_origin })),
   });
 }

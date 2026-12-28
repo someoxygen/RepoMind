@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { LlmCallRecord, LocalizedText, RepoAnalysis } from "@/contracts/architecture";
 import { type ModelRouter, RouterError } from "@/infrastructure/llm";
 import type { ModuleDraft } from "./grouping";
-import { ANALYZE_PROMPT_VERSION, ANALYZE_SCHEMA, type AnalysisPromptInput, MAX_MOVES, analyzeSystem, analyzeUserMessage, repairMessage } from "./prompts/analyze.v1";
+import { ANALYZE_PROMPT_VERSION, ANALYZE_SCHEMA, type AnalysisPromptInput, MAX_MOVES, analyzeSystem, analyzeUserMessage, repairMessage } from "./prompts/analyze.v2";
+import { fixTurkishDeep } from "./tr-terms";
 
 /**
  * LLM part of the repo analysis (Stage 4). At most two calls per run: the
@@ -58,7 +59,8 @@ export function validateAnalysis(text: string, ctx: AnalysisContext): { value: V
   }
   const parsed = rawSchema.safeParse(json);
   if (!parsed.success) return { value: null, errors: parsed.error.issues.slice(0, 10).map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`), dropped: [] };
-  const raw: RawAnalysis = parsed.data;
+  // Turkish terms (tr-terms.ts) are fixed here, so every new analysis keeps them.
+  const raw: RawAnalysis = fixTurkishDeep(parsed.data);
   const errors: string[] = [];
   const dropped: string[] = [];
   const dirs = directoriesOf(ctx.paths);

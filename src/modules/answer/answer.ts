@@ -71,6 +71,8 @@ export interface AnswerTrace {
   user: string;
   /** answer.v3: option/setting names whose assignments were looked up. */
   settingNames: string[];
+  /** Extra FTS/symbol/file-name terms (history hints and query expansion). */
+  extraTerms: string[];
 }
 
 /**
@@ -238,7 +240,7 @@ export async function* answerQuestion(deps: AnswerDeps, input: AnswerInput, trac
   const system = promptVersion === ANSWER_V3_VERSION ? answerSystemV3(promptInput) : promptVersion === ANSWER_V2_VERSION ? answerSystemV2(promptInput) : answerSystem(promptInput);
   const user = promptVersion === ANSWER_V3_VERSION ? answerUserMessageV3({ ...promptInput, sources }) : promptVersion === ANSWER_V2_VERSION ? answerUserMessageV2({ ...promptInput, sources }) : answerUserMessage(promptInput);
   const parser = new CitationParser(new Set(byId.keys()));
-  const traceOut = () => trace?.({ lang, searchText, overview, intent, prompt: promptVersion, sources, dropped: parser.dropped, system, user, settingNames });
+  const traceOut = () => trace?.({ lang, searchText, overview, intent, prompt: promptVersion, sources, dropped: parser.dropped, system, user, settingNames, extraTerms });
 
   const toEvents = function* (pieces: ReturnType<CitationParser["push"]>): Generator<AskEvent> {
     let text = "";

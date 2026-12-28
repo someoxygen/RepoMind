@@ -108,6 +108,7 @@ describe("snapshot boundaries", () => {
     const repoB = rowB!.repository_id;
     await db.execute(sql`INSERT INTO demo_questions (repository_id, snapshot_id, position, question, saved_answer, citations) VALUES (${repoB}, ${snapB}, 1, ${JSON.stringify({ tr: "B?", en: "B?" })}::jsonb, ${JSON.stringify({ tr: "B", en: "B" })}::jsonb, '[]'::jsonb)`);
     expect((await getSavedAnswers(db, snapB)).items).toHaveLength(1);
+    expect((await getSavedAnswers(db, snapB)).items[0]!.origin).toBe("model"); // column default
     expect((await getSavedAnswers(db, snapA)).items).toHaveLength(0);
   });
 });

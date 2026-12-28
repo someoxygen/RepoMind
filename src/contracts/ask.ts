@@ -108,6 +108,8 @@ export const savedAnswersResponse = z.object({
       answer: z.object({ tr: z.string(), en: z.string() }).nullable(),
       citations: z.array(citationSchema),
       model: z.string().nullable(),
+      /** model: saved model output; reviewed: prepared and reviewed by hand (shown with its own label). */
+      origin: z.enum(["model", "reviewed"]),
     }),
   ),
 });

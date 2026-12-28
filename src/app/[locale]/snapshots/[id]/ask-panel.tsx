@@ -308,6 +308,10 @@ function SavedAnswers({ snapshotId, reason, onCite }: { snapshotId: string; reas
               <li key={i.id}>
                 <details>
                   <summary className="cursor-pointer font-medium">{i.question[locale]}</summary>
+                  {/* Never present a hand-edited answer as model output. */}
+                  <p className="mt-1 text-xs text-muted" data-testid="saved-origin" data-origin={i.origin}>
+                    {i.origin === "reviewed" ? t("savedOriginReviewed") : i.model ? t("savedOriginModel", { model: i.model }) : t("savedOriginModelUnknown")}
+                  </p>
                   <AnswerMarkdown text={i.answer![locale]} citations={new Map(i.citations.map((c) => [c.id, c]))} onCite={onCite} citeLabel={(c) => t("citeLabel", { path: c.path, start: c.startLine, end: c.endLine })} />
                 </details>
               </li>

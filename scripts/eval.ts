@@ -68,6 +68,7 @@ interface AnswerLine {
   dropped: string[];
   sources: { id: string; path: string; lines: string; kind: string; defines?: string[] }[];
   settingNames: string[];
+  extraTerms: string[];
   /** Chunks added by a context experiment (Stage 5 links run; 0 otherwise). */
   linked: number;
   top5: string[];
@@ -107,6 +108,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  */
 const VARIANTS: Record<string, Partial<AnswerDeps>> = {
   current: {},
+  // Stage 5 follow-up: query expansion (expand.v1 on LLM_CHAIN_EXPAND) for every question, tried once on dev.
+  expansion: { expansion: "all" },
   // Stage 5 tried "links" (definitions of the symbols the top source chunks call or read) and "readers"
   // (code that reads a setting whose default is in the context). Neither helped on dev; both were removed
   // (docs/stage-5/README.md). Their runs stay in evals/runs.
@@ -215,7 +218,7 @@ async function answerOne(db: Database, deps: AnswerDeps, cfg: RunConfig, q: Ques
   let recall5: number | null = null;
   if (q.expected.length && t) {
     const vec = (await embedQuery({ db, embeddings: deps.embeddings, neuronsPerDay: deps.neuronsPerDay, requestId }, t.searchText)).vector;
-    const r = await searchSnapshot(db, snapshotId, { text: t.searchText, vector: vec }, { mode: "hybrid_priority", context: null });
+    const r = await searchSnapshot(db, snapshotId, { text: t.searchText, vector: vec, extraTerms: t.extraTerms ?? [] }, { mode: "hybrid_priority", context: null });
     const files = r.files.slice(0, 5);
     top5 = files.map((f) => f.path);
     const found = new Set(files.flatMap((f) => [f.path, ...f.translations]).filter((p) => q.expected.includes(p)));
@@ -227,7 +230,7 @@ async function answerOne(db: Database, deps: AnswerDeps, cfg: RunConfig, q: Ques
     model: done?.model ?? null, answer, refused: done?.noEvidence ?? false, incomplete: done?.incomplete ?? false,
     intent: t?.intent ?? null, citations, dropped: t?.dropped ?? [],
     sources: t?.sources.map((s) => ({ id: s.id, path: s.path, lines: `${s.startLine}-${s.endLine}`, kind: s.kind, ...(s.defines ? { defines: s.defines } : {}) })) ?? [],
-    settingNames: t?.settingNames ?? [], linked: 0, top5, recall5,
+    settingNames: t?.settingNames ?? [], extraTerms: t?.extraTerms ?? [], linked: 0, top5, recall5,
     expectedInContext: frac(t?.sources.map((s) => s.path) ?? []), expectedCited: frac(citations.map((c) => c.path)),
     timings: { searchMs: done?.timings.searchMs ?? null, firstTextMs: done?.timings.firstTextMs ?? null, totalMs },
     usage: done?.usage ?? null,
@@ -435,7 +438,7 @@ async function main() {
     if (existsSync(runDir(runId))) throw new Error(`${runDir(runId)} exists; runs are never overwritten (use --resume ${runId} or another --label)`);
     mkdirSync(runDir(runId), { recursive: true });
     const cfg: RunConfig = { runId, createdAt: new Date().toISOString(), questions, split, prompt, pinnedModel: arg("--pin") ?? "gemini-3.5-flash-lite", variant, repos: loadQuestions({ questions, split }).repos };
-    writeFileSync(`${runDir(runId)}/config.json`, `${JSON.stringify({ ...cfg, context: { ...DEFAULT_CONTEXT, budgetTokens: config.LLM_CONTEXT_TOKENS }, expansion: "off" }, null, 2)}\n`);
+    writeFileSync(`${runDir(runId)}/config.json`, `${JSON.stringify({ ...cfg, context: { ...DEFAULT_CONTEXT, budgetTokens: config.LLM_CONTEXT_TOKENS }, expansion: VARIANTS[cfg.variant]?.expansion ?? "off" }, null, 2)}\n`);
     console.log(`run ${runId}`);
     await answerRun(db, config, runId, max);
   } finally {

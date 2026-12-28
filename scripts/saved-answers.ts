@@ -1,5 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import type { AskEvent, Citation } from "@/contracts/ask";
+import { type AskEvent, type Citation, githubBlobUrl } from "@/contracts/ask";
+import { sql } from "drizzle-orm";
 import { type Env, env, resolveEmbeddings, resolveProviders } from "@/infrastructure/config";
 import { type Database, createDb } from "@/infrastructure/db";
 import { createLogger } from "@/infrastructure/logger";
@@ -25,13 +26,16 @@ const QUESTIONS = "evals/saved/questions.json";
 const DRAFTS = "evals/saved/drafts.jsonl";
 const OUT_JSON = "evals/saved/answers.json";
 const OUT_MD = "docs/stage-5/saved-answers.md";
+const REVIEWED = "evals/saved/reviewed.json";
+/** Date of the Stage 5 review the prepared answers come from. */
+const REVIEWED_AT = "2026-12-28T00:00:00.000Z";
 const MODEL = "gemini-3.5-flash-lite";
 const LANGS = ["tr", "en"] as const;
 type Lang = (typeof LANGS)[number];
 
 interface QuestionSet {
   repos: Record<string, string>;
-  questions: { id: string; repo: string; question: Record<Lang, string>; note?: string }[];
+  questions: { id: string; repo: string; question: Record<Lang, string>; note?: string; approved?: string }[];
 }
 interface Draft {
   id: string;
@@ -137,45 +141,117 @@ export function mergeCitations(texts: Record<Lang, { answer: string; citations: 
   return { answer, citations: merged };
 }
 
+interface Reviewed {
+  review: string;
+  citations: { id: string; path: string; startLine: number; endLine: number }[];
+  answer: Record<Lang, string>;
+}
+
+/**
+ * Code names in a cited sentence (`RFPDupeFilter.request_seen()`, `mergeConfig`)
+ * that do not occur in any of the sentence's cited chunks. Used to check that
+ * the class or function an answer describes is the one in the cited code.
+ */
+export function namesNotInCitedCode(answer: string, code: ReadonlyMap<string, string>): string[] {
+  const out: string[] = [];
+  for (const sentence of answer.split(/(?<=[.!?:])\s+|\n+/)) {
+    const ids = [...sentence.matchAll(/\[\[(c\d+)\]\]/g)].map((m) => m[1]!);
+    if (!ids.length) continue;
+    const cited = ids.map((id) => code.get(id) ?? "").join("\n");
+    for (const m of sentence.matchAll(/`([^`]+)`/g)) {
+      const raw = m[1]!.trim();
+      // Only identifiers and dotted/called names; literals, paths and expressions are skipped.
+      if (!/^[A-Za-z_$#][\w$#]*(?:\.[A-Za-z_$#][\w$#]*)*(?:\(\))?$/.test(raw)) continue;
+      if (/^(true|false|null|None|undefined|True|False)$/.test(raw)) continue;
+      if (/\.(py|js|ts|tsx|md|rst|json)$/.test(raw)) continue; // a file name, not a code name
+      // The described member is the last part (`Downloader.fetch()` -> fetch); the class often sits outside the cited lines.
+      const last = raw.replace(/\(\)$/, "").split(".").pop()!;
+      if (last.length > 2 && !cited.includes(last)) out.push(`${raw} (${ids.join(",")})`);
+    }
+  }
+  return [...new Set(out)];
+}
+
 async function report(db: Database, set: QuestionSet) {
   const done = latestOk(readDrafts());
+  const reviewed = (existsSync(REVIEWED) ? (JSON.parse(readFileSync(REVIEWED, "utf8")) as { answers: Record<string, Reviewed> }).answers : {}) as Record<string, Reviewed>;
   const items: unknown[] = [];
   const md: string[] = [
-    "# Kayıtlı yanıtlar (Aşama 5, onay bekliyor)",
+    "# Kayıtlı yanıtlar (Aşama 5)",
     "",
-    "Canlı yanıt kapalıyken (günlük kota dolduğunda veya canlı sorunun kapalı olduğu bölgelerde) gösterilecek yanıtların taslağı. Her demo repo için 4 soru, TR ve EN.",
+    "Canlı yanıt kapalıyken (günlük kota dolduğunda veya canlı sorunun kapalı olduğu bölgelerde) gösterilecek yanıtlar. Her demo repo için 4 soru, TR ve EN.",
     "",
-    `- Üretim yolu: \`answer.v3\`, aynı arama ve bağlam, model \`${MODEL}\` (sabitlendi). Ham denemeler: \`${DRAFTS}\` (üzerine yazılmaz); birleşik veri: \`${OUT_JSON}\`.`,
-    "- TR ve EN yanıtlar ayrı üretildi; atıflar tek listede birleştirildi (`demo_questions.citations` tek liste tutar), işaretler yeniden numaralandı.",
-    "- **Durum: taslak.** `demo_questions` tablosuna yazılmadı; onayınızdan sonra `demo:publish` (Aşama 6) ile yayımlanacak.",
+    `- **Model yanıtı**: üretim yolu (\`answer.v3\`, aynı arama ve bağlam, model \`${MODEL}\` sabit). Ham denemeler: \`${DRAFTS}\` (üzerine yazılmaz). TR ve EN ayrı üretildi; atıflar tek listede birleştirildi, işaretler yeniden numaralandı.`,
+    `- **Hazırlanmış ve gözden geçirilmiş yanıt**: incelemeden sonra atıf yapılan koddan elle yazıldı (\`${REVIEWED}\`); arayüzde bu etiketle gösterilir, model çıktısı gibi gösterilmez.`,
+    `- Birleşik veri: \`${OUT_JSON}\`. Her atıf snapshot'ta tam bu satırlarla bir parçaya karşılık gelir (denetlendi); "Sembol denetimi" atıflı cümlelerdeki kod adlarının atıf yapılan kodda geçip geçmediğini gösterir.`,
+    "- `demo_questions` tablosuna yazılmadı; yayım Aşama 6'da `demo:publish` ile.",
     "",
   ];
   for (const [repo, sha] of Object.entries(set.repos)) {
     const snapshotId = await snapshotFor(db, repo, sha);
+    const [snap] = await db.execute<{ owner: string; name: string; commit_sha: string }>(sql`
+      SELECT r.owner, r.name, s.commit_sha FROM snapshots s JOIN repositories r ON r.id = s.repository_id WHERE s.id = ${snapshotId}`);
     md.push(`## ${repo} @ \`${sha}\``, "");
     for (const q of set.questions.filter((x) => x.repo === repo)) {
+      md.push(`### ${q.id}`, "");
       const tr = done.get(`${q.id}:tr`);
       const en = done.get(`${q.id}:en`);
-      md.push(`### ${q.id}`, "");
-      if (!tr || !en) {
-        md.push(`_Eksik: ${[!tr && "tr", !en && "en"].filter(Boolean).join(", ")} (pnpm saved:draft)._`, "");
-        continue;
+      const r = reviewed[q.id];
+      let answer: Record<Lang, string>;
+      let citations: Citation[];
+      let origin: "model" | "reviewed";
+      let model: string | null;
+      let flags: string[] = [];
+      if (r) {
+        origin = "reviewed";
+        model = null;
+        answer = r.answer;
+        citations = r.citations.map((c) => ({ ...c, url: githubBlobUrl(snap!.owner, snap!.name, snap!.commit_sha, c.path, { start: c.startLine, end: c.endLine }) }));
+        for (const c of citations) if (!(await checkCitation(db, snapshotId, c)).valid) throw new Error(`${q.id}: citation ${c.id} ${c.path}:${c.startLine}-${c.endLine} is not a chunk`);
+        for (const lang of LANGS) {
+          const used = new Set([...answer[lang].matchAll(/\[\[(c\d+)\]\]/g)].map((m) => m[1]));
+          const unknown = [...used].filter((id) => !citations.some((c) => c.id === id));
+          if (unknown.length) throw new Error(`${q.id} ${lang}: unknown markers ${unknown.join(",")}`);
+          const unused = citations.filter((c) => !used.has(c.id)).map((c) => c.id);
+          if (unused.length) flags.push(`${lang}: kullanılmayan atıf ${unused.join(",")}`);
+        }
+      } else {
+        if (!tr || !en) {
+          md.push(`_Eksik: ${[!tr && "tr", !en && "en"].filter(Boolean).join(", ")} (pnpm saved:draft)._`, "");
+          continue;
+        }
+        origin = "model";
+        model = tr.model === en.model ? tr.model : `${tr.model} / ${en.model}`;
+        const m = mergeCitations({ tr, en });
+        answer = m.answer;
+        citations = m.citations;
+        flags = [tr.refused && "TR yanıtı ret", en.refused && "EN yanıtı ret", ...[tr, en].flatMap((d) => d.citations.filter((c) => !c.valid).map((c) => `${d.lang} geçersiz atıf ${c.path}:${c.startLine}-${c.endLine} (çıkarıldı)`))].filter((x): x is string => !!x);
       }
-      const m = mergeCitations({ tr, en });
-      const flags = [tr.refused && "TR yanıtı ret", en.refused && "EN yanıtı ret", ...[tr, en].flatMap((d) => d.citations.filter((c) => !c.valid).map((c) => `${d.lang} geçersiz atıf ${c.path}:${c.startLine}-${c.endLine} (çıkarıldı)`))].filter(Boolean);
-      items.push({ id: q.id, repo, sha, position: set.questions.filter((x) => x.repo === repo).indexOf(q) + 1, question: q.question, answer: m.answer, citations: m.citations, model: tr.model === en.model ? tr.model : `${tr.model} / ${en.model}`, answeredAt: en.at, flags });
-      md.push(`**TR:** ${q.question.tr}`, "", m.answer.tr, "", `**EN:** ${q.question.en}`, "", m.answer.en, "");
+      const code = new Map<string, string>();
+      for (const c of citations) {
+        // The chunk symbol (e.g. a long method split into several chunks) counts as part of the cited code.
+        const [sym] = await db.execute<{ symbol_name: string | null }>(sql`
+          SELECT c.symbol_name FROM chunks c JOIN files f ON f.id = c.file_id
+           WHERE c.snapshot_id = ${snapshotId} AND f.path = ${c.path} AND c.start_line = ${c.startLine} AND c.end_line = ${c.endLine} LIMIT 1`);
+        code.set(c.id, `${sym?.symbol_name ?? ""}\n${(await checkCitation(db, snapshotId, c)).code ?? ""}`);
+      }
+      const unmatched = Object.fromEntries(LANGS.map((l) => [l, namesNotInCitedCode(answer[l], code)]));
+      const status = q.approved ? `onaylandı (${q.approved})` : "onay bekliyor";
+      items.push({ id: q.id, repo, sha, position: set.questions.filter((x) => x.repo === repo).indexOf(q) + 1, question: q.question, answer, citations, origin, model, answeredAt: origin === "model" ? en!.at : REVIEWED_AT, status, flags });
+      md.push(`**Kaynak:** ${origin === "reviewed" ? "Hazırlanmış ve gözden geçirilmiş yanıt" : `model yanıtı (\`${model}\`)`} · **Durum:** ${status}`, "");
+      if (r) md.push(`> Gözden geçirme: ${r.review}`, "");
+      md.push(`**TR:** ${q.question.tr}`, "", answer.tr, "", `**EN:** ${q.question.en}`, "", answer.en, "");
       if (flags.length) md.push(`> Dikkat: ${flags.join("; ")}`, "");
-      if (q.note) md.push(`> İnceleme notu: ${q.note}`, "");
+      if (q.note && !r) md.push(`> İnceleme notu: ${q.note}`, "");
+      md.push(`> Sembol denetimi: ${LANGS.map((l) => `${l.toUpperCase()} ${unmatched[l]!.length ? `atıflı kodda bulunmayan: ${unmatched[l]!.map((x) => `\`${x}\``).join(", ")}` : "tüm adlar atıf yapılan kodda var"}`).join("; ")}`, "");
       md.push("<details><summary>Kaynak satırları</summary>", "");
-      for (const c of m.citations) {
-        const code = (await checkCitation(db, snapshotId, c)).code ?? "";
-        md.push(`**${c.id}** \`${c.path}:${c.startLine}-${c.endLine}\` ([GitHub](${c.url}))`, "", "```" + (c.path.split(".").pop() ?? ""), code.split("\n").map((l, i) => `${String(c.startLine + i).padStart(4)}  ${l}`).join("\n"), "```", "");
+      for (const c of citations) {
+        md.push(`**${c.id}** \`${c.path}:${c.startLine}-${c.endLine}\` ([GitHub](${c.url}))`, "", "```" + (c.path.split(".").pop() ?? ""), (code.get(c.id) ?? "").split("\n").slice(1).map((l, i) => `${String(c.startLine + i).padStart(4)}  ${l}`).join("\n"), "```", "");
       }
       md.push("</details>", "");
     }
   }
-  writeFileSync(OUT_JSON, `${JSON.stringify({ status: "draft (not approved, not published)", model: MODEL, items }, null, 2)}\n`);
+  writeFileSync(OUT_JSON, `${JSON.stringify({ status: "not published (demo:publish, Stage 6)", model: MODEL, items }, null, 2)}\n`);
   mkdirSync("docs/stage-5", { recursive: true });
   writeFileSync(OUT_MD, md.join("\n"));
   console.log(`wrote ${OUT_JSON} (${items.length} items) and ${OUT_MD}`);

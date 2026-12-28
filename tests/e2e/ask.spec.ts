@@ -42,6 +42,13 @@ test.beforeAll(async ({ db }) => {
       ${JSON.stringify({ tr: "Yeniden deneme gecikmesi nasıl hesaplanıyor?", en: "How is the retry delay computed?" })}::jsonb,
       ${JSON.stringify({ tr: "Gecikme 100 ms'den başlayıp her denemede ikiye katlanır, en fazla 10 sn [[c1]].", en: "The delay starts at 100 ms and doubles on every attempt, capped at 10 s [[c1]]." })}::jsonb,
       ${citations}::jsonb, 'gemini-3.5-flash-lite', now())`);
+  // A prepared and reviewed answer (written by hand): never labelled as model output.
+  await db.db.execute(sql`
+    INSERT INTO demo_questions (repository_id, snapshot_id, position, question, saved_answer, citations, answer_model, answer_origin, answered_at)
+    VALUES (${repo!.repository_id}, ${snapshotId}, 2,
+      ${JSON.stringify({ tr: "En fazla kaç deneme yapılır?", en: "How many attempts are made at most?" })}::jsonb,
+      ${JSON.stringify({ tr: "En fazla 5 deneme [[c1]].", en: "At most 5 attempts [[c1]]." })}::jsonb,
+      ${citations}::jsonb, NULL, 'reviewed', now())`);
 });
 
 test.beforeEach(async ({ db }) => {
@@ -151,6 +158,12 @@ test.describe("Ask tab", () => {
     await ask(page, "How are failed jobs retried?");
     await expect(lastTurn(page)).toHaveAttribute("data-error", "REGION_UNAVAILABLE");
     await expect(page.getByTestId("saved-answers")).toContainText("How is the retry delay computed?");
+    // Each saved answer says where it comes from.
+    const saved = page.getByTestId("saved-answers");
+    await saved.getByText("How is the retry delay computed?").click();
+    await saved.getByText("How many attempts are made at most?").click();
+    await expect(saved.locator("[data-origin=model]")).toHaveText("Saved model answer · gemini-3.5-flash-lite");
+    await expect(saved.locator("[data-origin=reviewed]")).toHaveText("Prepared and reviewed answer");
     const [n] = await db.db.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM usage_events`);
     expect(n!.n).toBe(0);
   });
