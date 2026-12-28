@@ -1,0 +1,110 @@
+{
+  "note": "Stage 5 saved answers: 4 questions per demo repo, shown when the daily quota is used up or live answers are closed in the region. Drafts only: not published until approved (docs/stage-5/saved-answers.md).",
+  "repos": {
+    "axios/axios": "336118113ba9",
+    "honojs/hono": "e5918fd32b51",
+    "scrapy/scrapy": "7fe6b3c90a27"
+  },
+  "questions": [
+    {
+      "id": "axios-adapters",
+      "repo": "axios/axios",
+      "question": {
+        "tr": "axios isteği gönderirken XHR, fetch ve Node http adaptörlerinden hangisini nasıl seçiyor?",
+        "en": "How does axios choose between the XHR, fetch and Node http adapters when it sends a request?"
+      }
+    },
+    {
+      "id": "axios-interceptors",
+      "repo": "axios/axios",
+      "question": {
+        "tr": "axios'ta istek ve yanıt interceptor'ları hangi sırayla çalışıyor?",
+        "en": "In what order do axios request and response interceptors run?"
+      }
+    },
+    {
+      "id": "axios-merge-config",
+      "repo": "axios/axios",
+      "question": {
+        "tr": "axios örnek (instance) varsayılanlarını istek başına verilen ayarlarla nasıl birleştiriyor?",
+        "en": "How does axios merge instance defaults with the config passed to a single request?"
+      }
+    },
+    {
+      "id": "axios-validate-status",
+      "repo": "axios/axios",
+      "question": {
+        "tr": "axios varsayılan validateStatus ile hangi HTTP durum kodlarında isteği hata olarak reddediyor, bu nasıl değiştirilir?",
+        "en": "With the default validateStatus, for which HTTP status codes does axios reject the request as an error, and how can that be changed?"
+      },
+      "note": "Soru metni validateStatus adını içeriyor: adı geçmeyen TR soru iki kez ret aldı (arama lib/defaults/index.js dosyasını getirmedi). EN yanıt yalnızca docs sayfalarına atıf yapıyor; değer (200-299) kodla uyumlu (lib/defaults/index.js:162-164)."
+    },
+    {
+      "id": "hono-router",
+      "repo": "honojs/hono",
+      "question": {
+        "tr": "Hono varsayılan olarak hangi router'ı kullanıyor ve SmartRouter router seçimini nasıl yapıyor?",
+        "en": "Which router does Hono use by default, and how does SmartRouter pick a router?"
+      }
+    },
+    {
+      "id": "hono-compose",
+      "repo": "honojs/hono",
+      "question": {
+        "tr": "Hono'da middleware zinciri (compose ve next) nasıl çalışıyor?",
+        "en": "How does the middleware chain (compose and next) work in Hono?"
+      }
+    },
+    {
+      "id": "hono-json",
+      "repo": "honojs/hono",
+      "question": {
+        "tr": "Hono'da c.json yanıtı nasıl oluşturuyor, Content-Type ve durum kodu nasıl ayarlanıyor?",
+        "en": "How does c.json build the response in Hono, and how are the Content-Type and status set?"
+      }
+    },
+    {
+      "id": "hono-route-mount",
+      "repo": "honojs/hono",
+      "question": {
+        "tr": "Hono'da app.route() bir alt uygulamayı bir yol önekiyle nasıl bağlıyor?",
+        "en": "How does app.route() mount a sub-app under a path prefix in Hono?"
+      }
+    },
+    {
+      "id": "scrapy-flow",
+      "repo": "scrapy/scrapy",
+      "question": {
+        "tr": "Scrapy'de bir istek örümcekten engine, scheduler ve downloader üzerinden nasıl geçiyor?",
+        "en": "How does a request travel from the spider through the engine, scheduler and downloader in Scrapy?"
+      },
+      "note": "EN yanıtın ilk iki adımı atıfsız; akış doğru ama genel."
+    },
+    {
+      "id": "scrapy-middleware-order",
+      "repo": "scrapy/scrapy",
+      "question": {
+        "tr": "Scrapy downloader middleware'lerinin sırası nasıl belirleniyor?",
+        "en": "How is the order of Scrapy downloader middlewares decided?"
+      },
+      "note": "Yalnızca docs ve default_settings.py atıfı var; sıralamayı yapan kod (scrapy/utils/conf.py build_component_list) bağlama girmedi. İçerik docs ile uyumlu."
+    },
+    {
+      "id": "scrapy-dupefilter",
+      "repo": "scrapy/scrapy",
+      "question": {
+        "tr": "Scrapy varsayılan DUPEFILTER_CLASS ile bir isteğin daha önce görüldüğüne nasıl karar veriyor?",
+        "en": "With the default DUPEFILTER_CLASS, how does Scrapy decide that a request has already been seen?"
+      },
+      "note": "Soru metni DUPEFILTER_CLASS adını içeriyor: adı geçmeyen TR soru bir kez ret aldı, bir kez de varsayılanı yanlış olarak BaseDupeFilter dedi (doğrusu RFPDupeFilter, scrapy/settings/default_settings.py:386). Atıfların bazıları zayıf (scrapy/commands/shell.py, tests/test_dupefilters.py)."
+    },
+    {
+      "id": "scrapy-autothrottle",
+      "repo": "scrapy/scrapy",
+      "question": {
+        "tr": "Scrapy AutoThrottle indirme gecikmesini nasıl ayarlıyor?",
+        "en": "How does Scrapy AutoThrottle adjust the download delay?"
+      }
+    }
+  ]
+}

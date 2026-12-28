@@ -8,7 +8,7 @@ Repository: <https://github.com/someoxygen/RepoMind>
 
 RepoMind indexes a public GitHub repository, draws its architecture from real imports and answers questions with file and line citations. Portfolio project; not affiliated with GitHub or GitHub Next's Repo Mind.
 
-**Status: Stages 1-4 approved (Stage 4: repo analysis, Summary and Architecture tabs); Stage 5 not started.** Repositories are downloaded as archives (never executed), filtered, chunked with tree-sitter, linked by their imports, embedded with Cloudflare Workers AI (`@cf/baai/bge-m3`, 1024 dimensions) and grouped into folder modules. Search combines exact vector search, full-text search, symbol and file-name matches with RRF and picks context with a tiered token budget. The Ask tab streams answers from the Gemini free tier (gemini-3.5-flash-lite, then gemini-3.1-flash-lite, then saved answers) through a model router (per-model quotas, cooldowns, a 55 s request deadline, region check) with citations that open the cited lines in a code panel, pinned to the commit. Answers to code questions rest on the source code and explain the flow step by step; when the behaviour depends on an option or setting, the code that sets its default is added to the context and the answer never guesses a default it cannot see (prompt `answer.v3`). Measurements: [`docs/stage-2/README.md`](docs/stage-2/README.md), [`docs/stage-3a/README.md`](docs/stage-3a/README.md), [`docs/stage-3b/README.md`](docs/stage-3b/README.md); plan: [`docs/plan.md`](docs/plan.md).
+**Status: Stages 1-4 approved (Stage 4: repo analysis, Summary and Architecture tabs); Stage 5 (quality, security, accessibility) done and waiting for approval.** Repositories are downloaded as archives (never executed), filtered, chunked with tree-sitter, linked by their imports, embedded with Cloudflare Workers AI (`@cf/baai/bge-m3`, 1024 dimensions) and grouped into folder modules. Search combines exact vector search, full-text search, symbol and file-name matches with RRF and picks context with a tiered token budget. The Ask tab streams answers from the Gemini free tier (gemini-3.5-flash-lite, then gemini-3.1-flash-lite, then saved answers) through a model router (per-model quotas, cooldowns, a 55 s request deadline, region check) with citations that open the cited lines in a code panel, pinned to the commit. Answers to code questions rest on the source code and explain the flow step by step; when the behaviour depends on an option or setting, the code that sets its default is added to the context and the answer never guesses a default it cannot see (prompt `answer.v3`). Pages send a nonce-based Content Security Policy and the usual security headers; the main screens pass an automated WCAG 2.2 AA scan (axe) in both languages and themes and can be used with the keyboard alone. Measurements: [`docs/stage-2/README.md`](docs/stage-2/README.md), [`docs/stage-3a/README.md`](docs/stage-3a/README.md), [`docs/stage-3b/README.md`](docs/stage-3b/README.md), [`docs/stage-5/README.md`](docs/stage-5/README.md) (answer evaluation, security, accessibility, page speed); plan: [`docs/plan.md`](docs/plan.md).
 
 ## Requirements
 
@@ -101,6 +101,15 @@ pnpm build
 pnpm build:trace     # after build: files deployed with the server functions; fails on .env, tests, docs, screenshots
 pnpm test:e2e        # after build; screenshots go to test-results/screenshots
 pnpm test:e2e:screenshots stage-3b   # rewrite the approved screenshots of one stage (stage-1|stage-2|stage-3b|stage-4|all)
+pnpm audit --prod    # dependency advisories of what is deployed
+```
+
+Answer quality (needs keys; uses the free Gemini quota and stops at its daily limit, then resumes):
+
+```bash
+LLM_PROVIDER=gemini EMBEDDING_PROVIDER=cloudflare pnpm eval --split dev --label try1   # new run in evals/runs/
+LLM_PROVIDER=gemini pnpm eval --judge <runId> --judge-model gemini-3.5-flash-lite        # blind judge
+pnpm eval --report <runIdA>,<runIdB> --judge-model gemini-3.5-flash-lite                  # Markdown table
 ```
 
 ## Profiles

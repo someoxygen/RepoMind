@@ -1,0 +1,26 @@
+{
+  "runId": "2026-12-28-test-final",
+  "createdAt": "2026-12-28T17:33:57.056Z",
+  "questions": "evals/answers/questions-stage5.json",
+  "split": "test",
+  "prompt": "answer.v3",
+  "pinnedModel": "gemini-3.5-flash-lite",
+  "variant": "current",
+  "repos": {
+    "axios/axios": "336118113ba9",
+    "honojs/hono": "e5918fd32b51",
+    "scrapy/scrapy": "7fe6b3c90a27"
+  },
+  "context": {
+    "maxPerFile": 3,
+    "maxFiles": 8,
+    "neighbors": 4,
+    "neighborsFromTop": 3,
+    "budgetTokens": 10000,
+    "allocation": "tiered",
+    "minExtraRelevance": 0.25,
+    "maxDocsFilesForCode": 2,
+    "fillTopSource": true
+  },
+  "expansion": "off"
+}

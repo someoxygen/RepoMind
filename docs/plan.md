@@ -352,15 +352,17 @@ Footer'da aynı metin ve Gemini şartlarına bağlantı.
 
 ### 8.3 IP
 
-- Canlıda istemci IP'si yalnızca `x-forwarded-for` başlığının **ilk** değerinden alınır. Vercel bu başlığın üzerine yazar ve dış IP'leri iletmez (resmî belge). Yerelde soket adresi kullanılır. `TRUSTED_PROXY=vercel | none`.
+- Canlıda (`TRUSTED_PROXY=vercel`) istemci IP'si `x-real-ip`'ten, yoksa `x-forwarded-for` başlığının **ilk** değerinden alınır; IP biçiminde değilse `unknown` sayılır. Vercel bu başlıkların üzerine yazar ve dış değerleri iletmez (resmî belge). `TRUSTED_PROXY=none` iken bu başlıklar **hiç okunmaz** (sahte başlıkla IP sınırı aşılamaz; tüm istekler tek kova). `REGION_CHECK=vercel` ve production, `TRUSTED_PROXY=vercel` ister (açılışta doğrulanır). Aşama 5.
 - Saklanan değer `HMAC-SHA256(secret, ip)`; IPv6 için /64 önek.
 
 ### 8.4 Diğer
 
-- SSRF: sabit host listesi.
+- SSRF: sabit host listesi (`github.com`, `api.github.com`, `codeload.github.com`); yönlendirmeler elle izlenir, arşiv isteği `redirect: "error"`, kimlik başlığı yalnızca API'ye. Aşama 5 testleri: `tests/unit/security.test.ts`.
+- Başlıklar (Aşama 5): sayfalarda istek başına nonce'lu CSP (`script-src 'self' 'nonce-…' 'strict-dynamic'`, `object-src 'none'`, `frame-ancestors 'none'`, `base-uri 'self'`, `connect-src 'self'`); API'de `default-src 'none'`; tümünde HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy`, COOP/CORP. Kaynak: `src/security-headers.ts`, `src/proxy.ts`. Nonce kullanımı sayfaları dinamik yapar (statik önbellek yok).
 - Zip bomb, path traversal ve symlink: §7.7.
 - Prompt injection: repo içeriği ayrı bloklarda "veri" olarak işaretlenir; araçsız çağrı; kaynaklar sunucuda doğrulanır.
-- Markdown sanitize; loglarda soru, kod ve anahtar yok.
+- Markdown sanitize; loglarda soru, kod ve anahtar yok (Aşama 5: kayıt tutan logger ile entegrasyon testi + `src/` içindeki tüm log çağrılarının alan adları için statik test).
+- Bağımlılık taraması (`pnpm audit`, Aşama 5): production bağımlılıklarında açık yok; tek orta düzey bulgu (esbuild ≤0.24.2, GHSA-67mh-4wv8-2f99) yalnızca `drizzle-kit` geliştirme CLI zincirinde ve esbuild'in `serve` geliştirme sunucusuyla ilgili; bu zincir `serve` çağırmaz, etkilemez.
 - Repo kodu (herkese açık) Gemini'ye gider. Bu, bildirimde ve README'de belirtilir.
 
 ---
@@ -480,7 +482,7 @@ Karar:
 - **Aşama 2**: `db:cleanup` (kuru çalışma varsayılan) ve arşiv güvenliği testleri (zip bomb, `..`, symlink, hardlink, büyük dosya, çok dosya).
 - **Eval**:
   - Aşama 3'te 10 soru (5 TR, 5 EN; 2'si yanıtsız).
-  - Aşama 5'te 30 soru (10 TR, 5 yanıtsız).
+  - Aşama 5'te 30 soru (`evals/answers/questions-stage5.json`): 15 geliştirme / 15 test, repo başına 10, 15 TR, 6 yanıtsız ve 6 varsayılan ayar sorusu (iki sete eşit). Beklenen dosyalar ve kısa yanıtlar koddan yazıldı, ölçümden önce commit edildi (`a01688e`). Koşucu: `pnpm eval` (`scripts/eval.ts`); ham sonuçlar `evals/runs/<tarih>-<split>-<etiket>/` altında, ekleme yapılır, üzerine yazılmaz. Sonuçlar: `docs/stage-5/README.md`.
   - Eval sırasında `pinnedModel` ile zincir kapalıdır. Parçalara bölünür: her çalıştırma kotaya sığan N soru işler, sonuçlar `evals/runs/<id>/state.json`'a yazılır, `pnpm eval --resume <id>` kaldığı yerden devam eder.
   - Karşılaştırmalar: vektör (özgün TR soru) ↔ vektör (genişletilmiş) ↔ FTS ↔ hibrit için Recall@5 / MRR; Hydrogen ↔ 3.5 Flash-Lite küçük örnekte (Aşama 5).
   - **Hakem** ("kaynak iddiayı destekliyor mu"): geliştirmede `pinnedModel=gemini-3.5-flash-lite`. Aşama 5'in son raporunda `gemini-4-hydrogen`; Hydrogen kotasına göre günlere bölünür (`--resume`). Hakem prompt'unda yanıtı üreten model **bilgisi yoktur** (model etiketi ve `usage_events` alanları hakeme gitmez). Örneklerin **%30'u** rastgele (sabit tohum) seçilip kullanıcıya insan kontrolü için sunulur (`evals/runs/<id>/human-review.md`); rapor hakem–insan **uyuşma oranını** verir.
@@ -497,7 +499,7 @@ Karar:
 | 2 İndeksleme | GitHub, tarball, filtre, tree-sitter, importlar, **Cloudflare bge-m3**, kuyruk + **lease_version**, **devam etme**, **`db:cleanup`**, **arşiv güvenliği testleri**, indeksleme ekranı | Fixture + küçük gerçek repo; satırlar doğru; kesilen iş güvenle tekrar |
 | 3 Arama ve yanıt ✅ 2026-12-27 (3A arama; 3B yanıt + arayüz, düzeltmelerle onaylandı; 3.1 FL zincirde; `xhr.js` abort sorusu bilinen sınırlama) | FTS (OR) + vektör (TR + EN) + RRF, kanıt yeterliliği, **ModelRouter, kota tabloları, bölge kontrolü, bildirim**, SSE, Sor sekmesi + kod paneli, **prompt injection testleri**, **10 soruluk eval** | TR/EN sorular, geçerli kaynaklı akan yanıt; ModelRouter testleri geçer |
 | 4 Mimari + özet ✅ 2026-12-28 (onay sonrası: `answer.v3` varsayılan değerler, analizde 3.5 FL varsayılan, diyagram etiketleri; `docs/stage-4/README.md` §7) | Gruplama, LLM adlandırma, Mimari sekmesi, **repo özeti ve Özet sekmesi** | Her kenar import satırına izlenebilir (`pnpm verify:architecture`: 3094/3094 import, 20/20 GitHub ile aynı) |
-| 5 Sağlamlık | **30 soruluk eval**, **Hydrogen ↔ Flash-Lite karşılaştırması**, a11y, kontrast, taşma, görsel testler | Tüm testler geçer, rapor |
+| 5 Sağlamlık (rapor: `docs/stage-5/README.md`; onay bekliyor) | **30 soruluk eval**, **Hydrogen ↔ Flash-Lite karşılaştırması**, a11y, kontrast, taşma, görsel testler; kayıtlı yanıt taslakları, güvenlik testleri ve başlıklar, sayfa hızı | Tüm testler geçer, rapor |
 | 6 Yayın | **`demo:publish`**, Vercel + Neon, deploy rehberi, README | README ile başkası çalıştırabilir |
 
 > **Hatırlatmalar**: Aşama 2 başında demo repoları (`honojs/hono`, `scrapy/scrapy`, `axios/axios`) doğrula. **Aşama 3'ten önce kullanıcıdan AI Studio'daki gerçek RPM/TPM/RPD değerlerini iste.** (Aşama 3B'de alındı: Hydrogen 5/250K/20, 3.5 FL 15/250K/500, 3.1 FL panelde yok; uygulama değerleri §5.1.)

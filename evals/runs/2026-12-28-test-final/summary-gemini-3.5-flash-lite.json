@@ -1,0 +1,35 @@
+{
+  "runId": "2026-12-28-test-final",
+  "split": "test",
+  "prompt": "answer.v3",
+  "pinnedModel": "gemini-3.5-flash-lite",
+  "variant": "current",
+  "questions": 15,
+  "answered": 15,
+  "recall5": 0.875,
+  "expectedInContext": 0.9166666666666666,
+  "validCitations": {
+    "valid": 28,
+    "all": 28,
+    "droppedMarkers": 0
+  },
+  "unanswerableRefused": {
+    "ok": 3,
+    "all": 3
+  },
+  "answerableRefused": {
+    "n": 0,
+    "all": 12
+  },
+  "judge": {
+    "model": "gemini-3.5-flash-lite",
+    "judged": 15,
+    "supported": 27,
+    "partial": 1,
+    "unsupported": 0,
+    "correctness": {
+      "correct": 12,
+      "refused_correctly": 3
+    }
+  }
+}

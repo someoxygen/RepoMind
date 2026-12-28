@@ -1,0 +1,48 @@
+{
+  "base": "http://localhost:3201",
+  "at": "2026-12-28T17:24:06.776Z",
+  "throttling": "4x CPU, 150 ms RTT, 1.6 Mbit/s",
+  "runs": 3,
+  "results": {
+    "home": {
+      "ttfb": 153,
+      "fcp": 792,
+      "lcp": 792,
+      "cls": 0,
+      "tbt": 176,
+      "jsKb": 193,
+      "totalKb": 211,
+      "ready": 1549
+    },
+    "ask": {
+      "ttfb": 153,
+      "fcp": 680,
+      "lcp": 680,
+      "cls": 0,
+      "tbt": 97,
+      "jsKb": 271,
+      "totalKb": 290,
+      "ready": 1854
+    },
+    "summary": {
+      "ttfb": 153,
+      "fcp": 660,
+      "lcp": 2736,
+      "cls": 0.22,
+      "tbt": 121,
+      "jsKb": 271,
+      "totalKb": 293,
+      "ready": 2864
+    },
+    "architecture": {
+      "ttfb": 153,
+      "fcp": 680,
+      "lcp": 680,
+      "cls": 0.184,
+      "tbt": 113,
+      "jsKb": 271,
+      "totalKb": 295,
+      "ready": 2830
+    }
+  }
+}
