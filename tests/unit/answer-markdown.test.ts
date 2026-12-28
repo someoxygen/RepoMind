@@ -25,7 +25,9 @@ describe("answer Markdown is safe (plan §8.4)", () => {
     const html = render("Uses a queue [[c1]] and [[c9]].");
     expect(html).toContain('data-testid="citation"');
     expect(html).toContain('data-path="src/queue.ts"');
-    expect(html).toContain(">1</button>");
+    // Visible number first, then the label for screen readers (accessible name starts with the visible text).
+    expect(html).toMatch(/>1<span class="sr-only"> src\/queue\.ts<\/span><\/button>/);
+    expect(html).not.toContain("aria-label");
     expect(html).not.toContain("c9");
   });
 });

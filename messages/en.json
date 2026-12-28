@@ -7,7 +7,8 @@
     "home": "RepoMind home",
     "menu": "Menu",
     "closeMenu": "Close menu",
-    "settings": "Settings"
+    "settings": "Settings",
+    "skip": "Skip to content"
   },
   "locale": {
     "label": "Language",

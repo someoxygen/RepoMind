@@ -72,7 +72,8 @@ export function CodePanel({ snapshotId, path, lines, onClose }: { snapshotId: st
           <CloseIcon />
         </button>
       </header>
-      <div className="min-h-0 flex-1 overflow-auto">
+      {/* Focusable so keyboard users can scroll long files (axe: scrollable-region-focusable). */}
+      <div className="min-h-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:outline-accent" tabIndex={0} role="region" aria-label={path}>
         {load.kind === "loading" && (
           <p className="flex items-center gap-2 p-4 text-sm text-muted">
             <SpinnerIcon /> {t("loading")}

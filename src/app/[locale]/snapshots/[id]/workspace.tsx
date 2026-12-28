@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useState } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import type { Citation } from "@/contracts/ask";
 import { type ArchitectureState, ArchitecturePanel } from "./architecture-panel";
 import { AskPanel } from "./ask-panel";
@@ -57,9 +57,36 @@ export function SnapshotWorkspace({ id }: { id: string }) {
     const q = p.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${q ? `?${q}` : ""}`);
   }, []);
-  const openCitation = useCallback((c: Citation) => setParams({ file: c.path, L: c.startLine === c.endLine ? String(c.startLine) : `${c.startLine}-${c.endLine}` }), [setParams]);
+  // Focus goes back to what opened the code panel (a citation, a file button) when it closes.
+  // Rendered Markdown can remount its buttons, so the opener is also kept as "n-th element with this test id".
+  const opener = useRef<{ el: HTMLElement; testId: string | null; index: number } | null>(null);
+  const rememberOpener = () => {
+    const el = document.activeElement;
+    if (!(el instanceof HTMLElement) || el === document.body || el.closest("[data-testid=code-panel]")) return;
+    const testId = el.getAttribute("data-testid");
+    const index = testId ? Array.from(document.querySelectorAll(`[data-testid="${testId}"]`)).indexOf(el) : -1;
+    opener.current = { el, testId, index };
+  };
+  const openCitation = useCallback((c: Citation) => (rememberOpener(), setParams({ file: c.path, L: c.startLine === c.endLine ? String(c.startLine) : `${c.startLine}-${c.endLine}` })), [setParams]);
   const closePanel = useCallback(() => setParams({ file: null, L: null }), [setParams]);
-  const openFile = useCallback((path: string, line?: number, end?: number) => setParams({ file: path, L: line ? (end && end > line ? `${line}-${end}` : String(line)) : null }), [setParams]);
+  // After the panel is gone (the URL update is async), give focus back to its opener.
+  useEffect(() => {
+    if (file || !opener.current) return;
+    const { el, testId, index } = opener.current;
+    opener.current = null;
+    const target = el.isConnected ? el : testId && index >= 0 ? document.querySelectorAll<HTMLElement>(`[data-testid="${testId}"]`)[index] : undefined;
+    target?.focus();
+  }, [file]);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = TABS.indexOf(tab as (typeof TABS)[number]);
+    const to = e.key === "ArrowRight" ? (i + 1) % TABS.length : e.key === "ArrowLeft" ? (i - 1 + TABS.length) % TABS.length : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    setParams({ tab: TABS[to]! });
+    tabRefs.current[to]?.focus();
+  };
+  const openFile = useCallback((path: string, line?: number, end?: number) => (rememberOpener(), setParams({ file: path, L: line ? (end && end > line ? `${line}-${end}` : String(line)) : null })), [setParams]);
   const explain = useCallback(
     (question: string) => {
       setPending({ id: crypto.randomUUID(), question });
@@ -79,14 +106,19 @@ export function SnapshotWorkspace({ id }: { id: string }) {
           {t("commit")} <span className="font-mono">{load.data.commitSha.slice(0, 12)}</span>
         </p>
       </header>
-      <div role="tablist" aria-label={t("tabs")} className="flex gap-1 border-b border-border">
-        {TABS.map((name) => (
+      <div role="tablist" aria-label={t("tabs")} className="flex flex-wrap gap-x-1 border-b border-border" onKeyDown={onTabKey}>
+        {TABS.map((name, i) => (
           <button
             key={name}
+            ref={(el) => {
+              tabRefs.current[i] = el;
+            }}
             role="tab"
             type="button"
             aria-selected={tab === name}
-            aria-controls={`panel-${name}`}
+            // WAI-ARIA tabs: only the selected tab is in the Tab order; arrows move between tabs.
+            tabIndex={tab === name ? 0 : -1}
+            aria-controls={tab === name ? `panel-${name}` : undefined}
             id={`tab-${name}`}
             onClick={() => setParams({ tab: name })}
             className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${tab === name ? "border-accent text-text" : "border-transparent text-muted hover:text-text"}`}

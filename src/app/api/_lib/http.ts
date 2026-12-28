@@ -20,9 +20,17 @@ export function jsonOk<T>(body: T, requestId: string, init: { status?: number; c
   });
 }
 
-/** Vercel sets x-forwarded-for itself; locally there is no proxy. */
-export function clientIp(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "local";
+/**
+ * Client address for per-IP limits. Forwarding headers are client-controlled
+ * unless a proxy we trust overwrites them, so they are read only with
+ * TRUSTED_PROXY=vercel (Vercel sets x-real-ip and x-forwarded-for itself).
+ * Without a trusted proxy every request shares one bucket: a forged header can
+ * never buy a fresh quota.
+ */
+export function clientIp(request: Request, trustedProxy: "vercel" | "none"): string {
+  if (trustedProxy !== "vercel") return "direct";
+  const ip = request.headers.get("x-real-ip")?.trim() || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return ip && /^[0-9a-fA-F:.]{2,45}$/.test(ip) ? ip : "unknown";
 }
 
 /** Server-side dependencies for route handlers. */

@@ -15,6 +15,7 @@ import { ANSWER_PROMPT_VERSION, type PromptSource, answerSystem, answerUserMessa
 import { ANSWER_V2_VERSION, type SourceKind, answerSystemV2, answerUserMessageV2 } from "./prompts/answer.v2";
 import { ANSWER_V3_VERSION, answerSystemV3, answerUserMessageV3 } from "./prompts/answer.v3";
 import { settingDefaults } from "./defaults";
+import { CONTROL_CHARS } from "./paths";
 
 export const ANSWER_PROMPTS = [ANSWER_PROMPT_VERSION, ANSWER_V2_VERSION, ANSWER_V3_VERSION] as const;
 export type AnswerPromptVersion = (typeof ANSWER_PROMPTS)[number];
@@ -161,7 +162,9 @@ async function repoLayout(db: Database, snapshotId: string): Promise<string> {
     .join("\n");
 }
 
-async function existingPaths(db: Database, snapshotId: string, paths: readonly string[]): Promise<string[]> {
+async function existingPaths(db: Database, snapshotId: string, raw: readonly string[]): Promise<string[]> {
+  // Browser history is untrusted: a path with control characters can never match (and NUL breaks the query).
+  const paths = raw.filter((p) => !CONTROL_CHARS.test(p));
   if (!paths.length) return [];
   const rows = await db.execute<{ path: string }>(sql`SELECT path FROM files WHERE snapshot_id = ${snapshotId} AND path IN (${sql.join(paths.map((p) => sql`${p}`), sql`, `)})`);
   return rows.map((r) => r.path);

@@ -44,7 +44,7 @@ export function SummaryPanel({ snapshotId, onOpenFile, onShowArchitecture }: { s
   const llm = a?.llm ?? null;
   const facts = a?.facts ?? null;
   const fileButton = (path: string, line?: number, label?: string) => (
-    <button type="button" className="text-left font-mono text-xs text-accent hover:underline wrap-anywhere" dir="ltr" onClick={() => onOpenFile(path, line)} data-testid="summary-file">
+    <button type="button" className="inline-flex min-h-6 items-center text-left font-mono text-xs text-accent hover:underline wrap-anywhere" dir="ltr" onClick={() => onOpenFile(path, line)} data-testid="summary-file">
       {label ?? (line ? `${path}:${line}` : path)}
     </button>
   );

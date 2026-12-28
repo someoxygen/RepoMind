@@ -100,6 +100,8 @@ const baseSchema = z.object({
   // Hydrogen stays allowed and is opt-in: LLM_CHAIN_ANALYZE=gemini-4-hydrogen,gemini-3.5-flash-lite.
   LLM_CHAIN_ANALYZE: csv("gemini-3.5-flash-lite"),
   LLM_CHAIN_EXPAND: csv("gemini-3.1-flash-lite"),
+  // Stage 5: the eval judge ("does the cited code support the claim"); evals only, never a live request. Runs pin a model.
+  LLM_CHAIN_JUDGE: csv("gemini-3.5-flash-lite"),
   EMBEDDING_MODEL: z.string().default("@cf/baai/bge-m3"),
   EMBEDDING_DIM: int(1024).pipe(z.number().positive()),
   LLM_CONTEXT_TOKENS: int(10_000),
@@ -170,6 +172,21 @@ export const envSchema = baseSchema.superRefine((env, ctx) => {
       code: "custom",
       path: ["REGION_CHECK"],
       message: "REGION_CHECK=off is not allowed in production",
+    });
+  }
+  // x-vercel-ip-country is only trustworthy when Vercel's proxy overwrites it (Stage 5 security review).
+  if (env.REGION_CHECK === "vercel" && env.TRUSTED_PROXY !== "vercel") {
+    ctx.addIssue({
+      code: "custom",
+      path: ["TRUSTED_PROXY"],
+      message: "REGION_CHECK=vercel needs TRUSTED_PROXY=vercel: the country header is client-controlled without the platform proxy",
+    });
+  }
+  if (production && env.TRUSTED_PROXY !== "vercel") {
+    ctx.addIssue({
+      code: "custom",
+      path: ["TRUSTED_PROXY"],
+      message: "TRUSTED_PROXY=vercel is required in production (per-IP limits)",
     });
   }
   if (production && env.APP_PROFILE === "fake") {

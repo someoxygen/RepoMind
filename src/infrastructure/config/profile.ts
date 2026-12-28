@@ -32,7 +32,7 @@ export class ProfileError extends Error {
 }
 
 export function chainsFromEnv(env: Env): ModelChains {
-  return { answer: env.LLM_CHAIN_ANSWER, analyze: env.LLM_CHAIN_ANALYZE, expand: env.LLM_CHAIN_EXPAND };
+  return { answer: env.LLM_CHAIN_ANSWER, analyze: env.LLM_CHAIN_ANALYZE, expand: env.LLM_CHAIN_EXPAND, judge: env.LLM_CHAIN_JUDGE };
 }
 
 /**

@@ -10,9 +10,13 @@ export default async function SnapshotPage({ params }: { params: Promise<{ local
   setRequestLocale(locale as Locale);
   if (!snapshotIdParam.safeParse({ id }).success) notFound();
   // useSearchParams (tab, file, L) needs a Suspense boundary.
+  // The workspace fills the viewport from the first paint: its content loads after hydration, and without the
+  // reserved height the footer is drawn at the bottom and then pushed down (CLS 0.18-0.22 on Summary/Architecture).
   return (
-    <Suspense>
-      <SnapshotWorkspace id={id} />
-    </Suspense>
+    <div className="min-h-[calc(100dvh-3.5rem)]">
+      <Suspense>
+        <SnapshotWorkspace id={id} />
+      </Suspense>
+    </div>
   );
 }

@@ -47,7 +47,7 @@ test.describe("language", () => {
   test("selector shows TR / EN text, not flags, and marks the active language", async ({ page }) => {
     await page.goto("/en");
     const s = await settings(page);
-    await expect(s.getByRole("link", { name: "Türkçe" })).toHaveText("TR");
+    await expect(s.getByRole("link", { name: "Türkçe" })).toHaveText(/^TR\s/);
     await expect(s.getByRole("link", { name: "English" })).toHaveAttribute("aria-current", "true");
   });
 });

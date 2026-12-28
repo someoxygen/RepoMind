@@ -1,6 +1,7 @@
 /** Boundary to any text-generation API. Modules never use this directly; they go through ModelRouter. */
 
-export type LlmTask = "answer" | "analyze" | "expand";
+/** judge: Stage 5 eval judge only (never a live request). */
+export type LlmTask = "answer" | "analyze" | "expand" | "judge";
 
 export interface LlmMessage {
   role: "user" | "assistant";

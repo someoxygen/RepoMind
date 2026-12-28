@@ -21,7 +21,7 @@ function router(provider: FakeLlmProvider, over: Partial<RouterConfig> & { clock
     provider,
     db,
     quota: llmQuotaPort(db),
-    chains: { answer: [H, F5, F1], analyze: [H, F5], expand: [F1] },
+    chains: { answer: [H, F5, F1], analyze: [H, F5], expand: [F1], judge: [F5] },
     allowedModels: FREE_LLM_MODELS,
     limits: { [H]: { rpm: 4, rpd: 16, tpm: 200_000 }, [F5]: { rpm: 12, rpd: 400, tpm: 200_000 }, [F1]: { rpm: 8, rpd: 400, tpm: 200_000 } },
     taskShares: { analyze: { [H]: 16 } },
@@ -139,7 +139,7 @@ describe("ModelRouter fallback (plan §4.1)", () => {
     const base = { APP_PROFILE: "free", DATABASE_URL: "postgres://x/y", GEMINI_API_KEY: "k", CLOUDFLARE_ACCOUNT_ID: "a", CLOUDFLARE_API_TOKEN: "t" };
     expect(() => validateModels(parseEnv({ ...base, LLM_CHAIN_ANSWER: "gemini-4-hydrogen,claude-opus-5-6" }))).toThrow(ProfileError);
     expect(() => validateModels(parseEnv({ ...base, LLM_CHAIN_ANSWER: "gemini-3.8-flash" }))).toThrow(ProfileError);
-    expect(() => router(new FakeLlmProvider(), { chains: { answer: ["claude-opus-5-6"], analyze: [H], expand: [F1] } })).toThrow(/not allowed/);
+    expect(() => router(new FakeLlmProvider(), { chains: { answer: ["claude-opus-5-6"], analyze: [H], expand: [F1], judge: [F5] } })).toThrow(/not allowed/);
   });
 
   it("pinned model (eval mode): one model, no fallback", async () => {
@@ -214,7 +214,7 @@ describe("ModelRouter quotas (plan §5)", () => {
     expect(parseEnv({ DATABASE_URL: "postgres://u:p@127.0.0.1:5432/x" }).LLM_CHAIN_ANALYZE).toEqual([F5]);
     const opted = parseEnv({ DATABASE_URL: "postgres://u:p@127.0.0.1:5432/x", LLM_CHAIN_ANALYZE: "gemini-4-hydrogen,gemini-3.5-flash-lite" });
     expect(opted.LLM_CHAIN_ANALYZE).toEqual([H, F5]);
-    expect(() => router(new FakeLlmProvider(), { chains: { answer: [F5, F1], analyze: opted.LLM_CHAIN_ANALYZE, expand: [F1] } })).not.toThrow();
+    expect(() => router(new FakeLlmProvider(), { chains: { answer: [F5, F1], analyze: opted.LLM_CHAIN_ANALYZE, expand: [F1], judge: [F5] } })).not.toThrow();
   });
 
   it("deadline: the first-text timer is cut at the request deadline -> DEADLINE, no cooldown, no fallback", async () => {

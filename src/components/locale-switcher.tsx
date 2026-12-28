@@ -40,14 +40,15 @@ function LocaleLinks({ idPrefix, query }: { idPrefix: string; query: Record<stri
                 locale={locale}
                 lang={locale}
                 hrefLang={locale}
-                aria-label={t(locale)}
                 aria-current={isActive ? "true" : undefined}
                 data-locale-option={locale}
                 className={`inline-flex min-h-9 min-w-10 items-center justify-center rounded px-2.5 font-mono text-sm transition-colors ${
                   isActive ? "bg-surface-raised font-semibold text-text" : "text-muted hover:text-text"
                 }`}
               >
+                {/* The accessible name starts with the visible text (WCAG 2.5.3): "TR Türkçe". */}
                 {locale.toUpperCase()}
+                <span className="sr-only"> {t(locale)}</span>
               </Link>
             </li>
           );

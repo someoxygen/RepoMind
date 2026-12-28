@@ -29,6 +29,6 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120_000,
     // Live answers on (fake LLM); the region check reads x-vercel-ip-country, which the Ask spec sends.
-    env: { APP_PROFILE: "fake", DATABASE_URL: TEST_DATABASE_URL, LOG_LEVEL: "warn", LIVE_ASK_ENABLED: "true", REGION_CHECK: "vercel" },
+    env: { APP_PROFILE: "fake", DATABASE_URL: TEST_DATABASE_URL, LOG_LEVEL: "warn", LIVE_ASK_ENABLED: "true", REGION_CHECK: "vercel", TRUSTED_PROXY: "vercel" },
   },
 });

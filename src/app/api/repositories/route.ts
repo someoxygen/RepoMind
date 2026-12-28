@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
         limits: { submitPerMinute: config.QUOTA_IP_REPO_SUBMIT_PER_MIN, submitPerDay: config.QUOTA_IP_REPO_SUBMIT_PER_DAY, newIndexPerDay: config.QUOTA_IP_INDEX_PER_DAY },
       },
       parsed.data.url,
-      hashIp(clientIp(request), config.IP_HASH_SECRET),
+      hashIp(clientIp(request, config.TRUSTED_PROXY), config.IP_HASH_SECRET),
     );
     if (result.ok) {
       // Logged without the URL or IP.

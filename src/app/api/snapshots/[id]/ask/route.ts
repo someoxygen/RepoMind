@@ -64,7 +64,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     return errorResponse("REGION_UNAVAILABLE", requestId);
   }
 
-  const ipHash = hashIp(clientIp(request), config.IP_HASH_SECRET);
+  const ipHash = hashIp(clientIp(request, config.TRUSTED_PROXY), config.IP_HASH_SECRET);
   const limit = await hitRateLimit(db, ipHash, "ask", [{ window: "day", max: config.QUOTA_IP_ASK_PER_DAY }]);
   if (!limit.allowed) return errorResponse("RATE_LIMITED", requestId, { retryAfterSec: limit.retryAfterSeconds });
 

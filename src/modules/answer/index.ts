@@ -1,4 +1,4 @@
-export { buildRouter } from "./router";
+export { buildRouter, modelLimits } from "./router";
 export { expandQuery, parseTerms, type Expansion } from "./expand";
 export { answerQuestion, ANSWER_PROMPTS, CURRENT_ANSWER_PROMPT, type AnswerPromptVersion, capHistory, isOverviewQuestion, searchTextFor, HISTORY_MAX_TURNS, HISTORY_MAX_TOKENS } from "./answer";
 export type { AnswerDeps, AnswerInput, AnswerSnapshot, AnswerTrace } from "./answer";

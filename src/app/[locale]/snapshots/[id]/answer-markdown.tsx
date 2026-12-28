@@ -44,12 +44,13 @@ export function AnswerMarkdown({ text, citations, onCite, citeLabel }: { text: s
             type="button"
             onClick={() => onCite(c)}
             className="mx-0.5 inline-flex min-w-6 items-center justify-center rounded bg-citation-bg px-1.5 align-baseline font-mono text-xs font-semibold text-citation hover:underline"
-            aria-label={citeLabel(c)}
             title={`${c.path}:${c.startLine}-${c.endLine}`}
             data-testid="citation"
             data-path={c.path}
           >
+            {/* Name = visible number + description, so voice control can say what is shown (WCAG 2.5.3). */}
             {children}
+            <span className="sr-only"> {citeLabel(c)}</span>
           </button>
         );
       }
