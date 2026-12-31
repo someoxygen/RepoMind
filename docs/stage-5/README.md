@@ -209,7 +209,7 @@ Not: makinede bana ait olmayan, ayrık bir kilo worktree'si var (`C:/Users/Dizut
 
 ## 8. Onay
 
-Aşama 5, 2026-12-28'de 17 düzeltmeyle onaylandı; düzeltmeler §9'da. Bekleyen tek onay: değişen 7 kayıtlı yanıt (§9.3). Önceki onay listesi (insan kontrolü, hakem, kayıtlı yanıtlar) bu düzeltmelerle kapandı.
+Aşama 5, 2026-12-28'de 17 düzeltmeyle onaylandı; düzeltmeler §9'da. Kayıtlı yanıtlar: 2027-01-01'de hazırlanmış 8 yanıttan 5'i onaylandı (`axios-interceptors`, `axios-validate-status`, `hono-route-mount`, `scrapy-middleware-order`, `scrapy-dupefilter`); 3'ü (`scrapy-flow`, `axios-merge-config`, `hono-compose` TR) aynı gün istenen düzeltmelerle yeniden onay bekliyor (§9.3). Önceki onay listesi (insan kontrolü, hakem, kayıtlı yanıtlar) bu düzeltmelerle kapandı.
 
 ## 9. Onaydan sonraki düzeltmeler (2026-12-28)
 

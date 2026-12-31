@@ -280,7 +280,7 @@ Axios chooses an adapter by iterating through an ordered priority list of adapte
 
 ### axios-interceptors
 
-**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
+**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onaylandı (2027-01-01)
 
 > Gözden geçirme: TR typo fixed ('sondan ekneye'); EN step 2: the setting is read from the request's config.transitional, not from the interceptor. Test and README citations dropped.
 
@@ -445,7 +445,7 @@ By default request interceptors run in the reverse order of registration (the la
 
 **Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
 
-> Gözden geçirme: TR rewritten from the code like EN; both now explain that data comes only from the request, how headers are merged and the priority rule for the other fields. axios.create() is cited (lib/axios.js: create() merges the instance config into the defaults with mergeConfig).
+> Gözden geçirme: TR rewritten from the code like EN; both now explain that data comes only from the request, how headers are merged and the priority rule for the other fields. axios.create() is cited (lib/axios.js: create() merges the instance config into the defaults with mergeConfig). 2027-01-01 review: step 6 now gives the mergeDirectKeys exception: an explicit validateStatus: undefined is written by default and not written when transitional.validateStatusUndefinedResolves is false (c11, c12).
 
 **TR:** axios örnek (instance) varsayılanlarını istek başına verilen ayarlarla nasıl birleştiriyor?
 
@@ -456,7 +456,7 @@ axios, örneğin varsayılanlarını (`this.defaults`, ör. `axios.create()` ile
 3. **`data`** (`url` ve `method` gibi) `valueFromConfig2` kullanır: yalnızca isteğin ayarlarından alınır, varsayılanlardan asla gelmez [[c3]][[c4]].
 4. **`headers`** `mergeHeaders` ile birleştirilir: varsayılan ve isteğe ait başlık nesneleri derinlemesine birleştirilir, adlar büyük/küçük harf ayrımı olmadan karşılaştırılır ve istekte verilen başlık kazanır [[c3]][[c6]]. `_request` daha sonra varsayılanların `common` ve metoda özel bölümlerini (ör. `headers.get`) isteğin başlıklarına düzleştirir [[c9]].
 5. **Diğer alanlar** (`baseURL`, `timeout`, `adapter`, `responseType`, `withCredentials` gibi) `defaultToConfig2` kullanır: istekte tanımlıysa isteğin değeri, değilse varsayılan değer [[c3]][[c5]]. `params` iç içe birleştirilir (`mergeParams`); `validateStatus` ise `mergeDirectKeys` kullanır: isteğin ayarlarında bu anahtar varsa, değeri `null` olsa bile o kazanır [[c3]][[c8]].
-6. Sonucu `undefined` olan değerler birleştirilmiş ayarlara yazılmaz [[c2]].
+6. Sonucu `undefined` olan değerler birleştirilmiş ayarlara yazılmaz; tek istisna `mergeDirectKeys` ile birleştirilen anahtarlardır [[c2]][[c8]]. Bu yüzden istekte açıkça verilen `validateStatus: undefined` varsayılan olarak `undefined` değeriyle yazılır (varsayılanlarda `transitional.validateStatusUndefinedResolves` `true`) [[c2]][[c12]]. Bu seçenek `false` ise (önce isteğin, sonra varsayılanların `transitional` ayarından okunur) yazılmaz: varsayılan `validateStatus` korunur, varsayılan yoksa anahtar silinir [[c2]][[c11]].
 
 **EN:** How does axios merge instance defaults with the config passed to a single request?
 
@@ -467,7 +467,7 @@ axios merges the instance defaults (`this.defaults`, for example from `axios.cre
 3. **`data`** (like `url` and `method`) uses `valueFromConfig2`: it is taken only from the request config, never from the defaults [[c3]][[c4]].
 4. **`headers`** use `mergeHeaders`: the default and request header objects are deep-merged, names compared case-insensitively, and a header set in the request wins [[c3]][[c6]]. Later in `_request` the `common` and method buckets of the defaults (for example `headers.get`) are flattened into the request's headers [[c9]].
 5. **Other fields** such as `baseURL`, `timeout`, `adapter`, `responseType` and `withCredentials` use `defaultToConfig2`: the request value if it is defined, otherwise the default [[c3]][[c5]]. `params` are merged recursively (`mergeParams`), and `validateStatus` uses `mergeDirectKeys`: if the request config has the key, its value wins even when it is `null` [[c3]][[c8]].
-6. Values that end up `undefined` are not copied into the merged config [[c2]].
+6. Values that end up `undefined` are not copied into the merged config, with one exception: keys merged with `mergeDirectKeys` [[c2]][[c8]]. So an explicit `validateStatus: undefined` in the request is written as `undefined` by default (`transitional.validateStatusUndefinedResolves` is `true` in the defaults) [[c2]][[c12]]. When that option is `false` (read from the request's `transitional` first, then from the defaults'), it is not written: the default `validateStatus` is kept, or the key is removed when there is no default [[c2]][[c11]].
 
 > Sembol denetimi: TR tüm adlar atıf yapılan kodda var; EN tüm adlar atıf yapılan kodda var
 
@@ -786,11 +786,57 @@ axios merges the instance defaults (`this.defaults`, for example from `axios.cre
   44  }
 ```
 
+**c11** `lib/core/mergeConfig.js:122-146` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/core/mergeConfig.js#L122-L146))
+
+```js
+ 122  function getMergedTransitionalOption(config1, config2, prop) {
+ 123    const transitional2 = utils.hasOwnProp(config2, 'transitional')
+ 124      ? config2.transitional
+ 125      : undefined;
+ 126  
+ 127    if (!utils.isUndefined(transitional2)) {
+ 128      if (utils.isPlainObject(transitional2)) {
+ 129        if (utils.hasOwnProp(transitional2, prop)) {
+ 130          return transitional2[prop];
+ 131        }
+ 132      } else {
+ 133        return undefined;
+ 134      }
+ 135    }
+ 136  
+ 137    const transitional1 = utils.hasOwnProp(config1, 'transitional')
+ 138      ? config1.transitional
+ 139      : undefined;
+ 140  
+ 141    if (utils.isPlainObject(transitional1) && utils.hasOwnProp(transitional1, prop)) {
+ 142      return transitional1[prop];
+ 143    }
+ 144  
+ 145    return undefined;
+ 146  }
+```
+
+**c12** `lib/defaults/transitional.js:1-11` ([GitHub](https://github.com/axios/axios/blob/336118113ba94460b58e93842315e8701163ab9f/lib/defaults/transitional.js#L1-L11))
+
+```js
+   1  'use strict';
+   2  
+   3  export default {
+   4    silentJSONParsing: true,
+   5    forcedJSONParsing: true,
+   6    clarifyTimeoutError: false,
+   7    legacyInterceptorReqResOrdering: true,
+   8    advertiseZstdAcceptEncoding: false,
+   9    validateStatusUndefinedResolves: true,
+  10    encodeBasicAuthUsername: false,
+  11  };
+```
+
 </details>
 
 ### axios-validate-status
 
-**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
+**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onaylandı (2027-01-01)
 
 > Gözden geçirme: lib/defaults/index.js (the default validateStatus) and lib/core/settle.js added to both languages; both languages now have the same scope.
 
@@ -1209,7 +1255,7 @@ Here is how `SmartRouter` picks a router step by step:
 
 **Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
 
-> Gözden geçirme: Rechecked against the cited code (item 13): the TR draft named a `nextFn` that does not exist (the code passes an inline arrow function as next); fixed, and the onNotFound step the EN answer has was added to TR. EN unchanged.
+> Gözden geçirme: Rechecked against the cited code (item 13): the TR draft named a `nextFn` that does not exist (the code passes an inline arrow function as next); fixed, and the onNotFound step the EN answer has was added to TR. EN unchanged. 2027-01-01 review: TR step 8 now says it is the context (context.finalized), not res, that must not be finalized.
 
 **TR:** Hono'da middleware zinciri (compose ve next) nasıl çalışıyor?
 
@@ -1224,7 +1270,7 @@ Hono'da middleware zinciri, `koa-compose` paketinden esinlenen `compose` fonksiy
 5. İşleyici mevcutsa `await handler(context, () => { ... })` çağrısı `try...catch` içinde çalıştırılır; ikinci argüman olarak verilen fonksiyon (middleware'in `next`'i) `dispatch(i + 1)` çağırarak bir sonraki middleware'e geçer [[c1]].
 6. Çalışma sırasında bir hata fırlatılırsa ve `onError` tanımlıysa, hata `toError(err)` ile dönüştürülüp `context.error` alanına atanır, ardından `onError` çalıştırılır; aksi takdirde hata yeniden fırlatılır [[c2]][[c1]].
 7. İşleyici yoksa ve `context.finalized` `false` ise, tanımlıysa `onNotFound(context)` çalıştırılır [[c1]].
-8. İşleyici bittikten sonra dönen sonuç (`res`) henüz `finalized` değilse veya hata oluştuysa `context.res` içerisine kaydedilir ve `context` döndürülür [[c1]].
+8. Son olarak bir sonuç (`res`) döndüyse ve `context` henüz sonlandırılmamışsa (`context.finalized` `false`) ya da hata oluştuysa, `res` `context.res` alanına yazılır ve `context` döndürülür [[c1]].
 
 **EN:** How does the middleware chain (compose and next) work in Hono?
 
@@ -1425,7 +1471,7 @@ The `c.json()` method serializes the provided object into a JSON string, sets a 
 
 ### hono-route-mount
 
-**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
+**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onaylandı (2027-01-01)
 
 > Gözden geçirme: Checked #clone: the sub-app clone shares the parent's router and route list, so the routes end up in the parent app (the TR draft implied they were added to the sub-app). EN: basepath -> basePath.
 
@@ -1581,7 +1627,7 @@ The `c.json()` method serializes the provided object into a JSON string, sets a 
 
 **Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
 
-> Gözden geçirme: Rewritten as spider -> engine -> scheduler -> engine -> downloader -> response, every step with its code; the TR draft missed the scheduler step.
+> Gözden geçirme: Rewritten as spider -> engine -> scheduler -> engine -> downloader -> response, every step with its code; the TR draft missed the scheduler step. 2027-01-01 review: step 3 now says an unserializable request also goes to the memory queue (_dqpush() returns False, c16); step 5 now separates the request's own delay meta wait (_delay_request(), c17) from the slot download delay applied in _process_queue() (c18).
 
 **TR:** Scrapy'de bir istek örümcekten engine, scheduler ve downloader üzerinden nasıl geçiyor?
 
@@ -1589,9 +1635,9 @@ Bir istek örümcek → engine → scheduler → engine → downloader yolunu iz
 
 1. **Örümcek → engine.** Engine, `_process_start_next()` içinde `Spider.start()` çıktısını okur; gelen her `Request` `self.crawl()` ile işlenir (item'lar item pipeline'larına gider) [[c1]].
 2. **Engine → scheduler.** `crawl()`, `_schedule_request()` fonksiyonunu çağırır ve döngünün bir sonraki adımını planlar [[c2]]. `_schedule_request()` önce `request_scheduled` sinyalini gönderir (bir dinleyici `IgnoreRequest` ile isteği düşürebilir), sonra `scheduler.enqueue_request(request)` ile isteği scheduler'a ekler; scheduler isteği kabul etmezse `request_dropped` sinyali gönderilir [[c3]].
-3. **Scheduler içinde.** `enqueue_request()` önce yinelenen istek filtresine sorar (`dont_filter` yoksa), sonra isteği disk kuyruğuna, disk kuyruğu yoksa bellek kuyruğuna koyar [[c4]].
+3. **Scheduler içinde.** `enqueue_request()` önce yinelenen istek filtresine sorar (`dont_filter` yoksa), sonra isteği `_dqpush()` ile disk kuyruğuna koymayı dener. Disk kuyruğu yoksa ya da istek serileştirilemiyorsa `_dqpush()` `False` döner (serileştirme hatasında bir kez uyarı loglanır ve `scheduler/unserializable` sayılır); iki durumda da istek `_mqpush()` ile bellek kuyruğuna konur [[c4]][[c16]].
 4. **Scheduler → engine.** Engine geri çekilmesi gerekmediği sürece `_start_scheduled_requests()` içinde `_start_scheduled_request()` fonksiyonunu çağırmaya devam eder [[c5]]. Bu fonksiyon sıradaki isteği `scheduler.next_request()` ile alır (bellek ve disk kuyruklarındaki en yüksek öncelikli istek) ve `_download(request)` adımını başlatır [[c6]][[c7]].
-5. **Engine → downloader.** `_download()`, `downloader.fetch(request)` çağırır; sonuç bir yanıtsa loglar ve `response_received` sinyalini gönderir [[c8]]. `Downloader.fetch()`, downloader middleware'lerini `middleware.download_async(self._enqueue_request, request)` ile çalıştırır [[c9]]: önce `process_request` metotları, sonra indirme, ardından `process_response` [[c10]]. `_enqueue_request()` indirme gecikmesini bekler ve isteği kendi indirme slotunun kuyruğuna koyar [[c11]].
+5. **Engine → downloader.** `_download()`, `downloader.fetch(request)` çağırır; sonuç bir yanıtsa loglar ve `response_received` sinyalini gönderir [[c8]]. `Downloader.fetch()`, downloader middleware'lerini `middleware.download_async(self._enqueue_request, request)` ile çalıştırır [[c9]]: önce `process_request` metotları, sonra indirme, ardından `process_response` [[c10]]. `_enqueue_request()` önce `_delay_request()` çağırır; bu fonksiyon yalnızca isteğin kendi `delay` meta süresini, istek bir slot almadan önce bekler [[c11]][[c17]]. Sonra isteği indirme slotunun kuyruğuna koyar ve `_process_queue()` çağırır [[c11]]. Slotun indirme gecikmesi `_process_queue()` içinde uygulanır: slotun son isteğinden bu yana `slot.download_delay()` süresi geçmediyse kuyruk işleme `call_later` ile ertelenir [[c18]].
 6. **Yanıt → engine → örümcek.** Sonucu `_handle_downloader_output()` alır: bir `Request` ise (örneğin bir middleware'den gelen yönlendirme) yeniden `crawl()` ile işlenir, bir yanıtsa `scraper.enqueue_scrape()` fonksiyonuna verilir [[c12]]. Scraper, örümcek middleware'lerini çalıştırır ve isteğin callback'ini, callback yoksa `spider._parse` metodunu çağırır [[c13]][[c14]].
 7. **Başa dönüş.** Callback'in ürettiği yeni istekler yeniden `engine.crawl()` fonksiyonuna verilir ve aynı döngüye girer [[c15]].
 
@@ -1601,9 +1647,9 @@ A request goes spider → engine → scheduler → engine → downloader, and th
 
 1. **Spider → engine.** The engine reads `Spider.start()` in `_process_start_next()`; every `Request` it yields is passed to `self.crawl()` (items go to the item pipelines) [[c1]].
 2. **Engine → scheduler.** `crawl()` calls `_schedule_request()` and schedules the next loop iteration [[c2]]. `_schedule_request()` sends the `request_scheduled` signal (a handler can drop the request with `IgnoreRequest`) and calls `scheduler.enqueue_request(request)`; if the scheduler refuses it, the `request_dropped` signal is sent [[c3]].
-3. **Inside the scheduler.** `enqueue_request()` asks the duplicate filter first (unless `dont_filter`), then pushes the request to the disk queue, or to the memory queue when there is none [[c4]].
+3. **Inside the scheduler.** `enqueue_request()` asks the duplicate filter first (unless `dont_filter`), then tries the disk queue with `_dqpush()`. `_dqpush()` returns `False` when there is no disk queue or when the request cannot be serialized (it logs a warning once and counts `scheduler/unserializable`); in both cases the request goes to the memory queue with `_mqpush()` [[c4]][[c16]].
 4. **Scheduler → engine.** While the engine does not need to back out, `_start_scheduled_requests()` keeps calling `_start_scheduled_request()` [[c5]]. That method takes the next request with `scheduler.next_request()` (the highest priority from the memory and disk queues) and starts `_download(request)` [[c6]][[c7]].
-5. **Engine → downloader.** `_download()` calls `downloader.fetch(request)` and, for a response, logs it and sends the `response_received` signal [[c8]]. `Downloader.fetch()` runs the downloader middlewares through `middleware.download_async(self._enqueue_request, request)` [[c9]]: `process_request` methods first, then the download itself, then `process_response` [[c10]]. `_enqueue_request()` waits for the download delay and puts the request into its download slot's queue [[c11]].
+5. **Engine → downloader.** `_download()` calls `downloader.fetch(request)` and, for a response, logs it and sends the `response_received` signal [[c8]]. `Downloader.fetch()` runs the downloader middlewares through `middleware.download_async(self._enqueue_request, request)` [[c9]]: `process_request` methods first, then the download itself, then `process_response` [[c10]]. `_enqueue_request()` first calls `_delay_request()`, which waits only for the request's own `delay` meta deadline, before the request takes a slot [[c11]][[c17]]. It then puts the request into its download slot's queue and calls `_process_queue()` [[c11]]. The slot's download delay is applied in `_process_queue()`: if `slot.download_delay()` has not passed since the slot's last request, processing is postponed with `call_later` [[c18]].
 6. **Response → engine → spider.** `_handle_downloader_output()` gets the result: a `Request` (for example a redirect from a middleware) goes back to `crawl()`, a response goes to `scraper.enqueue_scrape()` [[c12]]. The scraper runs the spider middlewares and calls the request's callback, or `spider._parse` when there is none [[c13]][[c14]].
 7. **Back to the start.** Requests yielded by the callback are passed to `engine.crawl()` again, so they enter the same loop [[c15]].
 
@@ -2153,11 +2199,113 @@ A request goes spider → engine → scheduler → engine → downloader, and th
  495              await self.start_itemproc_async(output, response=response)
 ```
 
+**c16** `scrapy/core/scheduler.py:482-506` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/scheduler.py#L482-L506))
+
+```py
+ 482      def _dqpush(self, request: Request) -> bool:
+ 483          if self.dqs is None:
+ 484              return False
+ 485          try:
+ 486              self.dqs.push(request)
+ 487          except ValueError as e:  # non serializable request
+ 488              if self.logunser:
+ 489                  msg = (
+ 490                      "Unable to serialize request: %(request)s - reason:"
+ 491                      " %(reason)s - no more unserializable requests will be"
+ 492                      " logged (stats being collected)"
+ 493                  )
+ 494                  logger.warning(
+ 495                      msg,
+ 496                      {"request": request, "reason": e},
+ 497                      exc_info=True,
+ 498                      extra={"spider": self.spider},
+ 499                  )
+ 500                  self.logunser = False
+ 501              assert self.stats is not None
+ 502              self.stats.inc_value("scheduler/unserializable")
+ 503              return False
+ 504          finally:
+ 505              self._sync_dqs_state()
+ 506          return True
+```
+
+**c17** `scrapy/core/downloader/__init__.py:458-477` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/downloader/__init__.py#L458-L477))
+
+```py
+ 458      async def _delay_request(self, request: Request) -> None:
+ 459          """Hold *request* until the deadline of its ``delay`` meta key.
+ 460  
+ 461          The wait happens before the request gets a slot, so it does not take a
+ 462          slot concurrency spot.
+ 463          """
+ 464          # A request that skipped the scheduler, e.g. one from
+ 465          # ExecutionEngine.download_async(), starts its countdown here.
+ 466          _start_delay_countdown(request)
+ 467          countdown = request.meta.pop(_DELAY_DEADLINE_META_KEY, None)
+ 468          if countdown is None:
+ 469              return
+ 470          delay, deadline = countdown
+ 471          # A deadline further away than the delay means the clock moved backwards
+ 472          # since it was set, which takes a crawl resumed from a disk queue, e.g.
+ 473          # on a machine with a lagging clock. Capping keeps the wait to what the
+ 474          # delay asked for.
+ 475          wait = min(deadline - time(), delay)
+ 476          if wait > 0:
+ 477              await sleep(wait)
+```
+
+**c18** `scrapy/core/downloader/__init__.py:511-552` ([GitHub](https://github.com/scrapy/scrapy/blob/7fe6b3c90a273d1a749fbb363731e9c9361d17bc/scrapy/core/downloader/__init__.py#L511-L552))
+
+```py
+ 511      def _process_queue(self, slot: Slot) -> None:
+ 512          if slot.latercall:
+ 513              # block processing until slot.latercall is called
+ 514              return
+ 515  
+ 516          # Delay queue processing if a download_delay is configured
+ 517          now = monotonic()
+ 518          delay = slot.download_delay()
+ 519          if delay:
+ 520              penalty = delay - now + slot.lastseen
+ 521              if penalty > 0:
+ 522                  slot.latercall = call_later(penalty, self._latercall, slot)
+ 523                  return
+ 524  
+ 525          # Process enqueued requests if there are free slots to transfer for this slot
+ 526          while slot.queue and slot.free_transfer_slots() > 0:
+ 527              index = self._next_transfer_index(slot)
+ 528              if index is None:
+ 529                  break
+ 530              request, queue_dfd = slot.queue[index]
+ 531              del slot.queue[index]
+ 532              slot.lastseen = now
+ 533              # Do this immediately so that following free_transfer_slots() calls
+ 534              # account for this request.
+ 535              slot.transferring.add(request)
+ 536              if request in self.middleware._unscheduled_requests:
+ 537                  self._unscheduled_transfers += 1
+ 538                  self._unscheduled_rough_size += self.middleware._rough_size(request)
+ 539                  self._cancel_size_bypass()
+ 540              else:
+ 541                  slot._scheduled_queued -= 1
+ 542              download_dfd = deferred_from_coro(
+ 543                  self._wait_for_download(slot, request, queue_dfd)
+ 544              )
+ 545              assert isinstance(download_dfd, Deferred)
+ 546              self._download_tasks[request] = download_dfd
+ 547              download_dfd.addBoth(self._download_task_done, request)
+ 548              download_dfd.addBoth(self._release_unstarted, slot, request, queue_dfd)
+ 549              # prevent burst if inter-request delays were configured
+ 550              if delay:
+ 551                  self._process_queue(slot)
+ 552                  break
+```
+
 </details>
 
 ### scrapy-middleware-order
 
-**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
+**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onaylandı (2027-01-01)
 
 > Gözden geçirme: Citations to the ordering code added (scrapy/utils/conf.py build_component_list, the manager, the _BASE merge); :setting:`...` markup removed.
 
@@ -2381,7 +2529,7 @@ Each downloader middleware has an order number: Scrapy merges `DOWNLOADER_MIDDLE
 
 ### scrapy-dupefilter
 
-**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
+**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onaylandı (2027-01-01)
 
 > Gözden geçirme: c5 used to show DiskDupeFilter; now based on RFPDupeFilter.request_seen, the fingerprint and default_settings.py:386. shell.py and test citations removed.
 

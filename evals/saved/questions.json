@@ -21,7 +21,8 @@
       "question": {
         "tr": "axios'ta istek ve yanıt interceptor'ları hangi sırayla çalışıyor?",
         "en": "In what order do axios request and response interceptors run?"
-      }
+      },
+      "approved": "2027-01-01"
     },
     {
       "id": "axios-merge-config",
@@ -38,7 +39,8 @@
         "tr": "axios varsayılan validateStatus ile hangi HTTP durum kodlarında isteği hata olarak reddediyor, bu nasıl değiştirilir?",
         "en": "With the default validateStatus, for which HTTP status codes does axios reject the request as an error, and how can that be changed?"
       },
-      "note": "Soru metni validateStatus adını içeriyor: adı geçmeyen TR soru iki kez ret aldı (arama lib/defaults/index.js dosyasını getirmedi). EN yanıt yalnızca docs sayfalarına atıf yapıyor; değer (200-299) kodla uyumlu (lib/defaults/index.js:162-164)."
+      "note": "Soru metni validateStatus adını içeriyor: adı geçmeyen TR soru iki kez ret aldı (arama lib/defaults/index.js dosyasını getirmedi). EN yanıt yalnızca docs sayfalarına atıf yapıyor; değer (200-299) kodla uyumlu (lib/defaults/index.js:162-164).",
+      "approved": "2027-01-01"
     },
     {
       "id": "hono-router",
@@ -72,7 +74,8 @@
       "question": {
         "tr": "Hono'da app.route() bir alt uygulamayı bir yol önekiyle nasıl bağlıyor?",
         "en": "How does app.route() mount a sub-app under a path prefix in Hono?"
-      }
+      },
+      "approved": "2027-01-01"
     },
     {
       "id": "scrapy-flow",
@@ -90,7 +93,8 @@
         "tr": "Scrapy downloader middleware'lerinin sırası nasıl belirleniyor?",
         "en": "How is the order of Scrapy downloader middlewares decided?"
       },
-      "note": "Yalnızca docs ve default_settings.py atıfı var; sıralamayı yapan kod (scrapy/utils/conf.py build_component_list) bağlama girmedi. İçerik docs ile uyumlu."
+      "note": "Yalnızca docs ve default_settings.py atıfı var; sıralamayı yapan kod (scrapy/utils/conf.py build_component_list) bağlama girmedi. İçerik docs ile uyumlu.",
+      "approved": "2027-01-01"
     },
     {
       "id": "scrapy-dupefilter",
@@ -99,7 +103,8 @@
         "tr": "Scrapy varsayılan DUPEFILTER_CLASS ile bir isteğin daha önce görüldüğüne nasıl karar veriyor?",
         "en": "With the default DUPEFILTER_CLASS, how does Scrapy decide that a request has already been seen?"
       },
-      "note": "Soru metni DUPEFILTER_CLASS adını içeriyor: adı geçmeyen TR soru bir kez ret aldı, bir kez de varsayılanı yanlış olarak BaseDupeFilter dedi (doğrusu RFPDupeFilter, scrapy/settings/default_settings.py:386). Atıfların bazıları zayıf (scrapy/commands/shell.py, tests/test_dupefilters.py)."
+      "note": "Soru metni DUPEFILTER_CLASS adını içeriyor: adı geçmeyen TR soru bir kez ret aldı, bir kez de varsayılanı yanlış olarak BaseDupeFilter dedi (doğrusu RFPDupeFilter, scrapy/settings/default_settings.py:386). Atıfların bazıları zayıf (scrapy/commands/shell.py, tests/test_dupefilters.py).",
+      "approved": "2027-01-01"
     },
     {
       "id": "scrapy-autothrottle",
