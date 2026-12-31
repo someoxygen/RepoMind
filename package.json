@@ -20,6 +20,7 @@
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env scripts/db-migrate.ts",
+    "db:migrate:neon": "tsx --env-file-if-exists=.env scripts/db-migrate.ts --neon",
     "job:fake": "tsx --env-file-if-exists=.env scripts/enqueue-fake-job.ts",
     "lint": "eslint . && depcruise src --config .dependency-cruiser.cjs",
     "typecheck": "tsc --noEmit",
@@ -55,7 +56,10 @@
     "saved:draft": "tsx --env-file-if-exists=.env scripts/saved-answers.ts",
     "perf": "tsx scripts/perf.ts",
     "screenshots:diagram": "tsx --env-file-if-exists=.env scripts/diagram-check.ts",
-    "analysis:tr-terms": "tsx --env-file-if-exists=.env scripts/fix-tr-terms.ts"
+    "analysis:tr-terms": "tsx --env-file-if-exists=.env scripts/fix-tr-terms.ts",
+    "demo:publish": "tsx --env-file-if-exists=.env scripts/demo-publish.ts",
+    "deploy:check": "tsx scripts/deploy-check.ts",
+    "vercel-build": "pnpm deploy:check && next build"
   },
   "dependencies": {
     "@dagrejs/dagre": "3.1.5",

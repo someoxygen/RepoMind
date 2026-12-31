@@ -29,7 +29,7 @@ describe("forged client IP headers", () => {
   it("REGION_CHECK=vercel needs TRUSTED_PROXY=vercel, and production needs the trusted proxy", () => {
     expect(() => parseEnv({ ...base, REGION_CHECK: "vercel" })).toThrow(/TRUSTED_PROXY=vercel/);
     expect(() => parseEnv({ ...base, REGION_CHECK: "vercel", TRUSTED_PROXY: "vercel" })).not.toThrow();
-    const prod = { ...base, APP_PROFILE: "free", VERCEL_ENV: "production", REGION_CHECK: "vercel", IP_HASH_SECRET: "x".repeat(32), GEMINI_API_KEY: "k", CLOUDFLARE_ACCOUNT_ID: "a", CLOUDFLARE_API_TOKEN: "t" };
+    const prod = { ...base, APP_PROFILE: "free", VERCEL_ENV: "production", REGION_CHECK: "vercel", INDEXING_ENABLED: "false", PUBLIC_BASE_URL: "https://repomind.example", IP_HASH_SECRET: "x".repeat(32), GEMINI_API_KEY: "k", CLOUDFLARE_ACCOUNT_ID: "a", CLOUDFLARE_API_TOKEN: "t" };
     expect(() => parseEnv({ ...prod, TRUSTED_PROXY: "none" })).toThrow(/TRUSTED_PROXY/);
     expect(() => parseEnv({ ...prod, TRUSTED_PROXY: "vercel" })).not.toThrow();
   });

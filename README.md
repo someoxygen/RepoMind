@@ -8,7 +8,7 @@ Repository: <https://github.com/someoxygen/RepoMind>
 
 RepoMind indexes a public GitHub repository, draws its architecture from real imports and answers questions with file and line citations. Portfolio project; not affiliated with GitHub or GitHub Next's Repo Mind.
 
-**Status: Stages 1-5 approved (Stage 5: quality, security, accessibility; approved on 2026-12-28 with follow-up fixes). Stage 6 (deploy) not started.** Repositories are downloaded as archives (never executed), filtered, chunked with tree-sitter, linked by their imports, embedded with Cloudflare Workers AI (`@cf/baai/bge-m3`, 1024 dimensions) and grouped into folder modules. Search combines exact vector search, full-text search, symbol and file-name matches with RRF and picks context with a tiered token budget. The Ask tab streams answers from the Gemini free tier (gemini-3.5-flash-lite, then gemini-3.1-flash-lite, then saved answers) through a model router (per-model quotas, cooldowns, a 55 s request deadline, region check) with citations that open the cited lines in a code panel, pinned to the commit. Answers to code questions rest on the source code and explain the flow step by step; when the behaviour depends on an option or setting, the code that sets its default is added to the context and the answer never guesses a default it cannot see (prompt `answer.v3`). Pages send a nonce-based Content Security Policy and the usual security headers; the main screens pass an automated WCAG 2.2 AA scan (axe) in both languages and themes and can be used with the keyboard alone. Measurements: [`docs/stage-2/README.md`](docs/stage-2/README.md), [`docs/stage-3a/README.md`](docs/stage-3a/README.md), [`docs/stage-3b/README.md`](docs/stage-3b/README.md), [`docs/stage-5/README.md`](docs/stage-5/README.md) (answer evaluation, security, accessibility, page speed); plan: [`docs/plan.md`](docs/plan.md).
+**Status: Stages 1-5 approved (Stage 5: quality, security, accessibility; approved on 2026-12-28 with follow-up fixes). Stage 6 (deploy) in progress: `demo:publish`, live settings checks and the deploy guide are done; nothing is deployed yet.** Repositories are downloaded as archives (never executed), filtered, chunked with tree-sitter, linked by their imports, embedded with Cloudflare Workers AI (`@cf/baai/bge-m3`, 1024 dimensions) and grouped into folder modules. Search combines exact vector search, full-text search, symbol and file-name matches with RRF and picks context with a tiered token budget. The Ask tab streams answers from the Gemini free tier (gemini-3.5-flash-lite, then gemini-3.1-flash-lite, then saved answers) through a model router (per-model quotas, cooldowns, a 55 s request deadline, region check) with citations that open the cited lines in a code panel, pinned to the commit. Answers to code questions rest on the source code and explain the flow step by step; when the behaviour depends on an option or setting, the code that sets its default is added to the context and the answer never guesses a default it cannot see (prompt `answer.v3`). Pages send a nonce-based Content Security Policy and the usual security headers; the main screens pass an automated WCAG 2.2 AA scan (axe) in both languages and themes and can be used with the keyboard alone. Measurements: [`docs/stage-2/README.md`](docs/stage-2/README.md), [`docs/stage-3a/README.md`](docs/stage-3a/README.md), [`docs/stage-3b/README.md`](docs/stage-3b/README.md), [`docs/stage-5/README.md`](docs/stage-5/README.md) (answer evaluation, security, accessibility, page speed); plan: [`docs/plan.md`](docs/plan.md).
 
 ## Requirements
 
@@ -126,6 +126,19 @@ Stage 5 results (30 questions written from the code and committed before any run
 With 15 questions per split the gap between the two is not a firm quality difference: three development questions hit places where search misses the file that sets a default. Human review of a 30% sample (9 items) agreed with the judge on 8 of 9 overall verdicts and on every citation verdict (the reviewer used AI assistance; 5 of the 9 were unanswerable questions). Query expansion was tried once on the development split and stayed off (Recall@5 66.7% → 62.5%). Details: [`docs/stage-5/README.md`](docs/stage-5/README.md), per-question tables: [`docs/stage-5/eval-runs.md`](docs/stage-5/eval-runs.md).
 
 Saved answers (shown when live answers are unavailable) are either saved model answers or answers prepared by hand from the cited code and reviewed; the Ask tab labels which one it is. `pnpm saved:draft --report` checks every citation against the snapshot's chunks and that the code names in each cited sentence appear in the cited code.
+
+## Deploy
+
+The live site (Vercel Hobby, functions in `fra1`; Neon Free in Frankfurt) serves the published demo repositories; indexing stays local. Step by step, including the environment variables and the preview-then-production order: [`docs/deploy.md`](docs/deploy.md).
+
+```bash
+pnpm db:migrate:neon          # migrations on NEON_DATABASE_URL (local .env only)
+pnpm demo:publish             # dry run: demo snapshots + approved saved answers, row counts, size estimate (stops over 700 MB)
+pnpm demo:publish --confirm   # write in one transaction; a second run changes nothing
+pnpm deploy:check             # what a Vercel build runs first: refuses wrong production/preview settings
+```
+
+Git pushes never deploy (`vercel.json`: `git.deploymentEnabled: false`); deployments are started by hand with the Vercel CLI.
 
 ## Profiles
 

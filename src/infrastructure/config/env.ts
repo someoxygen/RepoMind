@@ -166,13 +166,30 @@ export type Env = z.infer<typeof baseSchema>;
 
 export const envSchema = baseSchema.superRefine((env, ctx) => {
   const production = env.VERCEL_ENV === "production";
+  // Stage 6: a Vercel preview deployment gets the same live rules as production (docs/deploy.md).
+  const deployed = production || env.VERCEL_ENV === "preview";
+  const where = production ? "in production" : "in a Vercel preview";
 
-  if (production && env.REGION_CHECK === "off") {
+  if (deployed && env.REGION_CHECK === "off") {
     ctx.addIssue({
       code: "custom",
       path: ["REGION_CHECK"],
-      message: "REGION_CHECK=off is not allowed in production",
+      message: `REGION_CHECK=off is not allowed ${where}`,
     });
+  }
+  // The live site never indexes: the worker runs only locally (plan §10).
+  if (deployed && env.INDEXING_ENABLED) {
+    ctx.addIssue({ code: "custom", path: ["INDEXING_ENABLED"], message: `INDEXING_ENABLED=false is required ${where}` });
+  }
+  // Previews stay on saved answers; production turns live answers on only after the header check (plan R16).
+  if (env.VERCEL_ENV === "preview" && env.LIVE_ASK_ENABLED) {
+    ctx.addIssue({ code: "custom", path: ["LIVE_ASK_ENABLED"], message: "LIVE_ASK_ENABLED=false is required in a Vercel preview" });
+  }
+  if (production && !env.PUBLIC_BASE_URL) {
+    ctx.addIssue({ code: "custom", path: ["PUBLIC_BASE_URL"], message: "PUBLIC_BASE_URL is required in production" });
+  }
+  if (production && env.PUBLIC_BASE_URL && !env.PUBLIC_BASE_URL.startsWith("https://")) {
+    ctx.addIssue({ code: "custom", path: ["PUBLIC_BASE_URL"], message: "PUBLIC_BASE_URL must be an https:// URL in production" });
   }
   // x-vercel-ip-country is only trustworthy when Vercel's proxy overwrites it (Stage 5 security review).
   if (env.REGION_CHECK === "vercel" && env.TRUSTED_PROXY !== "vercel") {
@@ -182,25 +199,25 @@ export const envSchema = baseSchema.superRefine((env, ctx) => {
       message: "REGION_CHECK=vercel needs TRUSTED_PROXY=vercel: the country header is client-controlled without the platform proxy",
     });
   }
-  if (production && env.TRUSTED_PROXY !== "vercel") {
+  if (deployed && env.TRUSTED_PROXY !== "vercel") {
     ctx.addIssue({
       code: "custom",
       path: ["TRUSTED_PROXY"],
-      message: "TRUSTED_PROXY=vercel is required in production (per-IP limits)",
+      message: `TRUSTED_PROXY=vercel is required ${where} (per-IP limits)`,
     });
   }
-  if (production && env.APP_PROFILE === "fake") {
+  if (deployed && env.APP_PROFILE === "fake") {
     ctx.addIssue({
       code: "custom",
       path: ["APP_PROFILE"],
-      message: "APP_PROFILE=fake is not allowed in production",
+      message: `APP_PROFILE=fake is not allowed ${where}`,
     });
   }
-  if (production && !env.IP_HASH_SECRET) {
+  if (deployed && !env.IP_HASH_SECRET) {
     ctx.addIssue({
       code: "custom",
       path: ["IP_HASH_SECRET"],
-      message: "IP_HASH_SECRET is required in production",
+      message: `IP_HASH_SECRET is required ${where}`,
     });
   }
   if (env.IP_HASH_SECRET && env.IP_HASH_SECRET.length < 32) {
@@ -223,8 +240,8 @@ export const envSchema = baseSchema.superRefine((env, ctx) => {
     };
     if (llm === "gemini") requireKeys(["GEMINI_API_KEY"], "LLM_PROVIDER=gemini");
     if (embedding === "cloudflare") requireKeys(["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"], "EMBEDDING_PROVIDER=cloudflare");
-    if (production && (llm === "fake" || embedding === "fake" || repository === "fake")) {
-      ctx.addIssue({ code: "custom", path: ["APP_PROFILE"], message: "fake providers are not allowed in production" });
+    if (deployed && (llm === "fake" || embedding === "fake" || repository === "fake")) {
+      ctx.addIssue({ code: "custom", path: ["APP_PROFILE"], message: `fake providers are not allowed ${where}` });
     }
   }
   if (env.APP_PROFILE === "paid") {
@@ -274,7 +291,7 @@ function explain(issue: { path: PropertyKey[]; message: string }, source: Record
   const key = String(issue.path[0] ?? "");
   const kind = key ? blankKind(source[key]) : null;
   if (kind === "empty" || kind === "comment") {
-    const why = /is required( when .+| in production)$/.exec(issue.message)?.[1] ?? "";
+    const why = /is required( when .+| in production| in a Vercel preview)$/.exec(issue.message)?.[1] ?? "";
     const shape = kind === "comment" ? "has only a comment after '='" : "has no value after '='";
     return `${key}: is empty (its line ${shape}) but it is required${why}. Put the value right after '=' and keep comments on their own line.`;
   }
