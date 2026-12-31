@@ -105,7 +105,12 @@ export type RouterEvent =
   | { type: "text"; text: string }
   | { type: "done"; model: string; attempt: number; usage: LlmUsage; status: "completed" | "incomplete"; msToFirstText: number | null; ms: number };
 
-export type RouterErrorCode = "RATE_LIMITED" | "QUOTA_EXHAUSTED" | "STREAM_INTERRUPTED" | "SAFETY_BLOCKED" | "LLM_FAILED" | "ABORTED" | "DEADLINE";
+/**
+ * RATE_LIMITED: a minute limit (429, local RPM/TPM, a 429 cooldown) stopped at least one model.
+ * UNAVAILABLE: every model failed with 503/500 or a first-text timeout (or sits in the cooldown one
+ * left), with no rate or day limit involved; retrying soon may work, but it is not a rate limit.
+ */
+export type RouterErrorCode = "RATE_LIMITED" | "UNAVAILABLE" | "QUOTA_EXHAUSTED" | "STREAM_INTERRUPTED" | "SAFETY_BLOCKED" | "LLM_FAILED" | "ABORTED" | "DEADLINE";
 
 export class RouterError extends Error {
   constructor(
@@ -160,6 +165,8 @@ export class ModelRouter {
     const inputEstimate = ModelRouter.estimateInput(req);
     const skipped: { model: string; reason: FallbackReason }[] = [];
     let dayLimited = false;
+    // Whether a rate limit (not only 503s/timeouts) was involved; decides RATE_LIMITED vs UNAVAILABLE.
+    let rateLimited = false;
     let retryAt: Date | null = null;
     const noteRetry = (d: Date) => (retryAt = !retryAt || d < retryAt ? d : retryAt);
     let attempt = 0;
@@ -177,6 +184,7 @@ export class ModelRouter {
         skipped.push({ model, reason: "cooldown" });
         if (avail.reason === "quota_exceeded") dayLimited = true;
         else noteRetry(avail.until);
+        if (avail.reason !== "unavailable") rateLimited = true;
         continue;
       }
       const keys = this.keys(task, model, now);
@@ -186,6 +194,7 @@ export class ModelRouter {
         skipped.push({ model, reason: "quota_local" });
         if (await quota.dayFull(keys, estimate)) dayLimited = true;
         else noteRetry(new Date(quota.minuteStart(now).getTime() + 60_000));
+        rateLimited = true;
         continue;
       }
 
@@ -254,11 +263,13 @@ export class ModelRouter {
           case "rate_limited":
           case "too_many_requests":
             await recordRateLimited(db, provider.id, model, t);
+            rateLimited = true;
             skipped.push({ model, reason: "rate_limited" });
             noteRetry(new Date(t.getTime() + 60_000));
             continue;
           case "rate_limited_uncoded": {
             const c = await recordUncoded429(db, provider.id, model, t);
+            rateLimited = true;
             skipped.push({ model, reason: "rate_limited" });
             noteRetry(c.until);
             continue;
@@ -290,6 +301,8 @@ export class ModelRouter {
     const wait = retryAt ? Math.max(1, Math.ceil(((retryAt as Date).getTime() - this.now().getTime()) / 1000)) : undefined;
     // Plan §4.1: all minute-limited -> RATE_LIMITED (retry soon); any model out for the day -> saved answers.
     if (dayLimited) throw new RouterError("QUOTA_EXHAUSTED", { retryAfterSec: wait, skipped });
+    // Only 503s/timeouts: not a rate limit. (Stage 5: the Hydrogen judge's 503s were logged as RATE_LIMITED.)
+    if (!rateLimited) throw new RouterError("UNAVAILABLE", { retryAfterSec: wait ?? 30, skipped });
     throw new RouterError("RATE_LIMITED", { retryAfterSec: wait ?? 60, skipped });
   }
 

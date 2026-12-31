@@ -142,6 +142,28 @@ describe("ModelRouter fallback (plan §4.1)", () => {
     expect(() => router(new FakeLlmProvider(), { chains: { answer: ["claude-opus-5-6"], analyze: [H], expand: [F1], judge: [F5] } })).toThrow(/not allowed/);
   });
 
+  it("only 503s/timeouts (also their cooldowns) -> UNAVAILABLE, not RATE_LIMITED; a rate limit anywhere -> RATE_LIMITED", async () => {
+    // Stage 5: the pinned Hydrogen judge got 503s and the eval logged them as RATE_LIMITED.
+    const u = new LlmError("unavailable", 503, "service_unavailable");
+    const pinned = await collect(router(new FakeLlmProvider().script(H, [{ kind: "fail", error: u }])).route("judge", req, ctx({ pinnedModel: H })));
+    expect((pinned.error as RouterError).code).toBe("UNAVAILABLE");
+    expect((pinned.error as RouterError).details.skipped!.map((s) => s.reason)).toEqual(["unavailable"]);
+    // The next call finds Hydrogen in the 503 cooldown: still UNAVAILABLE, no request sent.
+    const p2 = new FakeLlmProvider();
+    const again = await collect(router(p2).route("judge", req, ctx({ pinnedModel: H })));
+    expect((again.error as RouterError).code).toBe("UNAVAILABLE");
+    expect(p2.calls).toHaveLength(0);
+
+    await resetDb(handle);
+    const all = await collect(router(new FakeLlmProvider().script("*", [{ kind: "fail", error: u }])).route("answer", req, ctx()));
+    expect((all.error as RouterError).code).toBe("UNAVAILABLE");
+
+    await resetDb(handle);
+    const rl = new LlmError("rate_limited", 429, "rate_limit_exceeded");
+    const mixed = await collect(router(new FakeLlmProvider().script(H, [{ kind: "fail", error: u }]).script("*", [{ kind: "fail", error: rl }])).route("answer", req, ctx()));
+    expect((mixed.error as RouterError).code).toBe("RATE_LIMITED");
+  });
+
   it("pinned model (eval mode): one model, no fallback", async () => {
     const p = new FakeLlmProvider().script(F5, [{ kind: "fail", error: new LlmError("rate_limited", 429, "rate_limit_exceeded") }]);
     const r = await collect(router(p).route("answer", req, ctx({ pinnedModel: F5 })));

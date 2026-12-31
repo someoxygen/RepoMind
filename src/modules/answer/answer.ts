@@ -302,6 +302,10 @@ export async function* answerQuestion(deps: AnswerDeps, input: AnswerInput, trac
       case "SAFETY_BLOCKED":
         yield { type: "error", code: "ANSWER_BLOCKED", requestId: input.requestId };
         return;
+      case "UNAVAILABLE":
+        // Every model returned 503/timeout: saved answers, like a deadline (not "retry in N s").
+        yield { type: "error", code: "UPSTREAM_UNAVAILABLE", requestId: input.requestId };
+        return;
       case "DEADLINE":
         deps.log?.warn("answer deadline reached", { requestId: input.requestId, model: error.details.model ?? null });
         yield { type: "error", code: "UPSTREAM_UNAVAILABLE", requestId: input.requestId };

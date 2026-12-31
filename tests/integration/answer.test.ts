@@ -235,6 +235,11 @@ describe("answer pipeline (fake LLM)", () => {
     expect(llm.calls).toHaveLength(1);
   });
 
+  it("every model 503 -> UPSTREAM_UNAVAILABLE (saved answers), not a rate limit", async () => {
+    const r = await ask(new FakeLlmProvider().script("*", [{ kind: "fail", error: new LlmError("unavailable", 503, "service_unavailable") }]), "How are failed jobs retried?");
+    expect(r.error!.code).toBe("UPSTREAM_UNAVAILABLE");
+  });
+
   it("all models rate-limited -> RATE_LIMITED with a retry time; daily quota gone -> QUOTA_EXHAUSTED", async () => {
     const rl = await ask(new FakeLlmProvider().script("*", [{ kind: "fail", error: new LlmError("rate_limited", 429, "rate_limit_exceeded") }]), "How are failed jobs retried?");
     expect(rl.error!.code).toBe("RATE_LIMITED");

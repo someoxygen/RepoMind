@@ -99,7 +99,7 @@ const RUNS = process.env.EVAL_RUNS_DIR ?? "evals/runs";
 const runDir = (id: string) => `${RUNS}/${id}`;
 /** A question gets up to this many extra attempts after 429/503/broken streams. */
 const MAX_RETRIES = 3;
-const TRANSIENT = new Set(["RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "STREAM_INTERRUPTED"]);
+const TRANSIENT = new Set(["RATE_LIMITED", "UNAVAILABLE", "UPSTREAM_UNAVAILABLE", "STREAM_INTERRUPTED"]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
