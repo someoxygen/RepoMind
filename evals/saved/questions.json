@@ -30,7 +30,8 @@
       "question": {
         "tr": "axios örnek (instance) varsayılanlarını istek başına verilen ayarlarla nasıl birleştiriyor?",
         "en": "How does axios merge instance defaults with the config passed to a single request?"
-      }
+      },
+      "approved": "2027-01-01"
     },
     {
       "id": "axios-validate-status",
@@ -57,7 +58,8 @@
       "question": {
         "tr": "Hono'da middleware zinciri (compose ve next) nasıl çalışıyor?",
         "en": "How does the middleware chain (compose and next) work in Hono?"
-      }
+      },
+      "approved": "2027-01-01"
     },
     {
       "id": "hono-json",
@@ -84,7 +86,8 @@
         "tr": "Scrapy'de bir istek örümcekten engine, scheduler ve downloader üzerinden nasıl geçiyor?",
         "en": "How does a request travel from the spider through the engine, scheduler and downloader in Scrapy?"
       },
-      "note": "EN yanıtın ilk iki adımı atıfsız; akış doğru ama genel."
+      "note": "EN yanıtın ilk iki adımı atıfsız; akış doğru ama genel.",
+      "approved": "2027-01-01"
     },
     {
       "id": "scrapy-middleware-order",

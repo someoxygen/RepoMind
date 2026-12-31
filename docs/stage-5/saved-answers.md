@@ -443,7 +443,7 @@ By default request interceptors run in the reverse order of registration (the la
 
 ### axios-merge-config
 
-**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
+**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onaylandı (2027-01-01)
 
 > Gözden geçirme: TR rewritten from the code like EN; both now explain that data comes only from the request, how headers are merged and the priority rule for the other fields. axios.create() is cited (lib/axios.js: create() merges the instance config into the defaults with mergeConfig). 2027-01-01 review: step 6 now gives the mergeDirectKeys exception: an explicit validateStatus: undefined is written by default and not written when transitional.validateStatusUndefinedResolves is false (c11, c12).
 
@@ -1253,7 +1253,7 @@ Here is how `SmartRouter` picks a router step by step:
 
 ### hono-compose
 
-**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
+**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onaylandı (2027-01-01)
 
 > Gözden geçirme: Rechecked against the cited code (item 13): the TR draft named a `nextFn` that does not exist (the code passes an inline arrow function as next); fixed, and the onNotFound step the EN answer has was added to TR. EN unchanged. 2027-01-01 review: TR step 8 now says it is the context (context.finalized), not res, that must not be finalized.
 
@@ -1625,9 +1625,9 @@ The `c.json()` method serializes the provided object into a JSON string, sets a 
 
 ### scrapy-flow
 
-**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onay bekliyor
+**Kaynak:** Hazırlanmış ve gözden geçirilmiş yanıt · **Durum:** onaylandı (2027-01-01)
 
-> Gözden geçirme: Rewritten as spider -> engine -> scheduler -> engine -> downloader -> response, every step with its code; the TR draft missed the scheduler step. 2027-01-01 review: step 3 now says an unserializable request also goes to the memory queue (_dqpush() returns False, c16); step 5 now separates the request's own delay meta wait (_delay_request(), c17) from the slot download delay applied in _process_queue() (c18).
+> Gözden geçirme: Rewritten as spider -> engine -> scheduler -> engine -> downloader -> response, every step with its code; the TR draft missed the scheduler step. 2027-01-01 review: step 3 now says an unserializable request also goes to the memory queue (_dqpush() returns False, c16); step 5 now separates the request's own delay meta wait (_delay_request(), c17) from the slot download delay applied in _process_queue() (c18). 2027-01-01 second review: the log mention was removed from step 3 (the warning is logged only with SCHEDULER_DEBUG, default False).
 
 **TR:** Scrapy'de bir istek örümcekten engine, scheduler ve downloader üzerinden nasıl geçiyor?
 
@@ -1635,7 +1635,7 @@ Bir istek örümcek → engine → scheduler → engine → downloader yolunu iz
 
 1. **Örümcek → engine.** Engine, `_process_start_next()` içinde `Spider.start()` çıktısını okur; gelen her `Request` `self.crawl()` ile işlenir (item'lar item pipeline'larına gider) [[c1]].
 2. **Engine → scheduler.** `crawl()`, `_schedule_request()` fonksiyonunu çağırır ve döngünün bir sonraki adımını planlar [[c2]]. `_schedule_request()` önce `request_scheduled` sinyalini gönderir (bir dinleyici `IgnoreRequest` ile isteği düşürebilir), sonra `scheduler.enqueue_request(request)` ile isteği scheduler'a ekler; scheduler isteği kabul etmezse `request_dropped` sinyali gönderilir [[c3]].
-3. **Scheduler içinde.** `enqueue_request()` önce yinelenen istek filtresine sorar (`dont_filter` yoksa), sonra isteği `_dqpush()` ile disk kuyruğuna koymayı dener. Disk kuyruğu yoksa ya da istek serileştirilemiyorsa `_dqpush()` `False` döner (serileştirme hatasında bir kez uyarı loglanır ve `scheduler/unserializable` sayılır); iki durumda da istek `_mqpush()` ile bellek kuyruğuna konur [[c4]][[c16]].
+3. **Scheduler içinde.** `enqueue_request()` önce yinelenen istek filtresine sorar (`dont_filter` yoksa), sonra isteği `_dqpush()` ile disk kuyruğuna koymayı dener. Disk kuyruğu yoksa ya da istek serileştirilemiyorsa `_dqpush()` `False` döner (serileştirme hatası `scheduler/unserializable` sayacına eklenir); iki durumda da istek `_mqpush()` ile bellek kuyruğuna konur [[c4]][[c16]].
 4. **Scheduler → engine.** Engine geri çekilmesi gerekmediği sürece `_start_scheduled_requests()` içinde `_start_scheduled_request()` fonksiyonunu çağırmaya devam eder [[c5]]. Bu fonksiyon sıradaki isteği `scheduler.next_request()` ile alır (bellek ve disk kuyruklarındaki en yüksek öncelikli istek) ve `_download(request)` adımını başlatır [[c6]][[c7]].
 5. **Engine → downloader.** `_download()`, `downloader.fetch(request)` çağırır; sonuç bir yanıtsa loglar ve `response_received` sinyalini gönderir [[c8]]. `Downloader.fetch()`, downloader middleware'lerini `middleware.download_async(self._enqueue_request, request)` ile çalıştırır [[c9]]: önce `process_request` metotları, sonra indirme, ardından `process_response` [[c10]]. `_enqueue_request()` önce `_delay_request()` çağırır; bu fonksiyon yalnızca isteğin kendi `delay` meta süresini, istek bir slot almadan önce bekler [[c11]][[c17]]. Sonra isteği indirme slotunun kuyruğuna koyar ve `_process_queue()` çağırır [[c11]]. Slotun indirme gecikmesi `_process_queue()` içinde uygulanır: slotun son isteğinden bu yana `slot.download_delay()` süresi geçmediyse kuyruk işleme `call_later` ile ertelenir [[c18]].
 6. **Yanıt → engine → örümcek.** Sonucu `_handle_downloader_output()` alır: bir `Request` ise (örneğin bir middleware'den gelen yönlendirme) yeniden `crawl()` ile işlenir, bir yanıtsa `scraper.enqueue_scrape()` fonksiyonuna verilir [[c12]]. Scraper, örümcek middleware'lerini çalıştırır ve isteğin callback'ini, callback yoksa `spider._parse` metodunu çağırır [[c13]][[c14]].
@@ -1647,7 +1647,7 @@ A request goes spider → engine → scheduler → engine → downloader, and th
 
 1. **Spider → engine.** The engine reads `Spider.start()` in `_process_start_next()`; every `Request` it yields is passed to `self.crawl()` (items go to the item pipelines) [[c1]].
 2. **Engine → scheduler.** `crawl()` calls `_schedule_request()` and schedules the next loop iteration [[c2]]. `_schedule_request()` sends the `request_scheduled` signal (a handler can drop the request with `IgnoreRequest`) and calls `scheduler.enqueue_request(request)`; if the scheduler refuses it, the `request_dropped` signal is sent [[c3]].
-3. **Inside the scheduler.** `enqueue_request()` asks the duplicate filter first (unless `dont_filter`), then tries the disk queue with `_dqpush()`. `_dqpush()` returns `False` when there is no disk queue or when the request cannot be serialized (it logs a warning once and counts `scheduler/unserializable`); in both cases the request goes to the memory queue with `_mqpush()` [[c4]][[c16]].
+3. **Inside the scheduler.** `enqueue_request()` asks the duplicate filter first (unless `dont_filter`), then tries the disk queue with `_dqpush()`. `_dqpush()` returns `False` when there is no disk queue or when the request cannot be serialized (counted in `scheduler/unserializable`); in both cases the request goes to the memory queue with `_mqpush()` [[c4]][[c16]].
 4. **Scheduler → engine.** While the engine does not need to back out, `_start_scheduled_requests()` keeps calling `_start_scheduled_request()` [[c5]]. That method takes the next request with `scheduler.next_request()` (the highest priority from the memory and disk queues) and starts `_download(request)` [[c6]][[c7]].
 5. **Engine → downloader.** `_download()` calls `downloader.fetch(request)` and, for a response, logs it and sends the `response_received` signal [[c8]]. `Downloader.fetch()` runs the downloader middlewares through `middleware.download_async(self._enqueue_request, request)` [[c9]]: `process_request` methods first, then the download itself, then `process_response` [[c10]]. `_enqueue_request()` first calls `_delay_request()`, which waits only for the request's own `delay` meta deadline, before the request takes a slot [[c11]][[c17]]. It then puts the request into its download slot's queue and calls `_process_queue()` [[c11]]. The slot's download delay is applied in `_process_queue()`: if `slot.download_delay()` has not passed since the slot's last request, processing is postponed with `call_later` [[c18]].
 6. **Response → engine → spider.** `_handle_downloader_output()` gets the result: a `Request` (for example a redirect from a middleware) goes back to `crawl()`, a response goes to `scraper.enqueue_scrape()` [[c12]]. The scraper runs the spider middlewares and calls the request's callback, or `spider._parse` when there is none [[c13]][[c14]].
