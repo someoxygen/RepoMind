@@ -4,18 +4,10 @@
   "total": 15,
   "remaining": [],
   "stopped": null,
-  "updatedAt": "2026-12-28T17:46:57.318Z",
+  "updatedAt": "2026-12-31T21:41:20.548Z",
   "judge:gemini-4-hydrogen": {
-    "done": 0,
+    "done": 8,
     "remaining": [
-      "s5-axios-create-en",
-      "s5-axios-headers-case-tr",
-      "s5-axios-absolute-url-en",
-      "s5-axios-http3-tr",
-      "s5-axios-parse-headers-en",
-      "s5-hono-cors-default-en",
-      "s5-hono-request-id-tr",
-      "s5-hono-ip-restriction-en",
       "s5-hono-smtp-mail-en",
       "s5-hono-logger-tr",
       "s5-scrapy-download-timeout-en",
@@ -24,7 +16,7 @@
       "s5-scrapy-captcha-en",
       "s5-scrapy-logstats-en"
     ],
-    "stopped": "RATE_LIMITED on s5-axios-create-en"
+    "stopped": "UNAVAILABLE on s5-hono-smtp-mail-en"
   },
   "judge:gemini-3.5-flash-lite": {
     "done": 15,

@@ -38,7 +38,7 @@ Tarih: 2026-12-28 (Pasifik günü). Durum: 2026-12-28'de düzeltmelerle onayland
 | `2026-12-28-dev-expansion` | geliştirme | sorgu genişletme (deneme, §9) | %62,5 | %70,8 | 29/29 | 25/29 (%86,2) | 3/3 | 2/12 | 9 / 1 / 1 |
 | **`2026-12-28-test-final`** | **test (bir kez)** | **mevcut** | **%87,5** | %91,7 | **28/28** | **27/28 (%96,4)** | **3/3** | 0/12 | 12 / 0 / 0 |
 
-Hakem: hepsinde `gemini-3.5-flash-lite` (§2.4). Soru soru tablolar: `docs/stage-5/eval-runs.md`.
+Hakem: hepsinde `gemini-3.5-flash-lite`; bu son hakem sonucudur. Hydrogen 2026-12-31'de 15 kararın 8'ini verdi, tamamlayamadı (§2.4). Soru soru tablolar: `docs/stage-5/eval-runs.md`.
 
 **Test seti hedefleri** (tek çalıştırma, değiştirilmeden):
 
@@ -81,15 +81,20 @@ Repoya veya soruya özel kural yazılmadı; ikisi de yalnızca isim ve yapı kul
   - Olası yönler (bu aşamada yapılmadı): Aşama 3A'da kapalı tutulan sorgu genişletme (`QUERY_EXPANSION`) veya ayar adlarını sembol olarak indekslemek.
 - Geri alınan kod `src/modules/answer/links.ts` idi; deneme çalıştırması (`evals/runs/2026-12-28-dev-links`) kanıt olarak duruyor.
 
-### 2.4 Hakem: Hydrogen denendi, bugün kullanılamadı
+### 2.4 Hakem: Hydrogen iki günde tamamlayamadı, son hakem 3.5 Flash-Lite
 
 - `gemini-4-hydrogen` ile hakem 2026-12-28'de (1. gün) iki kez denendi: 8 istek, hepsi ~270–360 ms içinde başarısız; 0 karar.
   - Ham kayıtlar (değiştirilmedi): `evals/runs/2026-12-28-test-final/judge-gemini-4-hydrogen.jsonl` 8 satırın hepsinde `RATE_LIMITED`; aynı saniyelerdeki 8 `usage_events` satırında (`llm_judge`) `error:unavailable`.
   - Neden ikisi farklı: sağlayıcı hatası `unavailable` sınıfındaydı (`gemini.ts`: HTTP 503 veya 500 ya da `service_unavailable` / `api_error` kodu; ham kayıt HTTP durumunu tutmuyor, bu yüzden "503" diye kesin yazılamaz). Router bunu doğru kaydetti, ama hakemde tek model sabit olduğu için zincir hemen bitti ve zincir sonunda gün sınırı yoksa her durumda `RATE_LIMITED` dönüyordu. Yani hakem dosyasındaki `RATE_LIMITED` yanlış sınıflandırmaydı; Hydrogen'e hız sınırı uygulanmadı.
   - Düzeltme (§9.1): router artık yalnızca 503/500/zaman aşımı (ve onların bıraktığı bekleme) ile biten zincirde `UNAVAILABLE` döndürüyor; yanıt yolu bunu `UPSTREAM_UNAVAILABLE`'a (kayıtlı yanıtlar) çeviriyor; eval geçici hata sayıyor. Testler: `tests/integration/model-router.test.ts`, `tests/integration/answer.test.ts`. Hydrogen 2026-12-27'de de analiz çağrılarında 503 ve zaman aşımı vermişti, ama o gün hakem olarak denenmedi.
-- Talimat gereği 3.5 Flash-Lite'a geçiş için iki ayrı günde başarısızlık gerekiyor. 2. gün henüz yok. **Bu rapordaki tüm hakem sonuçları `gemini-3.5-flash-lite` ile, geçici olarak.**
+- **2. deneme (2026-12-31, Pasifik günü; 21:29–21:41 UTC)**: aynı 15 test yanıtı, yeniden üretilmedi. Sınır 15 istek; önce 3 istek (`--max 3`), üçü de başarılı olunca kalanı (`--max 12`).
+  - Sağlayıcıya giden istek **10**: 8 karar (ilk metne/yanıta 5,8–152,5 sn), sonra `s5-hono-smtp-mail-en`'de 2 kez `error:unavailable` (188 ve 247 ms; `usage_events`).
+  - Hakem dosyasında bu soru için 4 başarısız satır var, hepsi `UNAVAILABLE` (yeni sınıflandırma doğru çalıştı). İkisi (2 ms) sağlayıcıya gitmedi: 503'ün bıraktığı bekleme süresinde router modeli atladı.
+  - Koşucu 3 yeniden denemeden sonra durdu. Kalan sınır 5 istek, eksik karar 7; yani 15 istek içinde tamamlanamazdı, devam edilmedi ve yeni gün beklenmedi.
+  - Kalan 7 soru: `s5-hono-smtp-mail-en`, `s5-hono-logger-tr`, `s5-scrapy-download-timeout-en`, `s5-scrapy-cookiejar-tr`, `s5-scrapy-httpauth-tr`, `s5-scrapy-captcha-en`, `s5-scrapy-logstats-en`.
+- **Karar: son hakem sonucu `gemini-3.5-flash-lite`** (15/15). İki hakemin kararları karıştırılmadı; bu rapordaki bütün sayılar 3.5 Flash-Lite'tan.
+- Yalnızca bilgi için (sonuca katılmadı): Hydrogen'in verdiği 8 kararda genel karar 3.5 Flash-Lite ile **8/8** aynı (7 doğru, 1 doğru ret); atıf kararları **12/13** aynı. Ayrılan atıf `s5-axios-headers-case-tr` c2: Hydrogen "destekliyor", 3.5 FL "kısmi". Hydrogen'in karar verdiği sorular test setindeki sıranın ilk 8'i (5 axios, 3 hono; scrapy hiç yok); 8 örnekle uyuşma oranı genellenmemeli.
 - Sınırlama: hakem modeli yanıtı üreten modelle aynı. Hakem kör (hangi modelin yazdığını görmüyor), ama aynı modelin kendi yanıtlarına daha hoşgörülü olma riski var. Bu yüzden insan kontrolü (§2.5) önemli.
-- 2. gün denemesi test yanıtlarını yeniden üretmez, yalnızca aynı yanıtları yeniden değerlendirir: `LLM_PROVIDER=gemini pnpm eval --judge 2026-12-28-test-final --judge-model gemini-4-hydrogen` (Hydrogen günlük 16 istek; 15 soru sığar). Sonra `pnpm eval --report … --judge-model gemini-4-hydrogen`.
 
 ### 2.5 İnsan kontrolü (%30)
 
@@ -210,7 +215,7 @@ Aşama 5, 2026-12-28'de 17 düzeltmeyle onaylandı; düzeltmeler §9'da. Bekleye
 
 ### 9.1 Değerlendirme
 
-1. **Hakem (Hydrogen, 2. gün)**: kota yenilenince (2026-12-29 08:05 UTC) aynı test yanıtlarında bir kez çalışacak; sonuç bu maddeye eklenecek.
+1. **Hakem (Hydrogen, 2. gün)**: 2026-12-31'de aynı 15 test yanıtında bir kez çalıştı: 10 istek, 8 karar, sonra 503/500 (`unavailable`). Tamamlanamadı; **3.5 Flash-Lite son hakem**, sınırlamasıyla (aynı model hem yanıtlıyor hem hakemlik yapıyor; §2.4). Hydrogen'in 8 kararı bilgi olarak §2.4'te (genel karar 8/8, atıf 12/13 aynı), sonuçlara katılmadı. 1. gündeki `RATE_LIMITED` kaydının nedeni ve kod düzeltmesi §2.4'te.
 2. **İnsan kontrolü**: §2.5'e işlendi (genel karar %88,9, atıf kararları %100; sınırlamalar yazıldı).
 3. **README**: geliştirme ve test sonuçları tek tabloda (`README.md` → "Answer quality").
 4. **Sorgu genişletme (`QUERY_EXPANSION`)**: yalnızca geliştirme setinde bir kez denendi (`2026-12-28-dev-expansion`, `expansion: all`, genişletme modeli `gemini-3.1-flash-lite`; yanıt modeli ve hakem aynı). Ölçüt: Recall@5 ve doğru yanıt artmalı, yanlış ret artmamalı.

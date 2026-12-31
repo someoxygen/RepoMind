@@ -116,7 +116,7 @@ LLM_PROVIDER=gemini pnpm eval --judge <runId> --judge-model gemini-3.5-flash-lit
 pnpm eval --report <runIdA>,<runIdB> --judge-model gemini-3.5-flash-lite                  # Markdown table
 ```
 
-Stage 5 results (30 questions written from the code and committed before any run: 15 development, 15 test; axios, hono and scrapy; Turkish and English; 6 unanswerable, 6 that depend on a default setting). Answers from `gemini-3.5-flash-lite` (`answer.v3`), blind judge `gemini-3.5-flash-lite` (Hydrogen was unavailable on 2026-12-28; see the report). The test split was run once and not used for tuning; the development split is where the failures were studied:
+Stage 5 results (30 questions written from the code and committed before any run: 15 development, 15 test; axios, hono and scrapy; Turkish and English; 6 unanswerable, 6 that depend on a default setting). Answers from `gemini-3.5-flash-lite` (`answer.v3`), blind judge `gemini-3.5-flash-lite` (final; `gemini-4-hydrogen` gave 8 of 15 verdicts on 2026-12-31 before 503/500 errors, so it was not used: the two judges are not mixed. On those 8 it agreed with 3.5 Flash-Lite on all overall verdicts and 12 of 13 citation verdicts; see the report §2.4). The judge is the same model as the answering model, which may make it lenient; a 30% human-review sample agreed on 8 of 9 verdicts. The test split was run once and not used for tuning; the development split is where the failures were studied:
 
 | Split | Recall@5 | Valid citations | Citations supporting the claim | Unanswerable → refused | Answerable → refused | Correct / partial / wrong |
 |---|---|---|---|---|---|---|
