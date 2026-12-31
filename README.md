@@ -129,7 +129,7 @@ Saved answers (shown when live answers are unavailable) are either saved model a
 
 ## Deploy
 
-The live site (Vercel Hobby, functions in `fra1`; Neon Free in Frankfurt) serves the published demo repositories; indexing stays local. Step by step, including the environment variables and the preview-then-production order: [`docs/deploy.md`](docs/deploy.md).
+The live site (Vercel Hobby, functions in `fra1`; Neon Free in Frankfurt) serves the published demo repositories; indexing stays local. Step by step, including the environment variables and the staged first deployment (the first one is always production on Vercel, so it is built with `--prod --skip-domain` and promoted only after approval): [`docs/deploy.md`](docs/deploy.md).
 
 ```bash
 pnpm db:migrate:neon          # migrations on NEON_DATABASE_URL (local .env only)

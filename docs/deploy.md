@@ -13,6 +13,7 @@ one way, from your local database. Plan: [`docs/plan.md`](plan.md) §10.
 Nothing in this guide deploys by itself:
 
 - `vercel.json` sets `"git": { "deploymentEnabled": false }`: pushes to GitHub never start a deployment, even after the repository is connected to Vercel.
+- The first deployment of a new project is always production on Vercel; §5 makes it a staged one (`--prod --skip-domain`), promoted to the domain only after approval.
 - Every Vercel build runs `pnpm vercel-build` = `pnpm deploy:check && next build`. `deploy:check` refuses a production or preview build whose settings break the rules below, before anything is built.
 - At start-up the server checks the same rules again (`src/infrastructure/config/env.ts`) and does not start if one is broken.
 
@@ -102,39 +103,55 @@ pnpm dlx vercel@latest link          # in the repo root: create a new project, e
 - Project settings to check:
   - Framework: Next.js.
   - Build command: from `vercel.json`.
-  - **Node.js version**: the project needs Node 26 (`package.json` `engines`). Check that Vercel offers it. If it does not, stop: that is a decision to take before deploying, not something to work around here.
+  - **Node.js version: 26.x.** Vercel supports 26.x (the default for new projects), 24.x and 22.x for builds and functions (<https://vercel.com/docs/functions/runtimes/node-js/node-js-versions>). `engines.node` in `package.json` overrides the project setting. The docs map `>=22.0.0` to the latest 26.x but do not list `>=26.0.0` itself. Check that the build log shows Node 26.
 - Add the variables of §3, either in the dashboard (Settings → Environment Variables, with the Production and Preview boxes ticked) or with `pnpm dlx vercel@latest env add <NAME> production` / `preview`.
 
-## 5. First deployment: preview first, production only after approval
+## 5. First deployment: staged production, promoted only after approval
 
-1. **Preview**:
+**The first deployment of a new Vercel project is always a production deployment.** This holds even for `vercel deploy` without `--prod`, and even for `vercel deploy --target=preview`. Vercel counts any deployment in the project, failed or canceled ones included; deleted ones do not count. Source: <https://vercel.com/docs/deployments/environments>. The docs give no command that makes the first deployment a preview.
+
+So the first deployment is a *staged* production deployment: it is built with the Production variables but not put on the production domain. The domain is assigned only after approval.
+
+**Never run plain `vercel deploy` as the first deployment**: it becomes production and is assigned the production domain right away.
+
+1. **Staged production deployment**:
 
    ```bash
-   pnpm dlx vercel@latest deploy      # without --prod: creates a preview deployment
+   pnpm dlx vercel@latest deploy --prod --skip-domain
    ```
 
-   The build log must show `deploy:check: preview settings ok`.
-2. **Checks on the preview URL**:
+   - `--skip-domain` (only with `--prod`) turns off the automatic aliasing of the production domains to the new deployment. Source: <https://vercel.com/docs/cli/deploy>.
+   - The build log must show `deploy:check: production settings ok`.
+   - The deployment gets its own generated URL.
+   - The docs do not say explicitly that `--skip-domain` also applies to a project's very first deployment. Before going on, open the project's Domains page (or `https://<project>.vercel.app`) and confirm that the production domain serves nothing. If it serves this deployment, stop and report.
+2. **Checks on the generated deployment URL**:
    - home page and the three demo snapshots (summary, architecture, files);
    - saved answers in the Ask tab, with their labels;
    - a non-demo GitHub URL shows "New repositories are not indexed on the live site";
    - security headers and CSP (no console errors);
    - cold start time (Neon scales to zero after 5 minutes);
-   - Functions tab: region `fra1`.
-3. **Approval**. Production is deployed only after the owner approves the preview and its check results. This is not done automatically or by default.
-4. **Production**:
+   - Functions tab: region `fra1`;
+   - build log: Node.js 26.
+3. **Approval**. The production domain is assigned only after the owner approves the deployment and its check results. This is not done automatically or by default.
+4. **Promote**. Promoting assigns the production domains without rebuilding (<https://vercel.com/docs/cli/promote>). Then repeat the checks on `PUBLIC_BASE_URL`.
 
    ```bash
-   pnpm dlx vercel@latest deploy --prod
+   pnpm dlx vercel@latest promote <deployment-url>
    ```
 
-   Then repeat the checks on `PUBLIC_BASE_URL`.
 5. **Live answers stay off** (`LIVE_ASK_ENABLED=false`) until the `x-vercel-ip-country` check (plan R16):
    - send a forged header to production and confirm that Vercel overwrites it;
    - keep the result with the stage report;
    - turn it on only with a separate approval.
 
-Later deployments follow the same order: preview, checks, approval, `--prod`.
+**Later deployments**: once the project has a deployment, `vercel deploy` without `--prod` creates a preview, built with the Preview variables. The order is:
+
+1. `pnpm dlx vercel@latest deploy` (preview);
+2. the checks on the preview URL;
+3. approval;
+4. production: either `pnpm dlx vercel@latest deploy --prod --skip-domain` and then `promote`, or `pnpm dlx vercel@latest deploy --prod`.
+
+Promoting a preview deployment instead asks for confirmation and makes a new production deployment.
 
 ## 6. Watching the free limits
 
