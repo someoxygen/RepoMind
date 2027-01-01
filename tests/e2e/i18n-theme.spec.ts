@@ -109,7 +109,7 @@ test.describe("mobile menu", () => {
 
 test("URL form validates input and reports API errors in the page language", async ({ page, consoleErrors }, info) => {
   // A distinct client IP per test run so the per-IP submit limit does not leak between projects.
-  await page.setExtraHTTPHeaders({ "x-forwarded-for": `198.51.100.${(info.workerIndex * 7 + info.repeatEachIndex + info.retry * 3) % 250 + 1}` });
+  await page.setExtraHTTPHeaders({ "x-envoy-external-address": `198.51.100.${(info.workerIndex * 7 + info.repeatEachIndex + info.retry * 3) % 250 + 1}` });
   await page.goto("/en");
   const input = page.getByLabel("GitHub repository URL");
   await input.fill("https://gitlab.com/a/b");

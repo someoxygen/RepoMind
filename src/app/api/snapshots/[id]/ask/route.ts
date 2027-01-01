@@ -11,10 +11,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 /**
  * Live answers use Flash-Lite only (Stage 3B review): first text in ~1-5 s.
- * ASK_DEADLINE_MS (55 s) caps search, every model attempt and the stream
- * so the response ends inside this limit.
+ * ASK_DEADLINE_MS (55 s) caps search, every model attempt and the stream.
  */
-export const maxDuration = 60;
 
 const STATUS: Partial<Record<AskErrorCode, number>> = {
   INVALID_REQUEST: 400,
@@ -58,7 +56,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   if (snapshot.status !== "ready") return errorResponse("SNAPSHOT_NOT_READY", requestId);
   if (!config.LIVE_ASK_ENABLED) return errorResponse("LIVE_ASK_DISABLED", requestId);
 
-  const region = regionDecision(config.REGION_CHECK, request.headers.get("x-vercel-ip-country"));
+  const region = regionDecision(config.REGION_CHECK, config.REGION_CHECK === "header" ? request.headers.get("x-test-country") : null);
   if (!region.allowed) {
     log.info("region refused", { reason: region.reason });
     return errorResponse("REGION_UNAVAILABLE", requestId);

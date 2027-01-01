@@ -53,8 +53,8 @@ describe("parseEnv", () => {
   });
 
   it("rejects REGION_CHECK=off and the fake profile in production", () => {
-    const prod = { ...base, VERCEL_ENV: "production", IP_HASH_SECRET: "x".repeat(32) };
-    expect(() => parseEnv({ ...prod, APP_PROFILE: "fake", REGION_CHECK: "vercel" })).toThrow(/APP_PROFILE=fake/);
+    const prod = { ...base, DEPLOY_ENV: "production", IP_HASH_SECRET: "x".repeat(32) };
+    expect(() => parseEnv({ ...prod, APP_PROFILE: "fake", REGION_CHECK: "strict" })).toThrow(/APP_PROFILE=fake/);
     expect(() =>
       parseEnv({ ...prod, APP_PROFILE: "free", REGION_CHECK: "off", GEMINI_API_KEY: "k", CLOUDFLARE_ACCOUNT_ID: "a", CLOUDFLARE_API_TOKEN: "t" }),
     ).toThrow(/REGION_CHECK=off/);

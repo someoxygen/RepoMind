@@ -8,7 +8,7 @@ Repository: <https://github.com/someoxygen/RepoMind>
 
 RepoMind indexes a public GitHub repository, draws its architecture from real imports and answers questions with file and line citations. Portfolio project; not affiliated with GitHub or GitHub Next's Repo Mind.
 
-**Status: Stages 1-5 approved (Stage 5: quality, security, accessibility; approved on 2026-12-28 with follow-up fixes). Stage 6 (deploy) in progress: `demo:publish`, live settings checks and the deploy guide are done; nothing is deployed yet.** Repositories are downloaded as archives (never executed), filtered, chunked with tree-sitter, linked by their imports, embedded with Cloudflare Workers AI (`@cf/baai/bge-m3`, 1024 dimensions) and grouped into folder modules. Search combines exact vector search, full-text search, symbol and file-name matches with RRF and picks context with a tiered token budget. The Ask tab streams answers from the Gemini free tier (gemini-3.5-flash-lite, then gemini-3.1-flash-lite, then saved answers) through a model router (per-model quotas, cooldowns, a 55 s request deadline, region check) with citations that open the cited lines in a code panel, pinned to the commit. Answers to code questions rest on the source code and explain the flow step by step; when the behaviour depends on an option or setting, the code that sets its default is added to the context and the answer never guesses a default it cannot see (prompt `answer.v3`). Pages send a nonce-based Content Security Policy and the usual security headers; the main screens pass an automated WCAG 2.2 AA scan (axe) in both languages and themes and can be used with the keyboard alone. Measurements: [`docs/stage-2/README.md`](docs/stage-2/README.md), [`docs/stage-3a/README.md`](docs/stage-3a/README.md), [`docs/stage-3b/README.md`](docs/stage-3b/README.md), [`docs/stage-5/README.md`](docs/stage-5/README.md) (answer evaluation, security, accessibility, page speed); plan: [`docs/plan.md`](docs/plan.md).
+**Status: Stages 1-5 approved (Stage 5: quality, security, accessibility; approved on 2026-12-28 with follow-up fixes). Stage 6 (deploy) in progress: demo data is on Neon; the Northflank Docker image and its checks are done locally; nothing is deployed yet.** Repositories are downloaded as archives (never executed), filtered, chunked with tree-sitter, linked by their imports, embedded with Cloudflare Workers AI (`@cf/baai/bge-m3`, 1024 dimensions) and grouped into folder modules. Search combines exact vector search, full-text search, symbol and file-name matches with RRF and picks context with a tiered token budget. The Ask tab streams answers from the Gemini free tier (gemini-3.5-flash-lite, then gemini-3.1-flash-lite, then saved answers) through a model router (per-model quotas, cooldowns, a 55 s request deadline, region check) with citations that open the cited lines in a code panel, pinned to the commit. Answers to code questions rest on the source code and explain the flow step by step; when the behaviour depends on an option or setting, the code that sets its default is added to the context and the answer never guesses a default it cannot see (prompt `answer.v3`). Pages send a nonce-based Content Security Policy and the usual security headers; the main screens pass an automated WCAG 2.2 AA scan (axe) in both languages and themes and can be used with the keyboard alone. Measurements: [`docs/stage-2/README.md`](docs/stage-2/README.md), [`docs/stage-3a/README.md`](docs/stage-3a/README.md), [`docs/stage-3b/README.md`](docs/stage-3b/README.md), [`docs/stage-5/README.md`](docs/stage-5/README.md) (answer evaluation, security, accessibility, page speed); plan: [`docs/plan.md`](docs/plan.md).
 
 ## Requirements
 
@@ -56,7 +56,7 @@ The diagram never shrinks text below its readable size (11 px): on wide screens 
 
 ### Ask questions
 
-Open a ready snapshot (`/en/snapshots/<id>`) and use the Ask tab. With the fake profile the answer is a labelled placeholder that cites real chunks, so the whole flow works offline. For real answers set `LLM_PROVIDER=gemini` with `GEMINI_API_KEY` and `LIVE_ASK_ENABLED=true` in `.env` (live it stays `false` until the Vercel country header is verified). Questions go to Google's free Gemini API, which may use them to improve its products; the app shows this notice on every page. Locally `REGION_CHECK=off`; in production the EEA, Switzerland, the UK and unknown countries only get saved answers.
+Open a ready snapshot (`/en/snapshots/<id>`) and use the Ask tab. With the fake profile the answer is a labelled placeholder that cites real chunks, so the whole flow works offline. For real answers set `LLM_PROVIDER=gemini` with `GEMINI_API_KEY` and `LIVE_ASK_ENABLED=true` in `.env` (live it stays `false`: there is no country source yet). Questions go to Google's free Gemini API, which may use them to improve its products; the app shows this notice on every page. Locally `REGION_CHECK=off`; in production the EEA, Switzerland, the UK and unknown countries only get saved answers.
 
 ```bash
 pnpm llm:probe                                           # one small real request per model: id, streaming, store=false, tokens
@@ -102,7 +102,7 @@ pnpm typecheck
 pnpm test            # unit
 pnpm test:integration  # needs the database (uses repomind_test)
 pnpm build
-pnpm build:trace     # after build: files deployed with the server functions; fails on .env, tests, docs, screenshots
+pnpm build:trace     # after build: files traced into the server (what the standalone image carries); fails on .env, tests, docs, screenshots
 pnpm test:e2e        # after build; screenshots go to test-results/screenshots
 pnpm test:e2e:screenshots stage-3b   # rewrite the approved screenshots of one stage (stage-1|stage-2|stage-3b|stage-4|all)
 pnpm audit --prod    # dependency advisories of what is deployed
@@ -129,16 +129,18 @@ Saved answers (shown when live answers are unavailable) are either saved model a
 
 ## Deploy
 
-The live site (Vercel Hobby, functions in `fra1`; Neon Free in Frankfurt) serves the published demo repositories; indexing stays local. Step by step, including the environment variables and the staged first deployment (the first one is always production on Vercel, so it is built with `--prod --skip-domain` and promoted only after approval): [`docs/deploy.md`](docs/deploy.md).
+The live site is one always-on Docker container on Northflank Sandbox (Frankfurt) with Neon Free in Frankfurt; it serves the published demo repositories, and indexing stays local. The image is built by the manual **Image** workflow (only on `main`, only after a green CI run, tagged with the commit SHA) and pushed to GHCR. Step by step, including the Northflank panel and the runtime variables: [`docs/deploy.md`](docs/deploy.md).
 
 ```bash
 pnpm db:migrate:neon          # migrations on NEON_DATABASE_URL (local .env only)
 pnpm demo:publish             # dry run: demo snapshots + approved saved answers, row counts, size estimate (stops over 700 MB)
 pnpm demo:publish --confirm   # write in one transaction; a second run changes nothing
-pnpm deploy:check             # what a Vercel build runs first: refuses wrong production/preview settings
+docker build --platform linux/amd64 -t repomind:local .
+pnpm image:test               # production-mode refusals + DEPLOY_ENV=test run at 512 MB / 0.2 CPU, cache proof
+pnpm live:check --url https://<public address>   # read-only checks of Neon and the live site, by hand
 ```
 
-Git pushes never deploy (`vercel.json`: `git.deploymentEnabled: false`); deployments are started by hand with the Vercel CLI.
+Nothing deploys on a push: the Northflank service runs a fixed image tag and its automatic deployment is off. Live, the server needs no provider key (`LIVE_ASK_ENABLED=false`), every visitor gets saved answers (`REGION_CHECK=strict`), and `/api/health` never touches the database so Neon can sleep.
 
 ## Profiles
 

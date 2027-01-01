@@ -13,12 +13,12 @@ import { screenshotPath } from "./screenshot-path";
 /**
  * Stage 3B: Ask tab and code panel against the production build with the
  * fake LLM (no network). The server runs with LIVE_ASK_ENABLED=true and
- * REGION_CHECK=vercel; the browser sends x-vercel-ip-country (TR, or DE for
+ * REGION_CHECK=header; the browser sends x-test-country (TR, or DE for
  * the region state). Screenshots: docs/screenshots/stage-3b, written only by
  * `pnpm test:e2e:screenshots stage-3b` (otherwise test-results/screenshots).
  */
 let snapshotId = "";
-test.use({ extraHTTPHeaders: { "x-vercel-ip-country": "TR" } });
+test.use({ extraHTTPHeaders: { "x-test-country": "TR" } });
 
 test.beforeAll(async ({ db }) => {
   await resetDb(db);
@@ -153,7 +153,7 @@ test.describe("Ask tab", () => {
   });
 
   test("region closed: no model call, saved answers instead", async ({ page, db }) => {
-    await page.setExtraHTTPHeaders({ "x-vercel-ip-country": "DE" });
+    await page.setExtraHTTPHeaders({ "x-test-country": "DE" });
     await page.goto(`/en/snapshots/${snapshotId}`);
     await ask(page, "How are failed jobs retried?");
     await expect(lastTurn(page)).toHaveAttribute("data-error", "REGION_UNAVAILABLE");
@@ -232,7 +232,7 @@ const STATES: { name: string; run: (page: Page, locale: "tr" | "en", db: Paramet
   {
     name: "region-closed",
     run: async (page, l) => {
-      await page.setExtraHTTPHeaders({ "x-vercel-ip-country": "GB" });
+      await page.setExtraHTTPHeaders({ "x-test-country": "GB" });
       await ask(page, l === "tr" ? "Başarısız işler nasıl yeniden deneniyor?" : "How are failed jobs retried?");
       await expect(page.getByTestId("saved-answers")).toContainText(l === "tr" ? "Yeniden deneme" : "retry delay");
     },

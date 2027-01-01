@@ -20,18 +20,20 @@ describe("forged client IP headers", () => {
     const c = clientIp(req({}), "none");
     expect(new Set([a, b, c]).size).toBe(1);
   });
-  it("behind Vercel the platform's x-real-ip wins, then the first X-Forwarded-For entry; junk is one 'unknown' bucket", () => {
-    expect(clientIp(req({ "x-real-ip": "198.51.100.7", "x-forwarded-for": "203.0.113.1" }), "vercel")).toBe("198.51.100.7");
-    expect(clientIp(req({ "x-forwarded-for": "203.0.113.1, 10.0.0.1" }), "vercel")).toBe("203.0.113.1");
-    expect(clientIp(req({ "x-forwarded-for": "<script>, 1" }), "vercel")).toBe("unknown");
-    expect(clientIp(req({}), "vercel")).toBe("unknown");
+  it("behind Northflank only X-Envoy-External-Address is read; X-Forwarded-For and X-Real-IP never are", () => {
+    expect(clientIp(req({ "x-envoy-external-address": "198.51.100.7", "x-forwarded-for": "203.0.113.1", "x-real-ip": "203.0.113.2" }), "northflank")).toBe("198.51.100.7");
+    // A client-sent X-Forwarded-For alone buys no bucket of its own.
+    expect(clientIp(req({ "x-forwarded-for": "203.0.113.1, 10.0.0.1" }), "northflank")).toBe("unknown");
+    expect(clientIp(req({ "x-real-ip": "203.0.113.9" }), "northflank")).toBe("unknown");
+    expect(clientIp(req({ "x-envoy-external-address": "<script>" }), "northflank")).toBe("unknown");
+    expect(clientIp(req({ "x-envoy-external-address": "2001:db8::1" }), "northflank")).toBe("2001:db8::1");
+    expect(clientIp(req({}), "northflank")).toBe("unknown");
   });
-  it("REGION_CHECK=vercel needs TRUSTED_PROXY=vercel, and production needs the trusted proxy", () => {
-    expect(() => parseEnv({ ...base, REGION_CHECK: "vercel" })).toThrow(/TRUSTED_PROXY=vercel/);
-    expect(() => parseEnv({ ...base, REGION_CHECK: "vercel", TRUSTED_PROXY: "vercel" })).not.toThrow();
-    const prod = { ...base, APP_PROFILE: "free", VERCEL_ENV: "production", REGION_CHECK: "vercel", INDEXING_ENABLED: "false", PUBLIC_BASE_URL: "https://repomind.example", IP_HASH_SECRET: "x".repeat(32), GEMINI_API_KEY: "k", CLOUDFLARE_ACCOUNT_ID: "a", CLOUDFLARE_API_TOKEN: "t" };
+  it("production needs the trusted proxy and REGION_CHECK=strict", () => {
+    const prod = { ...base, APP_PROFILE: "free", DEPLOY_ENV: "production", REGION_CHECK: "strict", INDEXING_ENABLED: "false", PUBLIC_BASE_URL: "https://repomind.example", IP_HASH_SECRET: "x".repeat(32), DATABASE_URL: "postgres://u:p@db.example:5432/db" };
     expect(() => parseEnv({ ...prod, TRUSTED_PROXY: "none" })).toThrow(/TRUSTED_PROXY/);
-    expect(() => parseEnv({ ...prod, TRUSTED_PROXY: "vercel" })).not.toThrow();
+    expect(() => parseEnv({ ...prod, TRUSTED_PROXY: "northflank" })).not.toThrow();
+    expect(() => parseEnv({ ...prod, TRUSTED_PROXY: "northflank", REGION_CHECK: "header" })).toThrow(/REGION_CHECK=header is not allowed in production/);
   });
 });
 
@@ -48,11 +50,11 @@ describe("forged country header", () => {
     ["gb", "blocked_country"],
     ["CH", "blocked_country"],
   ])("%j -> refused (%s)", (value, reason) => {
-    expect(regionDecision("vercel", value)).toEqual(expect.objectContaining({ allowed: false, reason }));
+    expect(regionDecision("header", value)).toEqual(expect.objectContaining({ allowed: false, reason }));
   });
   it("a missing header is refused, a real allowed country passes", () => {
-    expect(regionDecision("vercel", null).allowed).toBe(false);
-    expect(regionDecision("vercel", "TR")).toEqual({ allowed: true, country: "TR" });
+    expect(regionDecision("header", null).allowed).toBe(false);
+    expect(regionDecision("header", "TR")).toEqual({ allowed: true, country: "TR" });
   });
 });
 

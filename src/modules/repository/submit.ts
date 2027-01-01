@@ -13,8 +13,9 @@ export type SubmitResult =
 
 export interface SubmitDeps {
   db: Database;
-  repositories: RepositorySource;
-  embeddings: EmbeddingProvider;
+  /** Needed only with indexingEnabled: the live site runs without provider keys (Stage 6). */
+  repositories?: RepositorySource;
+  embeddings?: EmbeddingProvider;
   indexingEnabled: boolean;
   /** Plan §7 step 2 (defaults 5/min, 20/day submits; 3 new indexes/day per IP). */
   limits: { submitPerMinute: number; submitPerDay: number; newIndexPerDay: number };
@@ -43,9 +44,11 @@ export async function submitRepository(deps: SubmitDeps, url: string, ipHash: st
     return ready ? { ok: true, snapshotId: ready, reused: true } : { ok: false, code: "INDEXING_DISABLED" };
   }
 
+  if (!deps.repositories || !deps.embeddings) throw new Error("submitRepository: providers are required when indexing is enabled");
+  const providers = { repositories: deps.repositories, embeddings: deps.embeddings };
   let meta;
   try {
-    meta = await deps.repositories.getMetadata(ref.owner, ref.name);
+    meta = await providers.repositories.getMetadata(ref.owner, ref.name);
   } catch (error) {
     if (error instanceof RepositoryNotFoundError) return { ok: false, code: "REPO_NOT_FOUND" };
     if (error instanceof GitHubRateLimitError) {
@@ -54,7 +57,7 @@ export async function submitRepository(deps: SubmitDeps, url: string, ipHash: st
     }
     throw error;
   }
-  const version = indexVersion(deps.embeddings);
+  const version = indexVersion(providers.embeddings);
 
   const [existing] = await deps.db
     .select({ id: snapshots.id, status: snapshots.status, errorCode: snapshots.errorCode })

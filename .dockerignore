@@ -1,0 +1,20 @@
+# Only what `next build` needs goes into the build context; secrets never do.
+.env
+.env.*
+**/.env
+**/.env.*
+.git
+.github
+.next
+node_modules
+**/node_modules
+test-results
+playwright-report
+tsconfig.tsbuildinfo
+docs
+evals
+tests
+scripts
+PROMPT.md
+CLAUDE.md
+*.log

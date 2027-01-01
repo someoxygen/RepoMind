@@ -23,9 +23,10 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return jsonError("INVALID_REQUEST", 400, requestId);
 
   try {
-    const providers = resolveProviders(config);
+    // With indexing off (live site) no provider is built: production has no provider keys while live answers are off.
+    const providers = config.INDEXING_ENABLED ? resolveProviders(config) : null;
     const result = await submitRepository(
-      { db, repositories: providers.repositories, embeddings: providers.embeddings, indexingEnabled: config.INDEXING_ENABLED,
+      { db, repositories: providers?.repositories, embeddings: providers?.embeddings, indexingEnabled: config.INDEXING_ENABLED,
         limits: { submitPerMinute: config.QUOTA_IP_REPO_SUBMIT_PER_MIN, submitPerDay: config.QUOTA_IP_REPO_SUBMIT_PER_DAY, newIndexPerDay: config.QUOTA_IP_INDEX_PER_DAY },
       },
       parsed.data.url,

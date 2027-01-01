@@ -69,9 +69,9 @@ export const snapshotStatusResponse = z.object({
 });
 export type SnapshotStatusResponse = z.infer<typeof snapshotStatusResponse>;
 
+/** Liveness only: never touches the database, so a health probe never wakes Neon (Stage 6). */
 export const healthResponse = z.object({
-  status: z.enum(["ok", "degraded"]),
-  db: z.enum(["ok", "error"]),
+  status: z.literal("ok"),
   profile: z.enum(["fake", "free", "paid"]),
 });
 export type HealthResponse = z.infer<typeof healthResponse>;

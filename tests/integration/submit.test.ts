@@ -81,6 +81,12 @@ describe("submitRepository", () => {
     await db.update(snapshots).set({ status: "ready", readyAt: sql`now()` }).where(eq(snapshots.id, snapshotId));
     expect(await submitRepository(d, "https://github.com/Axios/Axios", ip(5))).toEqual({ ok: true, snapshotId, reused: true });
     expect(source.calls).toBe(0);
+
+    // Stage 6: the live site has no provider keys and builds no providers (POST /api/repositories).
+    const keyless = { db, indexingEnabled: false, limits };
+    expect(await submitRepository(keyless, "https://github.com/axios/axios", ip(7))).toEqual({ ok: true, snapshotId, reused: true });
+    expect(await submitRepository(keyless, "https://github.com/someone/else", ip(7))).toEqual({ ok: false, code: "INDEXING_DISABLED" });
+    await expect(submitRepository({ ...keyless, indexingEnabled: true }, "https://github.com/someone/else", ip(8))).rejects.toThrow(/providers are required/);
   });
 
   describe("resubmitting a failed snapshot (plan §7.6)", () => {

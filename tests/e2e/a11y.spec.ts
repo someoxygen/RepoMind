@@ -19,7 +19,7 @@ import { LOCALES, THEMES, expect, expectNoHorizontalOverflow, resetDb, setTheme,
  * and 320 px reflow, and clipped text. Runs on the fake fixture (no network).
  */
 let snapshotId = "";
-test.use({ extraHTTPHeaders: { "x-vercel-ip-country": "TR" } });
+test.use({ extraHTTPHeaders: { "x-test-country": "TR" } });
 
 test.beforeAll(async ({ db }) => {
   await resetDb(db);

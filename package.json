@@ -8,7 +8,7 @@
   "type": "module",
   "packageManager": "pnpm@10.34.9",
   "engines": {
-    "node": ">=26.0.0"
+    "node": "26.x"
   },
   "scripts": {
     "dev": "next dev",
@@ -58,8 +58,8 @@
     "screenshots:diagram": "tsx --env-file-if-exists=.env scripts/diagram-check.ts",
     "analysis:tr-terms": "tsx --env-file-if-exists=.env scripts/fix-tr-terms.ts",
     "demo:publish": "tsx --env-file-if-exists=.env scripts/demo-publish.ts",
-    "deploy:check": "tsx scripts/deploy-check.ts",
-    "vercel-build": "pnpm deploy:check && next build"
+    "image:test": "tsx --env-file-if-exists=.env scripts/image-test.ts",
+    "live:check": "tsx --env-file-if-exists=.env scripts/live-check.ts"
   },
   "dependencies": {
     "@dagrejs/dagre": "3.1.5",

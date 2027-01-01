@@ -49,9 +49,12 @@ describe("citation parser (plan §9.3)", () => {
 describe("region policy (plan §8.1)", () => {
   it("blocks the EEA, Switzerland, the UK and unknown countries; allows others", () => {
     expect(BLOCKED_COUNTRIES.size).toBe(27 + 3 + 2);
-    for (const c of ["DE", "FR", "IE", "NO", "IS", "LI", "CH", "GB", "de"]) expect(regionDecision("vercel", c)).toMatchObject({ allowed: false, reason: "blocked_country" });
-    for (const c of [null, "", "XX", "T1", "EU", "ZZ", "123"]) expect(regionDecision("vercel", c)).toMatchObject({ allowed: false, reason: "unknown_country" });
-    for (const c of ["TR", "US", "JP", "BR", "UA", "RS"]) expect(regionDecision("vercel", c)).toMatchObject({ allowed: true, country: c });
+    for (const c of ["DE", "FR", "IE", "NO", "IS", "LI", "CH", "GB", "de"]) expect(regionDecision("header", c)).toMatchObject({ allowed: false, reason: "blocked_country" });
+    for (const c of [null, "", "XX", "T1", "EU", "ZZ", "123"]) expect(regionDecision("header", c)).toMatchObject({ allowed: false, reason: "unknown_country" });
+    for (const c of ["TR", "US", "JP", "BR", "UA", "RS"]) expect(regionDecision("header", c)).toMatchObject({ allowed: true, country: c });
+  });
+  it("REGION_CHECK=strict (production, no country source) refuses everything, whatever a client sends", () => {
+    for (const c of [null, "TR", "US", "DE"]) expect(regionDecision("strict", c)).toEqual({ allowed: false, reason: "unknown_country", country: null });
   });
   it("REGION_CHECK=off (local only) allows everything", () => {
     expect(regionDecision("off", null).allowed).toBe(true);

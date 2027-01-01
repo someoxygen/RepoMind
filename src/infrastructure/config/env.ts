@@ -69,7 +69,8 @@ const emptyToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === 
 
 const baseSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  VERCEL_ENV: z.enum(["production", "preview", "development"]).optional(),
+  /** production: set in the Docker image (Northflank). test: the same image against a local database. Unset: local development. */
+  DEPLOY_ENV: z.preprocess(emptyToUndefined, z.enum(["production", "test"]).optional()),
 
   APP_PROFILE: z.enum(PROFILES).default("fake"),
   // Per-boundary overrides; empty = the profile's default (see PROFILE_DEFAULTS).
@@ -78,10 +79,12 @@ const baseSchema = z.object({
   REPOSITORY_SOURCE: z.preprocess(emptyToUndefined, z.enum(REPOSITORY_SOURCES).optional()),
   DATABASE_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^postgres(ql)?$/ })),
   INDEXING_ENABLED: bool(true),
-  REGION_CHECK: z.enum(["vercel", "off"]).default("off"),
+  /** off: local only. strict: no country source, every request is "unknown" (saved answers only). header: tests only, reads x-test-country. */
+  REGION_CHECK: z.enum(["off", "strict", "header"]).default("off"),
   LIVE_ASK_ENABLED: bool(false),
   EVIDENCE_GATE_ENABLED: bool(false),
-  TRUSTED_PROXY: z.enum(["vercel", "none"]).default("none"),
+  /** northflank: the client IP comes from X-Envoy-External-Address only (set by Northflank's proxy). */
+  TRUSTED_PROXY: z.enum(["northflank", "none"]).default("none"),
   IP_HASH_SECRET: optionalSecret,
   PUBLIC_BASE_URL: z
     .string()
@@ -165,68 +168,39 @@ const baseSchema = z.object({
 export type Env = z.infer<typeof baseSchema>;
 
 export const envSchema = baseSchema.superRefine((env, ctx) => {
-  const production = env.VERCEL_ENV === "production";
-  // Stage 6: a Vercel preview deployment gets the same live rules as production (docs/deploy.md).
-  const deployed = production || env.VERCEL_ENV === "preview";
-  const where = production ? "in production" : "in a Vercel preview";
+  // Stage 6 (Northflank): the Docker image sets DEPLOY_ENV=production, so a forgotten
+  // variable still gets every live rule below. DEPLOY_ENV=test (set by hand) runs the
+  // same image against a local database for measurements. Unset = local development.
+  const production = env.DEPLOY_ENV === "production";
+  const issue = (path: keyof Env, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
 
-  if (deployed && env.REGION_CHECK === "off") {
-    ctx.addIssue({
-      code: "custom",
-      path: ["REGION_CHECK"],
-      message: `REGION_CHECK=off is not allowed ${where}`,
-    });
+  if (production) {
+    // The live site never indexes: the worker runs only locally (plan §10).
+    if (env.INDEXING_ENABLED) issue("INDEXING_ENABLED", "INDEXING_ENABLED=false is required in production");
+    // No country source on Northflank: every country is unknown, so only saved answers are served.
+    if (env.REGION_CHECK !== "strict") issue("REGION_CHECK", `REGION_CHECK=${env.REGION_CHECK} is not allowed in production (use strict)`);
+    if (env.LIVE_ASK_ENABLED) {
+      issue("LIVE_ASK_ENABLED", "LIVE_ASK_ENABLED=true is not allowed in production yet: there is no country source (REGION_CHECK=strict)");
+    }
+    if (env.TRUSTED_PROXY !== "northflank") issue("TRUSTED_PROXY", "TRUSTED_PROXY=northflank is required in production (per-IP limits)");
+    if (env.APP_PROFILE === "fake") issue("APP_PROFILE", "APP_PROFILE=fake is not allowed in production");
+    if (!env.IP_HASH_SECRET) issue("IP_HASH_SECRET", "IP_HASH_SECRET is required in production");
+    if (!env.PUBLIC_BASE_URL) issue("PUBLIC_BASE_URL", "PUBLIC_BASE_URL is required in production");
+    else if (!env.PUBLIC_BASE_URL.startsWith("https://")) issue("PUBLIC_BASE_URL", "PUBLIC_BASE_URL must be an https:// URL in production");
+    if (env.NEON_DATABASE_URL) issue("NEON_DATABASE_URL", "NEON_DATABASE_URL is local only (demo:publish); do not set it in production");
+    // Stage 5 decisions that hold on the live site.
+    if (env.QUERY_EXPANSION !== "off") issue("QUERY_EXPANSION", "QUERY_EXPANSION=off is required in production");
+    if (env.EVIDENCE_GATE_ENABLED) issue("EVIDENCE_GATE_ENABLED", "EVIDENCE_GATE_ENABLED=false is required in production");
+    if (env.DATABASE_URL) {
+      const host = new URL(env.DATABASE_URL).hostname.toLowerCase();
+      if (host === "localhost" || host.startsWith("127.") || host === "[::1]" || host === "host.docker.internal") {
+        issue("DATABASE_URL", "DATABASE_URL points to a local database in production");
+      } else if (host.endsWith(".neon.tech") && !host.split(".")[0]!.endsWith("-pooler")) {
+        issue("DATABASE_URL", "DATABASE_URL must be Neon's pooled connection string (host ending in -pooler) in production");
+      }
+    }
   }
-  // The live site never indexes: the worker runs only locally (plan §10).
-  if (deployed && env.INDEXING_ENABLED) {
-    ctx.addIssue({ code: "custom", path: ["INDEXING_ENABLED"], message: `INDEXING_ENABLED=false is required ${where}` });
-  }
-  // Previews stay on saved answers; production turns live answers on only after the header check (plan R16).
-  if (env.VERCEL_ENV === "preview" && env.LIVE_ASK_ENABLED) {
-    ctx.addIssue({ code: "custom", path: ["LIVE_ASK_ENABLED"], message: "LIVE_ASK_ENABLED=false is required in a Vercel preview" });
-  }
-  if (production && !env.PUBLIC_BASE_URL) {
-    ctx.addIssue({ code: "custom", path: ["PUBLIC_BASE_URL"], message: "PUBLIC_BASE_URL is required in production" });
-  }
-  if (production && env.PUBLIC_BASE_URL && !env.PUBLIC_BASE_URL.startsWith("https://")) {
-    ctx.addIssue({ code: "custom", path: ["PUBLIC_BASE_URL"], message: "PUBLIC_BASE_URL must be an https:// URL in production" });
-  }
-  // x-vercel-ip-country is only trustworthy when Vercel's proxy overwrites it (Stage 5 security review).
-  if (env.REGION_CHECK === "vercel" && env.TRUSTED_PROXY !== "vercel") {
-    ctx.addIssue({
-      code: "custom",
-      path: ["TRUSTED_PROXY"],
-      message: "REGION_CHECK=vercel needs TRUSTED_PROXY=vercel: the country header is client-controlled without the platform proxy",
-    });
-  }
-  if (deployed && env.TRUSTED_PROXY !== "vercel") {
-    ctx.addIssue({
-      code: "custom",
-      path: ["TRUSTED_PROXY"],
-      message: `TRUSTED_PROXY=vercel is required ${where} (per-IP limits)`,
-    });
-  }
-  if (deployed && env.APP_PROFILE === "fake") {
-    ctx.addIssue({
-      code: "custom",
-      path: ["APP_PROFILE"],
-      message: `APP_PROFILE=fake is not allowed ${where}`,
-    });
-  }
-  if (deployed && !env.IP_HASH_SECRET) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["IP_HASH_SECRET"],
-      message: `IP_HASH_SECRET is required ${where}`,
-    });
-  }
-  if (env.IP_HASH_SECRET && env.IP_HASH_SECRET.length < 32) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["IP_HASH_SECRET"],
-      message: "IP_HASH_SECRET must be at least 32 characters",
-    });
-  }
+  if (env.IP_HASH_SECRET && env.IP_HASH_SECRET.length < 32) issue("IP_HASH_SECRET", "IP_HASH_SECRET must be at least 32 characters");
 
   if (env.APP_PROFILE !== "paid") {
     const defaults = PROFILE_DEFAULTS[env.APP_PROFILE];
@@ -235,13 +209,17 @@ export const envSchema = baseSchema.superRefine((env, ctx) => {
     const repository = env.REPOSITORY_SOURCE ?? defaults.repository;
     const requireKeys = (keys: readonly (keyof Env)[], reason: string) => {
       for (const key of keys) {
-        if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: `${key} is required when ${reason}` });
+        if (!env[key]) issue(key, `${key} is required when ${reason}`);
       }
     };
-    if (llm === "gemini") requireKeys(["GEMINI_API_KEY"], "LLM_PROVIDER=gemini");
-    if (embedding === "cloudflare") requireKeys(["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"], "EMBEDDING_PROVIDER=cloudflare");
-    if (deployed && (llm === "fake" || embedding === "fake" || repository === "fake")) {
-      ctx.addIssue({ code: "custom", path: ["APP_PROFILE"], message: `fake providers are not allowed ${where}` });
+    // Least secrets in production: the live site calls a provider only for live answers
+    // (indexing is off), so the keys are required there only with LIVE_ASK_ENABLED=true.
+    const providersUsed = !production || env.LIVE_ASK_ENABLED || env.INDEXING_ENABLED;
+    const why = (base: string) => (production ? `${base} and LIVE_ASK_ENABLED=true` : base);
+    if (providersUsed && llm === "gemini") requireKeys(["GEMINI_API_KEY"], why("LLM_PROVIDER=gemini"));
+    if (providersUsed && embedding === "cloudflare") requireKeys(["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"], why("EMBEDDING_PROVIDER=cloudflare"));
+    if (production && (llm === "fake" || embedding === "fake" || repository === "fake")) {
+      issue("APP_PROFILE", "fake providers are not allowed in production");
     }
   }
   if (env.APP_PROFILE === "paid") {
@@ -291,7 +269,7 @@ function explain(issue: { path: PropertyKey[]; message: string }, source: Record
   const key = String(issue.path[0] ?? "");
   const kind = key ? blankKind(source[key]) : null;
   if (kind === "empty" || kind === "comment") {
-    const why = /is required( when .+| in production| in a Vercel preview)$/.exec(issue.message)?.[1] ?? "";
+    const why = /is required( when .+| in production)$/.exec(issue.message)?.[1] ?? "";
     const shape = kind === "comment" ? "has only a comment after '='" : "has no value after '='";
     return `${key}: is empty (its line ${shape}) but it is required${why}. Put the value right after '=' and keep comments on their own line.`;
   }

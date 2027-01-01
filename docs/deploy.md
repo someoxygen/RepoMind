@@ -1,21 +1,20 @@
-# Deploying RepoMind (Vercel Hobby + Neon Free, Frankfurt)
+# Deploying RepoMind (Northflank Sandbox + Neon Free, Frankfurt)
 
 The live site serves the published demo repositories only. Indexing runs on your
 machine (`pnpm worker`); the live database gets data from `pnpm demo:publish`,
-one way, from your local database. Plan: [`docs/plan.md`](plan.md) §10.
+one way, from your local database. Decision: [ADR-0007](decisions/0007-northflank-docker-image.md); plan: [`docs/plan.md`](plan.md) §10.
 
 | Part | Where | Region |
 |---|---|---|
-| Web (Next.js server functions) | Vercel Hobby | `fra1` (Frankfurt), pinned in [`vercel.json`](../vercel.json) |
+| Web (Next.js standalone server, one always-on container) | Northflank Sandbox (free), Docker image from GHCR | Europe, Frankfurt |
 | Database (PostgreSQL + pgvector) | Neon Free (≤ 700 MB used, 1 GB limit) | AWS Europe Central 1 (Frankfurt, `aws-eu-central-1`) |
 | Worker and indexing | Your machine only | — |
 
 Nothing in this guide deploys by itself:
 
-- `vercel.json` sets `"git": { "deploymentEnabled": false }`: pushes to GitHub never start a deployment, even after the repository is connected to Vercel.
-- The first deployment of a new project is always production on Vercel; §5 makes it a staged one (`--prod --skip-domain`), promoted to the domain only after approval.
-- Every Vercel build runs `pnpm vercel-build` = `pnpm deploy:check && next build`. `deploy:check` refuses a production or preview build whose settings break the rules below, before anything is built.
-- At start-up the server checks the same rules again (`src/infrastructure/config/env.ts`) and does not start if one is broken.
+- The image is built only by the **Image** workflow (`.github/workflows/image.yml`), started by hand on `main`. It refuses to run unless the CI workflow passed for the same commit, and it pushes `ghcr.io/someoxygen/repomind:<commit sha>`; there is no `latest` tag.
+- The Northflank service uses an external image with a fixed SHA tag and has automatic deployment off: a push or a new image changes nothing until you pick the new tag.
+- The image sets `DEPLOY_ENV=production`. At start-up the server checks the production rules (`src/infrastructure/config/env.ts`) and exits within a second if one is broken; an empty or unknown `DEPLOY_ENV` stops it even earlier (`docker/start.mjs`).
 
 ## 1. Neon
 
@@ -24,8 +23,8 @@ Nothing in this guide deploys by itself:
    - Postgres version: 17 (the local database runs `pgvector/pgvector:pg17`).
 2. Copy two connection strings from **Connect**, both with `sslmode=require`:
    - **Direct** (host without `-pooler`): used only on your machine, for migrations and `demo:publish`.
-   - **Pooled** (host ends in `-pooler`): used only by Vercel as `DATABASE_URL`. The app connects with `prepare: false`, which PgBouncer transaction mode needs.
-3. Put the direct one in your local `.env`, never in git and never on Vercel:
+   - **Pooled** (host ends in `-pooler`): used only by the live server (Northflank) as `DATABASE_URL`. The app connects with `prepare: false`, which PgBouncer transaction mode needs.
+3. Put the direct one in your local `.env`, never in git and never on Northflank:
 
    ```bash
    NEON_DATABASE_URL=postgresql://...direct host.../neondb?sslmode=require
@@ -56,7 +55,10 @@ What `demo:publish` does:
 - **Only changed parts are rewritten**, each compared by a digest: content (files, chunks, vectors, imports), analysis (summary, modules) and saved answers. A second run changes nothing.
 - **Deleting**: other snapshots of a published repository in the target (an older commit, for example) are listed. They are deleted only with `--prune` (`pnpm demo:publish --prune --confirm`).
 
+
 ## 3. Secrets and settings
+
+Only three values are secret, and the live site needs no provider key while `LIVE_ASK_ENABLED=false`: `GEMINI_API_KEY` and `CLOUDFLARE_*` are **not** set on Northflank. (If live answers are ever turned on, production requires them again, and also a country source, which does not exist yet.)
 
 Generate `IP_HASH_SECRET` once. It must be at least 32 characters with no spaces; the command below prints 43:
 
@@ -64,99 +66,78 @@ Generate `IP_HASH_SECRET` once. It must be at least 32 characters with no spaces
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
 ```
 
-Paste it straight into Vercel, without saving it in a file or showing it to anyone. If it changes, per-IP counters start again; nothing else breaks.
+Paste it straight into Northflank, without saving it in a file or showing it to anyone. If it changes, per-IP counters start again; nothing else breaks.
 
-`PUBLIC_BASE_URL` is the production address with `https://` and no trailing slash, for example `https://<project>.vercel.app`. Vercel shows the address when the project is created. It is required in production only.
+`PUBLIC_BASE_URL` is the public address with `https://` and no trailing slash, as Northflank shows it for the service's public port (for example `https://<service>--<project>.code.run`). It is read at runtime only; nothing is baked into the image.
 
-### Vercel environment variables
+### Northflank runtime variables
 
-Set these for **Production** and for **Preview**:
+| Variable | Value | Secret |
+|---|---|---|
+| `DATABASE_URL` | Neon **pooled** string (host ends in `-pooler`, `sslmode=require`) | yes |
+| `IP_HASH_SECRET` | the value generated above | yes |
+| `PUBLIC_BASE_URL` | `https://<public address>` | no |
+| `APP_PROFILE` | `free` | no |
+| `INDEXING_ENABLED` | `false` | no |
+| `LIVE_ASK_ENABLED` | `false` | no |
+| `REGION_CHECK` | `strict` (no country source: every visitor gets saved answers) | no |
+| `TRUSTED_PROXY` | `northflank` (client IP from `X-Envoy-External-Address` only; `X-Forwarded-For` is never read) | no |
 
-| Variable | Production | Preview | Notes |
-|---|---|---|---|
-| `DATABASE_URL` | Neon **pooled** string | same, or a Neon branch | `deploy:check` rejects a non-pooled Neon host and local hosts |
-| `APP_PROFILE` | `free` | `free` | `fake` is rejected |
-| `INDEXING_ENABLED` | `false` | `false` | required |
-| `LIVE_ASK_ENABLED` | `false` | `false` | required in Preview; in Production it stays `false` until the header check (§5) and your approval |
-| `REGION_CHECK` | `vercel` | `vercel` | `off` is rejected |
-| `TRUSTED_PROXY` | `vercel` | `vercel` | required |
-| `IP_HASH_SECRET` | generated, ≥ 32 chars | generated (may be the same) | required |
-| `PUBLIC_BASE_URL` | `https://<project>.vercel.app` | not needed | https only |
-| `EVIDENCE_GATE_ENABLED` | `false` | `false` | `deploy:check` requires `false` |
-| `QUERY_EXPANSION` | `off` | `off` | `deploy:check` requires `off` |
-| `GEMINI_API_KEY` | your key | your key | needed by the free profile; no live LLM call while `LIVE_ASK_ENABLED=false` |
-| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | yours | yours | embeds the question in live answers; Workers AI permission only |
+Already set by the image, do not override: `DEPLOY_ENV=production`, `NODE_ENV=production`, `HOSTNAME=0.0.0.0`, `PORT=3000`, `NODE_OPTIONS=--max-old-space-size=320`.
 
-Do **not** set `NEON_DATABASE_URL`, `GITHUB_TOKEN` or any `LLM_PROVIDER` / `EMBEDDING_PROVIDER` override on Vercel. Every other variable keeps its default from `src/infrastructure/config/env.ts` (quotas, chains, timeouts).
+Production refuses to start when: `DEPLOY_ENV` is empty or unknown; `INDEXING_ENABLED` is not `false`; `REGION_CHECK` is not `strict`; `LIVE_ASK_ENABLED=true`; `TRUSTED_PROXY` is not `northflank`; a fake profile or provider is set; `IP_HASH_SECRET` is missing or shorter than 32 characters; `PUBLIC_BASE_URL` is missing or not `https://`; `DATABASE_URL` points to a local host or to an unpooled Neon host; `NEON_DATABASE_URL` is set; `QUERY_EXPANSION` is not `off`; `EVIDENCE_GATE_ENABLED=true`. Messages name the variable, never its value.
 
-## 4. Vercel project (no deployment yet)
+## 4. The image (GitHub Actions → GHCR)
 
-Use the CLI so that creating the project does not import the repository:
+What the image is (`Dockerfile`):
+
+- `node:26-trixie-slim` pinned by digest, `linux/amd64`, Next.js `output: "standalone"` (only when the Docker build sets `NEXT_OUTPUT=standalone`; local builds are unchanged), `.next/static` and `public` copied next to `server.js`.
+- Runs as the `node` user (uid 1000); the app files belong to root and are read-only for it.
+- The build context leaves out `.env*`, `docs`, `evals`, `tests`, `scripts` (`.dockerignore`). No build argument carries a secret or `PUBLIC_BASE_URL`.
+- SIGTERM: Next.js stops accepting connections, finishes the requests in flight (an answer stream included) and exits with 143.
+- At start-up it loads the demo snapshots' summary, architecture and saved answers into a bounded in-memory cache, once, in the background. If Neon does not answer the server still starts and the pages load the data on first use. There is no timer: nothing queries Neon unless a visitor asks for something not in the cache.
+
+Build and test locally (no push):
 
 ```bash
-pnpm dlx vercel@latest login
-pnpm dlx vercel@latest link          # in the repo root: create a new project, e.g. "repomind"
+docker build --platform linux/amd64 -t repomind:local .
+pnpm image:test                       # a) production mode + b) DEPLOY_ENV=test (local DB, fake LLM, 512 MB / 0.2 CPU)
+pnpm image:test --only production     # what the Image workflow runs
 ```
 
-- The Vercel docs do not say whether `vercel link` or `vercel project create` starts a deployment. With no Git connection and no `vercel deploy`, nothing gets built.
-- Do not use **Add New → Project → Import Git Repository** in the dashboard for the first deployment. Importing builds the project right away; that is the dashboard's usual flow, not checked against the Vercel docs.
-- Project settings to check:
-  - Framework: Next.js.
-  - Build command: from `vercel.json`.
-  - **Node.js version: 26.x.** Vercel supports 26.x (the default for new projects), 24.x and 22.x for builds and functions (<https://vercel.com/docs/functions/runtimes/node-js/node-js-versions>). `engines.node` in `package.json` overrides the project setting. The docs map `>=22.0.0` to the latest 26.x but do not list `>=26.0.0` itself. Check that the build log shows Node 26.
-- Add the variables of §3, either in the dashboard (Settings → Environment Variables, with the Production and Preview boxes ticked) or with `pnpm dlx vercel@latest env add <NAME> production` / `preview`.
+`pnpm image:test` copies the demo data into a scratch database `repomind_image` on the local Postgres (dropped at the end; `--keep-db` keeps it) and relays the container's database connection through itself, so it can cut the link and prove that the demo pages are then served from memory.
 
-## 5. First deployment: staged production, promoted only after approval
+Publish (needs approval; the commit must be on `main` with a green CI run):
 
-**The first deployment of a new Vercel project is always a production deployment.** This holds even for `vercel deploy` without `--prod`, and even for `vercel deploy --target=preview`. Vercel counts any deployment in the project, failed or canceled ones included; deleted ones do not count. Source: <https://vercel.com/docs/deployments/environments>. The docs give no command that makes the first deployment a preview.
+1. GitHub → **Actions** → **Image** → **Run workflow** on `main`.
+2. The job summary shows `ghcr.io/someoxygen/repomind:<sha>` and its digest.
+3. First time only: GitHub → your profile → **Packages** → `repomind` → **Package settings** → **Change visibility** → **Public**, so Northflank can pull it without credentials. The package is linked to the repository by the image's `org.opencontainers.image.source` label.
 
-So the first deployment is a *staged* production deployment: it is built with the Production variables but not put on the production domain. The domain is assigned only after approval.
+## 5. Northflank service (by hand, in the panel)
 
-**Never run plain `vercel deploy` as the first deployment**: it becomes production and is assigned the production domain right away.
+1. Create a project on the **Sandbox** (free) plan in the Frankfurt (Europe) region.
+2. Add a **deployment service** from an **external image**: `ghcr.io/someoxygen/repomind:<sha>` (the SHA tag from §4, never `latest`). No registry credentials (public package).
+3. Resources: the smallest plan (0.2 vCPU / 512 MB), one instance.
+4. Networking: port `3000`, HTTP, **public**.
+5. Environment: the variables in §3; mark `DATABASE_URL` and `IP_HASH_SECRET` as secret.
+6. Health checks: HTTP `GET /api/health` on port 3000 (liveness and readiness). It never touches the database, so a check every few seconds costs Neon nothing. Give start-up 30 s: the server answers after about 4 s at 0.2 CPU.
+7. Automatic deployment from the registry: **off**.
+8. Deploy. Then copy the public address into `PUBLIC_BASE_URL` if it was not known yet, and restart the service.
 
-1. **Staged production deployment**:
+Updating: run the Image workflow for the new commit, then change the image tag of the service to the new SHA. Rolling back is the same with the previous SHA; old tags stay in GHCR.
 
-   ```bash
-   pnpm dlx vercel@latest deploy --prod --skip-domain
-   ```
+## 6. Checks after a deployment (from your machine)
 
-   - `--skip-domain` (only with `--prod`) turns off the automatic aliasing of the production domains to the new deployment. Source: <https://vercel.com/docs/cli/deploy>.
-   - The build log must show `deploy:check: production settings ok`.
-   - The deployment gets its own generated URL.
-   - The docs do not say explicitly that `--skip-domain` also applies to a project's very first deployment. Before going on, open the project's Domains page (or `https://<project>.vercel.app`) and confirm that the production domain serves nothing. If it serves this deployment, stop and report.
-2. **Checks on the generated deployment URL**:
-   - home page and the three demo snapshots (summary, architecture, files);
-   - saved answers in the Ask tab, with their labels;
-   - a non-demo GitHub URL shows "New repositories are not indexed on the live site";
-   - security headers and CSP (no console errors);
-   - cold start time (Neon scales to zero after 5 minutes);
-   - Functions tab: region `fra1`;
-   - build log: Node.js 26.
-3. **Approval**. The production domain is assigned only after the owner approves the deployment and its check results. This is not done automatically or by default.
-4. **Promote**. Promoting assigns the production domains without rebuilding (<https://vercel.com/docs/cli/promote>). Then repeat the checks on `PUBLIC_BASE_URL`.
+```bash
+pnpm live:check --url https://<public address>
+```
 
-   ```bash
-   pnpm dlx vercel@latest promote <deployment-url>
-   ```
+Read-only: it checks the Neon database (migrations, the three demo snapshots, missing embeddings, saved answers, size) with `NEON_DATABASE_URL` from `.env`, then the live site (`/api/health`, HSTS, home and demo pages and their APIs, and that the Ask route answers `LIVE_ASK_DISABLED`). It wakes Neon once; do not schedule it.
 
-5. **Live answers stay off** (`LIVE_ASK_ENABLED=false`) until the `x-vercel-ip-country` check (plan R16):
-   - send a forged header to production and confirm that Vercel overwrites it;
-   - keep the result with the stage report;
-   - turn it on only with a separate approval.
-
-**Later deployments**: once the project has a deployment, `vercel deploy` without `--prod` creates a preview, built with the Preview variables. The order is:
-
-1. `pnpm dlx vercel@latest deploy` (preview);
-2. the checks on the preview URL;
-3. approval;
-4. production: either `pnpm dlx vercel@latest deploy --prod --skip-domain` and then `promote`, or `pnpm dlx vercel@latest deploy --prod`.
-
-Promoting a preview deployment instead asks for confirmation and makes a new production deployment.
-
-## 6. Watching the free limits
+## 7. Watching the free limits
 
 | Service | Limit | What to watch |
 |---|---|---|
-| Neon | 1 GB storage, 100 CU-hours a month, 5 GB egress | Over the egress limit the database is suspended (HTTP 402). The Usage page shows all three. |
-| Vercel Hobby | 300 s function limit, 2 GB memory | The Ask route is set to 60 s. |
-| Gemini / Cloudflare | per-model RPD, 9,000 Neurons a day (app limit) | `usage_events` and `quota_counters` in the live database. |
+| Neon | 1 GB storage, 100 CU-hours a month, 5 GB egress | The compute sleeps after 5 minutes without queries; the web pool closes idle connections after 60 s so it can. Over the egress limit the database is suspended (HTTP 402). The Usage page shows all three. |
+| Northflank Sandbox | one small always-on service | Memory in the service metrics: locally the image used about 70 MB idle and 120 MB under 10 parallel clients, out of 512 MB. |
+| Gemini / Cloudflare | not used live while `LIVE_ASK_ENABLED=false` | — |

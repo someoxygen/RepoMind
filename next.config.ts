@@ -4,6 +4,12 @@ import { API_CSP, STATIC_SECURITY_HEADERS } from "./src/security-headers";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
+/**
+ * Stage 6: the Docker build sets NEXT_OUTPUT=standalone (Dockerfile). Local builds stay as they
+ * are: standalone output needs symlinks, which Windows may refuse without Developer Mode.
+ */
+const standalone = process.env.NEXT_OUTPUT === "standalone";
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -18,6 +24,21 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["postgres", "web-tree-sitter", "tar-stream"],
   // Web routes import web-tree-sitter (through the indexing module) but never parse:
   // keep its runtime, drop the 0.8 MB debug build. `pnpm build:trace` checks the output.
+  ...(standalone
+    ? {
+        output: "standalone" as const,
+        // tree-sitter reads its .wasm files at runtime (turbopackIgnore paths), so tracing cannot see them;
+        // the image carries them so the code that loads them still works there.
+        outputFileTracingIncludes: {
+          "/*": [
+            "node_modules/web-tree-sitter/web-tree-sitter.wasm",
+            "node_modules/tree-sitter-javascript/{package.json,tree-sitter-javascript.wasm}",
+            "node_modules/tree-sitter-python/{package.json,tree-sitter-python.wasm}",
+            "node_modules/tree-sitter-typescript/{package.json,tree-sitter-typescript.wasm,tree-sitter-tsx.wasm}",
+          ],
+        },
+      }
+    : {}),
   outputFileTracingExcludes: {
     "/*": ["node_modules/**/web-tree-sitter/debug/**"],
     "next-server": ["node_modules/**/web-tree-sitter/debug/**"],

@@ -20,7 +20,7 @@ import { smallestDiagramText } from "../../scripts/lib/diagram-text";
  * Screenshots: docs/screenshots/stage-4 only via `pnpm test:e2e:screenshots stage-4`.
  */
 let snapshotId = "";
-test.use({ extraHTTPHeaders: { "x-vercel-ip-country": "TR" } });
+test.use({ extraHTTPHeaders: { "x-test-country": "TR" } });
 
 test.beforeAll(async ({ db }) => {
   await resetDb(db);

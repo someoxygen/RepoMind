@@ -28,7 +28,8 @@ export default defineConfig({
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,
-    // Live answers on (fake LLM); the region check reads x-vercel-ip-country, which the Ask spec sends.
-    env: { APP_PROFILE: "fake", DATABASE_URL: TEST_DATABASE_URL, LOG_LEVEL: "warn", LIVE_ASK_ENABLED: "true", REGION_CHECK: "vercel", TRUSTED_PROXY: "vercel" },
+    // Live answers on (fake LLM). REGION_CHECK=header (never allowed in production) reads x-test-country,
+    // which the specs send; the client IP comes from X-Envoy-External-Address as behind Northflank.
+    env: { APP_PROFILE: "fake", DATABASE_URL: TEST_DATABASE_URL, LOG_LEVEL: "warn", LIVE_ASK_ENABLED: "true", REGION_CHECK: "header", TRUSTED_PROXY: "northflank" },
   },
 });

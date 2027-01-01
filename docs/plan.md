@@ -3,6 +3,7 @@
 > Durum: **Onaylandı (rev. 3)** · Tarih: 2026-12-27
 > rev. 2, kullanıcının 2026-12-26 tarihli düzeltme mesajını uygular. O mesaj, PROMPT.md ve rev. 1'deki model, bütçe, kota ve barındırma kararlarının yerine geçer.
 > rev. 3, 2026-12-27 onay mesajındaki kararları işler (aşağıda). Doğrulama durumu §13'te.
+> **Aşama 6 (2027-01-01), barındırma değişti**: Vercel kullanılmıyor. Web, Northflank Sandbox'ta (Frankfurt) tek Docker imajıyla sürekli açık çalışır; Neon kalıyor, worker yerelde. Bölge kontrolü canlıda `strict` (ülke kaynağı yok, herkes kayıtlı yanıt alır), istemci IP'si yalnızca `X-Envoy-External-Address`'ten. Aşağıdaki Vercel ayrıntıları (§2, §8.1, §8.3, §10, §13, R16, R19) bu karar için geçersizdir: [ADR-0007](decisions/0007-northflank-docker-image.md), rehber `docs/deploy.md`.
 > **Aşama 2 uygulandı (2026-12-27)**: uygulamada netleşen ayrıntılar ilgili bölümlere "Aşama 2:" notu olarak eklendi; ölçümler `docs/stage-2/README.md`'de.
 > **Aşama 3A (2026-12-27)**: Aşama 3 ikiye bölündü: 3A arama (LLM yok), 3B Gemini ile yanıt ve arayüz. 3A uygulandı; notlar "Aşama 3A:" ile işaretli, ölçümler `docs/stage-3a/README.md`'de.
 > **Aşama 3B (2026-12-27)**: Gemini yanıtı, ModelRouter, kota, bölge, Sor sekmesi ve kod paneli uygulandı; notlar "Aşama 3B:" ile işaretli, ölçümler `docs/stage-3b/README.md`'de.
@@ -444,7 +445,7 @@ Karar:
 
 | Bileşen | Yer | Not |
 |---|---|---|
-| web | Vercel Hobby | Fonksiyon süresi en fazla 300 sn (akış dahil); yanıt süresi buna sığmalı, `maxDuration` ayarı 60 sn. Bellek 2 GB |
+| web | Northflank Sandbox (Aşama 6, ADR-0007; önceden Vercel Hobby) | Tek sürekli açık konteyner, 0,2 vCPU / 512 MB; imaj GHCR'de SHA etiketiyle. Yanıt süresi `ASK_DEADLINE_MS` 55 sn ile sınırlı |
 | DB | Neon Free | 1 GB/proje, 100 CU-saat/ay, 5 dk'da sıfıra ölçekleme (kapatılamaz), 5 GB egress |
 | worker | Yalnızca yerel | `INDEXING_ENABLED=false` canlıda |
 | Yerel DB | Docker Compose (`pgvector/pgvector:pg17` ya da güncel tag) | Docker Desktop kullanıcı tarafından kurulacak |
@@ -457,7 +458,7 @@ Karar:
   4. Tek transaction'da, doğal anahtarla (`owner/name`, `commit_sha`, `index_version`) upsert eder. Hedefte aynı repo için **eski demo snapshot'ları** varsa yalnızca `--prune` bayrağıyla siler (veri silme → açık onay). Uygun ID eşleme tablosu ile files/chunks/dependencies/modules/demo_questions kopyalanır.
   5. Tekrar çalıştırılabilir: aynı girdi ikinci çalıştırmada değişiklik üretmez.
   6. Varsayılan `--dry-run`; yazmak için `--confirm`. Hedef URL `NEON_DATABASE_URL` (yerel `.env`, git'e girmez).
-- SSE için Vercel'de `X-Accel-Buffering` gerekmez; Node runtime + `ReadableStream`.
+- SSE: Node runtime + `ReadableStream`; SIGTERM'de Next.js süren akışları bitirip kapanır (imaj testinde ölçüldü).
 
 ---
 

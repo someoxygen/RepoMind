@@ -1,0 +1,86 @@
+name: Image
+
+# Builds the web server image for Northflank and pushes it to GHCR, tagged with the
+# commit SHA only (never "latest"). Manual: Actions -> Image -> Run workflow, on main.
+# It runs only when the CI workflow succeeded for the same commit. This is the only
+# workflow with packages: write. Third-party actions are pinned to commit SHAs.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image
+  cancel-in-progress: false
+
+jobs:
+  image:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+    steps:
+      - name: Require a green CI run for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          runs=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&branch=main&event=push&status=success&per_page=1")
+          count=$(echo "$runs" | jq '.total_count')
+          if [ "$count" -lt 1 ]; then
+            echo "::error::No successful CI run on main for $SHA; push it and wait for CI first."
+            exit 1
+          fi
+          echo "CI passed for $SHA: $(echo "$runs" | jq -r '.workflow_runs[0].html_url')"
+
+      # actions/checkout v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # pnpm/action-setup v6.1.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      # actions/setup-node v7.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26
+          cache: pnpm
+      # Only for the image test script (tsx); the image installs its own dependencies.
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build (linux/amd64, no secrets, no PUBLIC_BASE_URL)
+        id: build
+        env:
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          image="ghcr.io/${REPO,,}:$SHA"
+          docker build --platform linux/amd64 \
+            --label "org.opencontainers.image.source=https://github.com/$REPO" \
+            --label "org.opencontainers.image.revision=$SHA" \
+            -t "$image" .
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Image test (production mode, no database)
+        env:
+          DOCKER: docker
+        run: pnpm image:test --only production --image "${{ steps.build.outputs.image }}"
+
+      - name: Push (SHA tag only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+          IMAGE: ${{ steps.build.outputs.image }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker push "$IMAGE"
+          digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
+          docker logout ghcr.io
+          echo "### Image pushed" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$digest\`" >> "$GITHUB_STEP_SUMMARY"
