@@ -32,9 +32,9 @@ export async function registerNode() {
       import("@/infrastructure/logger"),
     ]);
     const log = createLogger(config.LOG_LEVEL, { task: "cache warm-up" });
-    const { db, reads } = deps();
+    const { reads } = deps();
     const started = Date.now();
-    void warmDemoSnapshots(db, reads).then(
+    void warmDemoSnapshots(reads).then(
       ({ snapshots }) => log.info("demo data cached", { snapshots, ms: Date.now() - started }),
       (error: unknown) => log.warn("demo data not cached; pages load it on first use", { error: error instanceof Error ? error.name : "unknown" }),
     );

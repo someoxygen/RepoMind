@@ -68,7 +68,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 
 Paste it straight into Northflank, without saving it in a file or showing it to anyone. If it changes, per-IP counters start again; nothing else breaks.
 
-`PUBLIC_BASE_URL` is the public address with `https://` and no trailing slash, as Northflank shows it for the service's public port (for example `https://<service>--<project>.code.run`). It is read at runtime only; nothing is baked into the image.
+`PUBLIC_BASE_URL` is the public address with `https://` and no trailing slash, as Northflank shows it for the service's public port (for example `https://<service>--<project>.code.run`). Production does not start without it; if the address is not known yet, use a temporary one (§5, step 5). It is read at runtime only; nothing is baked into the image.
 
 ### Northflank runtime variables
 
@@ -95,7 +95,7 @@ What the image is (`Dockerfile`):
 - Runs as the `node` user (uid 1000); the app files belong to root and are read-only for it.
 - The build context leaves out `.env*`, `docs`, `evals`, `tests`, `scripts` (`.dockerignore`). No build argument carries a secret or `PUBLIC_BASE_URL`.
 - SIGTERM: Next.js stops accepting connections, finishes the requests in flight (an answer stream included) and exits with 143.
-- At start-up it loads the demo snapshots' summary, architecture and saved answers into a bounded in-memory cache, once, in the background. If Neon does not answer the server still starts and the pages load the data on first use. There is no timer: nothing queries Neon unless a visitor asks for something not in the cache.
+- At start-up it loads the demo list and the demo snapshots' summary, architecture and saved answers into a bounded in-memory cache, once, in the background. If Neon does not answer the server still starts and the pages load the data on first use. There is no timer: nothing queries Neon unless a visitor asks for something not in the cache.
 
 Build and test locally (no push):
 
@@ -117,12 +117,12 @@ Publish (needs approval; the commit must be on `main` with a green CI run):
 
 1. Create a project on the **Sandbox** (free) plan in the Frankfurt (Europe) region.
 2. Add a **deployment service** from an **external image**: `ghcr.io/someoxygen/repomind:<sha>` (the SHA tag from §4, never `latest`). No registry credentials (public package).
-3. Resources: the smallest plan (0.2 vCPU / 512 MB), one instance.
+3. Resources: **0.2 vCPU / 512 MB**, one instance. Do not pick a plan with less memory: the image was tested with 512 MB.
 4. Networking: port `3000`, HTTP, **public**.
-5. Environment: the variables in §3; mark `DATABASE_URL` and `IP_HASH_SECRET` as secret.
+5. Environment: the variables in §3; mark `DATABASE_URL` and `IP_HASH_SECRET` as secret. `PUBLIC_BASE_URL` must not be empty: the server exits at start-up without an `https://` value. If the public address is not known yet, enter a temporary one, for example `https://repomind.example`.
 6. Health checks: HTTP `GET /api/health` on port 3000 (liveness and readiness). It never touches the database, so a check every few seconds costs Neon nothing. Give start-up 30 s: the server answers after about 4 s at 0.2 CPU.
 7. Automatic deployment from the registry: **off**.
-8. Deploy. Then copy the public address into `PUBLIC_BASE_URL` if it was not known yet, and restart the service.
+8. Deploy. If `PUBLIC_BASE_URL` holds the temporary address, replace it with the real public address (`https://`, no trailing slash) and restart the service. Until then the site works, but its canonical and language links point to the temporary address.
 
 Updating: run the Image workflow for the new commit, then change the image tag of the service to the new SHA. Rolling back is the same with the previous SHA; old tags stay in GHCR.
 

@@ -68,8 +68,8 @@ if (siteUrl) {
   const get = async (path: string) => {
     const t = Date.now();
     const r = await fetch(base + path, { signal: AbortSignal.timeout(30_000) });
-    await r.arrayBuffer();
-    return { status: r.status, ms: Date.now() - t, headers: r.headers };
+    const body = await r.text();
+    return { status: r.status, ms: Date.now() - t, headers: r.headers, body };
   };
   const health = await get("/api/health");
   check(health.status === 200, `/api/health ${health.status} (${health.ms} ms)`);
@@ -77,6 +77,7 @@ if (siteUrl) {
   for (const path of ["/tr", "/en", ...demoIds.flatMap((id) => [`/tr/snapshots/${id}`, `/api/snapshots/${id}`, `/api/snapshots/${id}/summary`, `/api/snapshots/${id}/architecture`, `/api/snapshots/${id}/questions`])]) {
     const r = await get(path);
     check(r.status === 200, `${path} ${r.status} (${r.ms} ms)`);
+    if (path === "/tr" || path === "/en") check(demoIds.every((id) => r.body.includes(`href="${path}/snapshots/${id}"`)), `${path} links every demo snapshot`);
   }
   // Live answers stay off until a country source exists.
   const ask = await fetch(`${base}/api/snapshots/${demoIds[0] ?? "00000000-0000-4000-8000-000000000000"}/ask`, {

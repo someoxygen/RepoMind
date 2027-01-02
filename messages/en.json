@@ -30,7 +30,14 @@
     "invalidUrl": "Enter a URL in the form https://github.com/owner/repo.",
     "demosTitle": "Demo repositories",
     "demosNote": "These repositories are indexed ahead of time so you can try RepoMind without waiting.",
-    "demoNotIndexed": "Not indexed yet",
+    "demoStatus": {
+      "ready": "Ready",
+      "indexing": "Indexing",
+      "failed": "Indexing failed",
+      "missing": "Not indexed yet",
+      "unknown": "Status unavailable right now",
+      "checking": "Checking status…"
+    },
     "howTitle": "How it works",
     "step1Title": "Index",
     "step1Body": "The default branch is pinned to a commit. Code is parsed, never executed.",

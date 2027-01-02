@@ -1,4 +1,3 @@
-import { sql } from "drizzle-orm";
 import type { ArchitectureResponse, EdgeImportsResponse, SummaryResponse } from "@/contracts/architecture";
 import type { SavedAnswersResponse, SnapshotFileResponse } from "@/contracts/ask";
 import type { MemoryCache } from "@/infrastructure/cache";
@@ -6,7 +5,7 @@ import { type Database, withReadRetry } from "@/infrastructure/db";
 import { getSavedAnswers, getSnapshotFile } from "@/modules/answer";
 import { getArchitecture, getEdgeImports, getSummary } from "@/modules/architecture";
 import { type SnapshotStatusView, getSnapshotStatus } from "@/modules/indexing";
-import { DEMO_REPOSITORIES } from "@/modules/repository";
+import { type DemoSnapshot, loadDemoSnapshots } from "./demo-snapshots";
 
 /**
  * Read-only data behind the snapshot pages (Stage 6). With a cache (live
@@ -15,6 +14,8 @@ import { DEMO_REPOSITORIES } from "@/modules/repository";
  * Every read retries connection errors (Neon waking up); writes never do.
  */
 export interface SnapshotReads {
+  /** State of every demo repository, for the home page and the warm-up. */
+  demos(): Promise<DemoSnapshot[]>;
   status(id: string): Promise<SnapshotStatusView | null>;
   summary(id: string): Promise<SummaryResponse | null>;
   architecture(id: string): Promise<ArchitectureResponse>;
@@ -32,6 +33,7 @@ export function createSnapshotReads(db: Database, cache: MemoryCache | null): Sn
 
   if (!cache) {
     return {
+      demos: () => loadDemoSnapshots(db),
       status: loadStatus,
       summary: (id) => read(() => getSummary(db, id)),
       architecture: (id) => read(() => getArchitecture(db, id)),
@@ -50,6 +52,8 @@ export function createSnapshotReads(db: Database, cache: MemoryCache | null): Sn
   }
 
   return {
+    // Stored only while every demo is ready: a missing or unfinished one may change at any time.
+    demos: () => cache.get("demos", () => loadDemoSnapshots(db), { cacheable: (ds) => ds.every((d) => d.state === "ready") }),
     status,
     summary: (id) => ofReady(id, "summary", () => getSummary(db, id)),
     architecture: (id) => ofReady(id, "architecture", () => getArchitecture(db, id)),
@@ -59,25 +63,13 @@ export function createSnapshotReads(db: Database, cache: MemoryCache | null): Sn
   };
 }
 
-/** Latest ready snapshot of each demo repository (one query). */
-export async function demoSnapshotIds(db: Database): Promise<string[]> {
-  const names = DEMO_REPOSITORIES.map((d) => `${d.owner}/${d.name}`.toLowerCase());
-  const rows = await withReadRetry(() =>
-    db.execute<{ id: string }>(sql`
-      SELECT DISTINCT ON (r.id) s.id FROM repositories r JOIN snapshots s ON s.repository_id = r.id
-       WHERE r.is_demo AND s.status = 'ready' AND lower(r.owner || '/' || r.name) IN (${sql.join(names.map((n) => sql`${n}`), sql`, `)})
-       ORDER BY r.id, s.ready_at DESC NULLS LAST`),
-  );
-  return rows.map((r) => r.id);
-}
-
 /**
  * Loads the main data of the demo snapshots once (at start-up, in the
  * background). Failures are reported and otherwise ignored: the server is
  * already up, and the next request loads what is missing.
  */
-export async function warmDemoSnapshots(db: Database, reads: SnapshotReads): Promise<{ snapshots: number }> {
-  const ids = await demoSnapshotIds(db);
+export async function warmDemoSnapshots(reads: SnapshotReads): Promise<{ snapshots: number }> {
+  const ids = (await reads.demos()).flatMap((d) => (d.snapshotId ? [d.snapshotId] : []));
   for (const id of ids) {
     await reads.status(id);
     await Promise.all([reads.summary(id), reads.architecture(id), reads.savedAnswers(id)]);

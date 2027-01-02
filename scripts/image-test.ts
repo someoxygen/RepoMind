@@ -126,6 +126,13 @@ async function timed(url: string, init?: RequestInit): Promise<{ ms: number; sta
   return { ms: round(performance.now() - t), status: r.status, body };
 }
 
+/** States and links of the demo cards in the home page HTML (streamed content included). */
+function demoCardsIn(html: string) {
+  const states = [...html.matchAll(/data-testid="demo-card" data-state="(\w+)"/g)].map((m) => m[1]!).filter((s) => s !== "checking");
+  const links = new Set([...html.matchAll(/<a [^>]*href="\/\w\w\/snapshots\/([0-9a-f-]{36})"/g)].map((m) => m[1]!));
+  return { states, links };
+}
+
 /** POST on a connection of its own (no keep-alive pool). */
 function freshPost(url: string, body: string, headers: Record<string, string>): Promise<{ ms: number; status: number; body: string }> {
   const t = performance.now();
@@ -213,7 +220,9 @@ async function productionMode() {
       check(health.headers.get("x-content-type-options") === "nosniff", "security headers on /api/health");
     }
     const home = await timed(`${base}/tr`);
-    check(home.status === 200 && home.body.includes("hono"), `home page renders without a database (${home.status})`);
+    const cards = demoCardsIn(home.body);
+    check(home.status === 200 && home.ms < 15_000, `home page renders without a database (${home.status}, ${home.ms} ms)`);
+    check(cards.states.length === 3 && cards.states.every((s) => s === "unknown") && cards.links.size === 0, `demo cards say "unknown", not "not indexed", without a database (${cards.states.join("/")})`);
     const ask = await timed(`${base}/api/snapshots/7519a2bd-49e5-46d6-9adb-e3395d6a0337/ask`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: "How does it work?" }) });
     check(ask.status !== 200, `ask does not answer without a database (${ask.status})`);
     await sleep(2_000);
@@ -380,13 +389,19 @@ async function testMode() {
     await sleep(500);
     const offline: Record<string, number> = {};
     let same = true;
+    let homeCards = true;
     for (const p of pages) {
       const r = await timed(base + p);
       offline[p] = r.status;
+      if (p === "/tr" || p === "/en") {
+        const cards = demoCardsIn(r.body);
+        if (cards.states.join() !== "ready,ready,ready" || !demos.every((d) => cards.links.has(d.id))) homeCards = false;
+      }
       if (bodies.has(p) && bodies.get(p) !== r.body) same = false;
     }
     report.cacheOffline = { statuses: offline, identicalBodies: same, newDbConnections: relayed - before };
     check(Object.values(offline).every((s) => s === 200) && same, `database cut: home + ${demos.length} demo pages and their 4 APIs all 200 with identical bodies`);
+    check(homeCards, "database cut: the home page still links the three ready demos (TR and EN)");
     check(relayed === before, "no connection was attempted to the database for them");
     // Control: something that was never cached really needs the database now.
     const miss = await timed(`${base}/api/snapshots/${demos[0]!.id}/files?path=${encodeURIComponent("does/not/exist.ts")}`);

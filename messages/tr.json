@@ -30,7 +30,14 @@
     "invalidUrl": "Adresi https://github.com/sahip/repo biçiminde girin.",
     "demosTitle": "Demo repolar",
     "demosNote": "Bu repolar önceden indekslenir; RepoMind'ı beklemeden deneyebilirsiniz.",
-    "demoNotIndexed": "Henüz indekslenmedi",
+    "demoStatus": {
+      "ready": "Hazır",
+      "indexing": "İndeksleniyor",
+      "failed": "İndeksleme başarısız oldu",
+      "missing": "Henüz indekslenmedi",
+      "unknown": "Durum şu an alınamıyor",
+      "checking": "Durum denetleniyor…"
+    },
     "howTitle": "Nasıl çalışır",
     "step1Title": "İndeksle",
     "step1Body": "Varsayılan dal bir commit'e sabitlenir. Kod ayrıştırılır, asla çalıştırılmaz.",

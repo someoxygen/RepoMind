@@ -6,7 +6,7 @@ import { FakeEmbeddingProvider } from "@/infrastructure/embeddings";
 import { FakeRepositorySource } from "@/infrastructure/github";
 import { silentLogger } from "@/infrastructure/logger";
 import { type StageDeps, claimJob, enqueueSnapshot, indexVersion, realStageRunners, runJob } from "@/modules/indexing";
-import { createSnapshotReads, demoSnapshotIds, warmDemoSnapshots } from "@/modules/reads";
+import { createSnapshotReads, demoCards, warmDemoSnapshots } from "@/modules/reads";
 import { fixtureEntries } from "../../scripts/lib/fixture-repo";
 import { buildTarGz } from "../../scripts/lib/tar";
 import { openTestDb, resetDb } from "./helpers";
@@ -44,8 +44,7 @@ describe("snapshot reads with a cache", () => {
     const own = openTestDb();
     const cache = new MemoryCache({ maxEntries: 100, maxBytes: 8 << 20, freshMs: 60_000 });
     const reads = createSnapshotReads(own.db, cache);
-    expect(await demoSnapshotIds(own.db)).toEqual([ready]);
-    expect(await warmDemoSnapshots(own.db, reads)).toEqual({ snapshots: 1 });
+    expect(await warmDemoSnapshots(reads)).toEqual({ snapshots: 1 });
     const file = await reads.file(ready, filePath);
     const before = { status: await reads.status(ready), summary: await reads.summary(ready), architecture: await reads.architecture(ready), answers: await reads.savedAnswers(ready), file };
     expect(before.status?.status).toBe("ready");
@@ -76,6 +75,51 @@ describe("snapshot reads with a cache", () => {
     const reads = createSnapshotReads(handle.db, null);
     expect((await reads.status(ready))?.status).toBe("ready");
     expect((await reads.file(ready, filePath))?.path).toBe(filePath);
+  });
+});
+
+describe("demo cards of the home page", () => {
+  const view = (cards: { owner: string; name: string; state: string; snapshotId: string | null }[]) => cards.map((c) => [`${c.owner}/${c.name}`, c.state, c.snapshotId]);
+  const add = async (owner: string, name: string, n: number, status: string) => {
+    const { snapshotId } = await enqueueSnapshot(handle.db, { owner, name, isDemo: true, commitSha: `de30${String(n).padStart(36, "0")}`, indexVersion: "v1|fake|1024|demo-cards" });
+    await handle.sql`UPDATE snapshots SET status = ${status}::snapshot_status, ready_at = CASE WHEN ${status} = 'ready' THEN now() END WHERE id = ${snapshotId}`;
+    return snapshotId;
+  };
+
+  it("reports ready, indexing, failed and missing; a newer unfinished snapshot never hides a ready one", async () => {
+    const cache = new MemoryCache({ maxEntries: 100, maxBytes: 8 << 20, freshMs: 60_000 });
+    const reads = createSnapshotReads(handle.db, cache);
+    expect(view(await demoCards(reads))).toEqual([["honojs/hono", "ready", ready], ["scrapy/scrapy", "missing", null], ["axios/axios", "missing", null]]);
+    await add("honojs", "hono", 1, "queued");
+    await add("scrapy", "scrapy", 2, "embedding");
+    await add("axios", "axios", 3, "failed");
+    // Nothing was cached while a demo was missing, so the new states show at once.
+    expect(view(await demoCards(reads))).toEqual([["honojs/hono", "ready", ready], ["scrapy/scrapy", "indexing", null], ["axios/axios", "failed", null]]);
+    expect(cache.stats().entries).toBe(0);
+  });
+
+  it("come from memory once every demo is ready, also with the database gone", async () => {
+    const scrapy = await add("scrapy", "scrapy", 4, "ready");
+    const axios = await add("axios", "axios", 5, "ready");
+    const own = openTestDb();
+    const cache = new MemoryCache({ maxEntries: 100, maxBytes: 8 << 20, freshMs: 60_000 });
+    const reads = createSnapshotReads(own.db, cache);
+    await reads.demos();
+    await own.close();
+    expect(view(await demoCards(reads))).toEqual([["honojs/hono", "ready", ready], ["scrapy/scrapy", "ready", scrapy], ["axios/axios", "ready", axios]]);
+    expect(cache.stats().loads).toBe(1);
+  });
+
+  it("are unknown, not missing, when the database fails or is too slow", async () => {
+    const errors: unknown[] = [];
+    const failing = { demos: () => Promise.reject(new Error("down")) };
+    expect((await demoCards(failing, { onError: (e) => errors.push(e) })).map((c) => [c.state, c.snapshotId])).toEqual(Array(3).fill(["unknown", null]));
+    const dead = createDb("postgres://repomind:repomind@127.0.0.1:1/repomind_test", { max: 1, connectTimeoutSec: 2 });
+    const started = Date.now();
+    expect((await demoCards(createSnapshotReads(dead.db, null), { timeoutMs: 300, onError: (e) => errors.push(e) })).map((c) => c.state)).toEqual(Array(3).fill("unknown"));
+    expect(Date.now() - started).toBeLessThan(2_000);
+    expect(errors).toHaveLength(2);
+    await dead.close();
   });
 });
 

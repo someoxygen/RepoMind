@@ -1,10 +1,12 @@
 import type { Locale } from "next-intl";
 import { useTranslations } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
-import { use } from "react";
-import { CircleIcon } from "@/components/icons";
+import { Suspense, use } from "react";
 import { DEMO_REPOSITORIES } from "@/modules/repository";
+import { type CardView, DemoCards, DemoList } from "./demo-cards";
 import { RepoUrlForm } from "./repo-url-form";
+
+const CHECKING: CardView[] = DEMO_REPOSITORIES.map((d) => ({ ...d, state: "checking", snapshotId: null }));
 
 export default function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = use(params);
@@ -26,20 +28,10 @@ export default function HomePage({ params }: { params: Promise<{ locale: string 
           {t("demosTitle")}
         </h2>
         <p className="mt-1 text-sm text-muted">{t("demosNote")}</p>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-3">
-          {DEMO_REPOSITORIES.map((repo) => (
-            <li key={`${repo.owner}/${repo.name}`} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
-              <span className="font-mono text-sm wrap-anywhere">
-                {repo.owner}/<strong className="font-semibold">{repo.name}</strong>
-              </span>
-              <span className="text-sm text-muted">{repo.language}</span>
-              <span className="mt-auto inline-flex w-fit items-center gap-1.5 rounded border border-border px-2 py-0.5 text-xs text-muted">
-                <CircleIcon width={10} height={10} />
-                {t("demoNotIndexed")}
-              </span>
-            </li>
-          ))}
-        </ul>
+        {/* The page never waits for the database: the cards stream in when their state is known. */}
+        <Suspense fallback={<DemoList cards={CHECKING} />}>
+          <DemoCards />
+        </Suspense>
       </section>
 
       <section aria-labelledby="how-title">
